@@ -35,7 +35,7 @@ nav{position:sticky;top:0;z-index:50;background:rgba(22,13,8,.82);backdrop-filte
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:76px}
 .brand{display:flex;align-items:center;gap:.8rem;font-family:'Bricolage Grotesque';font-weight:800;font-size:1.15rem;line-height:1}
 .brand small{display:block;font-family:'DM Sans';font-weight:500;font-size:.7rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
-.seal{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,var(--crema) 52%,var(--gold) 53% 62%,var(--red) 63% 76%,var(--gold) 77%);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;color:var(--red);font-size:.95rem;flex-shrink:0}
+.seal{width:52px;height:52px;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 0 0 2px rgba(244,185,40,.5);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;color:var(--red);font-size:.95rem;flex-shrink:0}
 .links{display:flex;gap:2rem;font-weight:500;color:var(--muted)}
 .links a:hover{color:var(--crema)}
 nav .pill{padding:.7rem 1.2rem;font-size:.92rem}
@@ -59,7 +59,7 @@ nav .pill{padding:.7rem 1.2rem;font-size:.92rem}
 .ring text{font-family:'Bricolage Grotesque';font-weight:700;font-size:15.5px;letter-spacing:5px;fill:var(--gold)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .cup{position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2416,#1b0f09 70%);border:1px solid rgba(240,162,94,.25);display:grid;place-items:center;box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 30px 80px -20px rgba(208,121,60,.5)}
-.cup svg{width:62%}
+.cup{background:#fff;overflow:hidden;border:6px solid rgba(244,185,40,.35)}.cup img{width:100%;height:100%;object-fit:cover;transform:scale(1.04)}
 .sticker{position:absolute;background:var(--red);color:#fff;font-family:'Bricolage Grotesque';font-weight:800;padding:.7rem 1.1rem;border-radius:999px;font-size:1rem;transform:rotate(-10deg);box-shadow:0 12px 30px -10px rgba(200,22,46,.8);right:2%;bottom:12%}
 .sticker2{left:-2%;top:16%;right:auto;bottom:auto;background:var(--green);transform:rotate(8deg);box-shadow:0 12px 30px -10px rgba(10,122,62,.8)}
 
@@ -173,7 +173,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <nav>
   <div class="wrap">
-    <a href="#" class="brand"><div class="seal">IL</div><div>Inversiones Lusitana<small>Te lo tengo, C.A.</small></div></a>
+    <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A.</small></div></a>
     <div class="links"><a href="#ofrecemos">Qué ofrecemos</a><a href="#galeria">Galería</a><a href="#por-que">Por qué nosotros</a><a href="#contacto">Contacto</a></div>
     <a class="pill pill-gold" href="https://wa.me/584242891338"><svg><use href="#wa"/></svg><span>Escríbenos</span></a>
   </div>
@@ -196,17 +196,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     </div>
     <div class="badge-art">
       <svg class="ring" viewBox="0 0 400 400"><defs><path id="c" d="M200,200 m-178,0 a178,178 0 1,1 356,0 a178,178 0 1,1 -356,0"/></defs><text><textPath href="#c">TE LO TENGO ✦ REPUESTOS ✦ SERVICIO TÉCNICO ✦ CAFÉ ✦ REBANADORAS ✦</textPath></text></svg>
-      <div class="cup">
-        <svg viewBox="0 0 200 200" fill="none">
-          <path d="M80 28c-8 12 8 18 0 30M100 22c-8 14 8 20 0 34M120 28c-8 12 8 18 0 30" stroke="#f0a25e" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-          <path d="M40 80h120v30a60 60 0 0 1-120 0z" fill="url(#g1)"/>
-          <path d="M160 92h10a20 20 0 0 1 0 40h-14" stroke="#f4b928" stroke-width="9" fill="none"/>
-          <ellipse cx="100" cy="80" rx="60" ry="12" fill="#5a2f14"/>
-          <ellipse cx="100" cy="80" rx="48" ry="8" fill="#c8793c" opacity=".55"/>
-          <rect x="24" y="168" width="152" height="10" rx="5" fill="#f4b928"/>
-          <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#d0793c"/></linearGradient></defs>
-        </svg>
-      </div>
+      <div class="cup"><img src="logo.jpg" alt="Inversiones Lusitana Te Lo Tengo, C.A."></div>
       <div class="sticker">¡Te lo tengo!</div>
       <div class="sticker sticker2">Servicio técnico</div>
     </div>
@@ -316,7 +306,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <div class="flag"></div>
 <footer><div class="wrap">
-  <a href="#" class="brand"><div class="seal">IL</div><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
+  <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
   <span>© 2026 Inversiones Lusitana Te Lo Tengo, C.A.</span>
 </div></footer>
 
