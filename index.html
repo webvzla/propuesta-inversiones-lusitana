@@ -47,7 +47,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:7
 nav .pill{padding:.65rem 1.15rem;font-size:.92rem}
 
 /* HERO 3D */
-.hero{position:relative;height:270vh;height:270svh}
+.hero{position:relative;height:270vh;height:270svh;margin-top:-72px}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 68% 42%,#2b2e33 0%,#191b1f 48%,var(--graphite) 100%)}
 .stage::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(180deg,transparent,rgba(10,11,13,.55));pointer-events:none}
 #scene,.poster{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -139,6 +139,11 @@ section{padding:6.5rem 0}
 .code .mono{white-space:nowrap}
 .code small{flex-basis:100%;font-size:.72rem;color:var(--muted)}
 .code em{font-style:normal;font-family:'DM Sans';font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);flex-shrink:0}
+.status{display:flex;flex-direction:column;gap:.2rem;padding:.55rem .7rem;border-radius:10px;border:1px solid rgba(232,170,90,.4);background:rgba(232,170,90,.08);font-size:.84rem;color:#ead2b4}
+.status b{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#f0b46c}
+.status small{font-size:.74rem;color:#a99a88}
+.status .mono{color:var(--ink)}
+.pimg .stb{position:absolute;right:.7rem;top:.7rem;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#1a1208;background:#f0b46c;padding:.3rem .55rem;border-radius:6px}
 .compat{font-size:.86rem;color:var(--muted)}
 .compat b{color:var(--steel);font-weight:500}
 .note{font-size:.8rem;color:#7d848c}
@@ -236,8 +241,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 }
 @media (max-width:480px){
   nav .pill{padding:.6rem .95rem;font-size:.85rem}
-  .brand{font-size:.95rem}
-  .brand small{font-size:.6rem}
+  .brand{font-size:.9rem;font-stretch:104%;white-space:nowrap;gap:.6rem}
+  .brand small{font-size:.58rem;letter-spacing:.12em}
   .seal{width:38px;height:38px}
   .ctas .pill{flex:1;padding:.8rem 1rem;font-size:.95rem}
   .hs{padding:.45rem .7rem .45rem .5rem;gap:.5rem}
@@ -423,7 +428,8 @@ const CATALOG = [
     compat:'Classe 5, Classe 7, Classe 9, Classe 20 y aplicaciones Silvia compatibles', note:'Grupo de 58 mm, dos salidas.',
     src:'https://www.coffeeparts.com.au/rancilio-double-spout-portafilter', srcName:'Coffee Parts (AU)' },
   { id:'rn-pf-mil', brand:'Rancilio', cat:'portafiltro', img:'pf-simple', name:'Portafiltro simple, estilo Millennium', code:'10071010',
-    compat:'Classe 6, 7, 8, 9 y 10, Epoca y Millennium', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'El distribuidor indica que está fuera de producción. Cesta no incluida.',
+    status:'Fuera de producción', statusNote:'El distribuidor lo da por descontinuado; no indica reemplazo.',
+    compat:'Classe 6, 7, 8, 9 y 10, Epoca y Millennium', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'Existencias limitadas según la fuente. Cesta no incluida.',
     src:'https://www.1st-line.com/buy/rancilio-portafilter-single-spout-millennium-style/', srcName:'1st-line Equipment' },
   { id:'fa-pf-e61', brand:'Faema', cat:'portafiltro', img:'pf-doble', name:'Portafiltro 2 tazas con mango fijo y filtro de resorte, E61 Classic', code:'521888', codeNote:'ref. distribuidor',
     compat:'Grupo Faema E61 Classic', note:'Pico doble de 3/8"; incluye cesta con resorte.',
@@ -435,7 +441,7 @@ const CATALOG = [
     compat:'Faema Compact, Due, Express, E61, E64, E66, E91, E97, E98, P4 y P6', note:'La junta de grupo más común en grupos E61.',
     src:'https://www.espressoparts.com/F_59', srcName:'Espresso Parts (EE. UU.)' },
   { id:'fa-ju-sil', brand:'Faema', cat:'junta', img:'junta-silicona', name:'Junta de silicona E61, 8,75 mm', code:'CG1210', codeNote:'ref. distribuidor',
-    compat:'Grupos Faema E61', note:'73 × 57 × 8,75 mm. Versión gruesa para grupos o portafiltros desgastados.',
+    compat:'Grupos Faema E61', note:'73 × 57 × 8,75 mm según la ficha (la dirección web de la ficha dice «8-5-mm», pero el título y las especificaciones indican 8,75 mm). Versión gruesa para grupos o portafiltros desgastados.',
     src:'https://www.espressoparts.com/products/faema-silicone-group-gasket-8-5-mm-e61', srcName:'Espresso Parts (EE. UU.)' },
   { id:'rn-ju', brand:'Rancilio', cat:'junta', img:'junta', name:'Junta de portafiltro, 72 × 57 × 8 mm', code:'36301001', codeNote:'ref. Rancilio',
     compat:'Classe 6, 7, 8, 9 y 10, Epoca, Millennium, S10, S20, Z9 y Z11', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'La ficha la presenta como posible reemplazo («may be suitable»): confirmar con la pieza.',
@@ -446,8 +452,9 @@ const CATALOG = [
   { id:'fa-du', brand:'Faema', cat:'ducha', img:'ducha', name:'Ducha de dispersión para grupo E61', code:'457560000 · 4771026100', codeNote:'ref. Faema',
     compat:'Carisma, Compact, Due, E61, E64, E66, E71, E91, E92, E97, E98, Emblema, Enova, Express, P4, P6, Smart y Teorema', note:'La ficha pide comparar medidas y montaje antes de pedir.',
     src:'https://www.1st-line.com/buy/faema-f277/', srcName:'1st-line Equipment' },
-  { id:'rn-du', brand:'Rancilio', cat:'ducha', img:'ducha', name:'Ducha de grupo original (Shower Net)', code:'40200005 → 10702057', codeNote:'ref. Rancilio',
-    compat:'Classe 7 S, Epoca E 1 y Silvia, entre otros', note:'Parts Town marca el 40200005 como obsoleto y remite al 10702057.',
+  { id:'rn-du', brand:'Rancilio', cat:'ducha', img:'ducha', name:'Ducha de grupo original (Shower Net)', code:'40200005', codeNote:'ref. Rancilio',
+    status:'Obsoleto', replacement:'10702057', statusNote:'Parts Town indica: «Obsolete, replaced by RA10702057».',
+    compat:'Classe 7 S, Epoca E 1 y Silvia, entre otros', note:'',
     src:'https://www.partstown.com/rancilio/ra40200005', srcName:'Parts Town (EE. UU.)' },
   { id:'as-du', brand:'Astoria', cat:'ducha', img:'ducha', name:'Ducha de grupo estándar, 51,5 mm', code:'27100', codeNote:'ref. Astoria / CMA',
     compat:'Grupo estándar Astoria / CMA / Wega', note:'Ducha atornillada al portaducha.',
@@ -472,16 +479,17 @@ chips($('#fcat'), 'cat', [['','Todas'], ...Object.entries(CATS)]);
 function render(){
   const q = norm(state.q.trim());
   const list = CATALOG.filter(p => (!state.brand || p.brand === state.brand) && (!state.cat || p.cat === state.cat) &&
-    (!q || norm([p.name,p.code,p.compat,p.brand,CATS[p.cat],p.note,p.kw||''].join(' ')).includes(q)));
+    (!q || norm([p.name,p.code,p.compat,p.brand,CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state[c.dataset.k] === c.dataset.v)));
   $('#count').textContent = `${list.length} de ${CATALOG.length} referencias · muestra`;
   $('#grid').innerHTML = list.length ? list.map(p => `
     <article class="prod" id="p-${p.id}">
-      <div class="pimg"><img src="assets/piezas/${p.img}.webp" alt="${esc(CATS[p.cat])}: imagen ilustrativa" loading="lazy" width="640" height="480"><span class="brandb">${p.brand}</span><span class="ill">Imagen ilustrativa</span></div>
+      <div class="pimg"><img src="assets/piezas/${p.img}.webp" alt="${esc(CATS[p.cat])}: imagen ilustrativa" loading="lazy" width="640" height="480"><span class="brandb">${p.brand}</span>${p.status ? `<span class="stb">${p.status}</span>` : ''}<span class="ill">Imagen ilustrativa</span></div>
       <div class="pbody">
         <span class="pcat">${CATS[p.cat]}</span>
         <h3>${esc(p.name)}</h3>
         <div class="code"><em>Código</em><span class="mono">${esc(p.code)}</span>${p.codeNote ? `<small>${p.codeNote}</small>` : ''}</div>
+        ${p.status ? `<div class="status"><b>${p.status}</b>${p.replacement ? `<span>Reemplazo confirmado por la fuente: <span class="mono">${esc(p.replacement)}</span></span>` : ''}<small>${esc(p.statusNote)}</small></div>` : ''}
         <p class="compat"><b>Compatible con:</b> ${esc(p.compat)}</p>
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
         <div class="pfoot">
@@ -529,7 +537,7 @@ let current = null;
 function message(){
   const model = $('#mModel').value.trim(), qty = Math.max(1, parseInt($('#mQty').value) || 1);
   if (!current) return `Hola, Repuestos Café Caracas. Quiero cotizar un repuesto para mi máquina de espresso.${model ? `\nMáquina: ${model}` : ''}\n¿Me pueden ayudar?`;
-  return `Hola, Repuestos Café Caracas. Quiero cotizar este repuesto:\n• ${current.brand} · ${current.name}\n• Código: ${current.code}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
+  return `Hola, Repuestos Café Caracas. Quiero cotizar este repuesto:\n• ${current.brand} · ${current.name}\n• Código: ${current.code}${current.status ? ` (${current.status.toLowerCase()}${current.replacement ? `; reemplazo ${current.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
 }
 function updateMsg(){
   const txt = message();
@@ -725,7 +733,7 @@ if (renderer) {
   labels.forEach(el => el.addEventListener('click', e => { e.preventDefault(); openCatalog({ cat: el.dataset.part, flash: true }); }));
 
   // Exponer para pruebas
-  window.__cafetera = { setT: v => { target = t = v; kick(); }, get t() { return t; } };
+  window.__cafetera = { setT: v => { target = t = v; kick(); }, snap: () => { readScroll(); t = target; kick(); }, get t() { return t; } };
 
   resize(); readScroll(); t = target; kick();
 }
