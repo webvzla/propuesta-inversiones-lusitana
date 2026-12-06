@@ -4,90 +4,81 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inversiones Lusitana · Repuestos para máquinas de café · El Paraíso, Caracas</title>
-<meta name="description" content="Inversiones Lusitana: repuestos para máquinas de café profesionales (portafiltros, juntas, duchas y más), rebanadoras y sierras, con servicio técnico. C.C. Multiplaza El Paraíso, Caracas.">
+<title>Inversiones Lusitana · Repuestos para máquinas de espresso · Caracas</title>
+<meta name="description" content="Inversiones Lusitana: repuestos para máquinas de espresso profesionales en Caracas. Portafiltros, juntas de grupo, duchas y más para Faema, Astoria y Rancilio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{
   --graphite:#121316; --graphite2:#191b1f; --panel:#1f2226; --line:rgba(225,230,236,.09);
   --steel:#d5dade; --steel2:#9aa1a9; --muted:#9097a0; --ink:#eef0f2;
-  --copper:#c27a4a; --copper2:#e3a678; --copper-dim:rgba(194,122,74,.16); --ok:#58c48a;
+  --copper:#f4b928; --copper2:#f4b928; --copper-dim:rgba(244,185,40,.14); --ok:#58c48a;
   --radius:22px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{font-family:'DM Sans',system-ui,sans-serif;background:var(--graphite);color:var(--ink);line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4{font-family:'Archivo',sans-serif;font-stretch:108%;line-height:1.04;letter-spacing:-.015em}
+h1,h2,h3,h4{font-family:'Bricolage Grotesque',sans-serif;line-height:1.04;letter-spacing:-.015em}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .wrap{width:min(1200px,92%);margin:auto}
-.pill{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;padding:.9rem 1.5rem;border-radius:999px;font-weight:700;font-size:1rem;transition:.25s;white-space:nowrap}
-.pill-copper{background:linear-gradient(135deg,var(--copper2),var(--copper) 60%,#a65f34);color:#1a0f08;box-shadow:0 10px 30px -10px rgba(194,122,74,.7),inset 0 1px 0 rgba(255,255,255,.35)}
-.pill-copper:hover{transform:translateY(-2px);box-shadow:0 16px 36px -10px rgba(194,122,74,.85),inset 0 1px 0 rgba(255,255,255,.35)}
-.pill-steel{background:linear-gradient(180deg,#eef1f3,#b9bfc6);color:#16181b;box-shadow:inset 0 1px 0 #fff,0 8px 24px -12px rgba(0,0,0,.8)}
-.pill-ghost{border:1.5px solid rgba(225,230,236,.24);color:var(--ink)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;padding:.85rem 1.35rem;border-radius:10px;font-weight:600;font-size:.98rem;transition:background .2s,border-color .2s;white-space:nowrap}
+.pill-copper,.pill-wa{background:var(--copper);color:#17120a}
+.pill-copper:hover,.pill-wa:hover{background:#ffc940}
+.pill-ghost{border:1px solid rgba(225,230,236,.22);color:var(--ink)}
 .pill-ghost:hover{background:rgba(225,230,236,.07)}
 .pill svg{width:20px;height:20px}
-.tag{display:inline-block;font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;color:var(--copper2);font-weight:700;margin-bottom:1rem}
 .tag::before{content:"";display:inline-block;width:26px;height:1.5px;background:var(--copper);vertical-align:middle;margin-right:.7rem}
 .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
-.sample{display:inline-flex;align-items:center;gap:.5rem;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#f1c9a8;background:var(--copper-dim);border:1px solid rgba(194,122,74,.35);padding:.35rem .8rem;border-radius:999px}
 
 /* NAV */
-nav{position:sticky;top:0;z-index:50;background:rgba(18,19,22,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav{position:sticky;top:0;z-index:50;background:rgba(18,19,22,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:1rem}
-.brand{display:flex;align-items:center;gap:.8rem;font-family:'Archivo';font-weight:800;font-size:1.08rem;line-height:1;font-stretch:112%}
-.brand small{display:block;font-family:'DM Sans';font-weight:500;font-size:.68rem;color:var(--muted);letter-spacing:.16em;text-transform:uppercase;margin-top:5px}
-.seal{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 0 0 2px rgba(227,166,120,.55)}
+.brand{display:flex;align-items:center;gap:.8rem;font-family:'Bricolage Grotesque';font-weight:800;font-size:1.08rem;line-height:1;}
+.brand small{display:block;font-family:'DM Sans';font-weight:400;font-size:.78rem;color:var(--muted);margin-top:4px}
+.seal{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .links{display:flex;gap:2rem;font-weight:500;color:var(--muted);font-size:.95rem}
 .links a:hover{color:var(--ink)}
 nav .pill{padding:.65rem 1.15rem;font-size:.92rem}
 
 /* HERO 3D */
 .hero{position:relative;height:270vh;height:270svh;margin-top:-72px}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 68% 42%,#2b2e33 0%,#191b1f 48%,var(--graphite) 100%)}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 68% 45%,#26292d 0%,#17191c 55%,var(--graphite) 100%)}
 .stage::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(180deg,transparent,rgba(10,11,13,.55));pointer-events:none}
 #scene,.poster{position:absolute;inset:0;width:100%;height:100%;display:block}
 #scene{opacity:0;transition:opacity .8s;touch-action:pan-y}
 #scene.ready{opacity:1}
 .poster{object-fit:contain;object-position:70% 62%;display:none}
 .nogl .poster{display:block}
-.copy{position:absolute;z-index:3;left:max(4vw,calc((100vw - 1200px)/2));top:calc(72px + 9vh);width:min(520px,42vw);pointer-events:none}
+.copy{position:absolute;z-index:3;left:max(4vw,calc((100vw - 1200px)/2));top:calc(72px + 12vh);width:min(520px,42vw);pointer-events:none}
 .copy > *{pointer-events:auto}
-.copy h1{font-size:clamp(2.4rem,4.2vw,4rem);font-weight:800}
-.copy h1 em{font-style:normal;background:linear-gradient(100deg,#f3d2b6,var(--copper2) 45%,var(--copper));-webkit-background-clip:text;background-clip:text;color:transparent}
+.copy h1{font-size:clamp(2.3rem,3.8vw,3.6rem);font-weight:700;letter-spacing:-.02em}
+.copy h1 em{font-style:normal;color:var(--copper)}
 .copy p.lead{font-size:1.1rem;color:var(--muted);max-width:470px;margin:1.3rem 0 1.9rem}
 .copy p.lead b{color:var(--steel)}
 .ctas{display:flex;gap:.8rem;flex-wrap:wrap}
 .brands-chip{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:2rem}
-.brands-chip .open{font-family:'DM Sans';font-stretch:100%;letter-spacing:0;font-weight:500;font-size:.84rem;display:inline-flex;align-items:center;gap:.5rem}
+.brands-chip .open{font-family:'DM Sans';letter-spacing:0;font-weight:500;font-size:.84rem;display:inline-flex;align-items:center;gap:.5rem}
 .brands-chip .open i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(88,196,138,.18)}
-.brands-chip span{padding:.45rem .9rem;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-family:'Archivo';font-weight:700;font-stretch:115%;letter-spacing:.08em;font-size:.78rem;color:var(--steel)}
+.brands-chip span{padding:.45rem .9rem;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-family:'Bricolage Grotesque';font-weight:700;letter-spacing:.08em;font-size:.78rem;color:var(--steel)}
 .hint{position:absolute;z-index:3;left:50%;bottom:4.5vh;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.6rem;color:var(--muted);font-size:.86rem;text-align:center;pointer-events:none;transition:opacity .4s}
 .hint i{width:24px;height:38px;border-radius:14px;border:1.5px solid rgba(225,230,236,.35);position:relative}
 .hint i::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:8px;border-radius:2px;background:var(--copper2);transform:translateX(-50%);animation:wheel 1.6s infinite}
 @keyframes wheel{0%{opacity:0;transform:translate(-50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,12px)}}
 .tap-hint{position:absolute;z-index:3;left:50%;bottom:4.5vh;transform:translateX(-50%);padding:.55rem 1rem;border-radius:999px;background:rgba(18,19,22,.8);border:1px solid var(--line);font-size:.86rem;color:var(--steel);opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 .lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
-.lines line{stroke:rgba(227,166,120,.75);stroke-width:1.2}
-.lines circle{fill:var(--copper2);stroke:rgba(18,19,22,.9);stroke-width:2}
-.hs{position:absolute;z-index:4;left:0;top:0;display:flex;align-items:center;gap:.7rem;padding:.55rem .95rem .55rem .65rem;border-radius:14px;background:rgba(22,24,28,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(227,166,120,.32);box-shadow:0 14px 30px -14px rgba(0,0,0,.9);opacity:0;pointer-events:none;transition:opacity .3s,border-color .2s,background .2s;will-change:transform}
+.lines line{stroke:rgba(255,255,255,.45);stroke-width:1}
+.lines circle{fill:#fff;stroke:rgba(18,19,22,.9);stroke-width:2}
+.hs{position:absolute;z-index:4;left:0;top:0;display:flex;align-items:center;gap:.7rem;padding:.55rem .95rem .55rem .65rem;border-radius:14px;background:rgba(22,24,28,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 20px -12px rgba(0,0,0,.8);opacity:0;pointer-events:none;transition:opacity .3s,border-color .2s,background .2s;will-change:transform}
 .hs.on{pointer-events:auto}
-.hs:hover,.hs:focus-visible{border-color:var(--copper2);background:rgba(34,30,27,.95);outline:none}
-.hs b{display:block;font-family:'Archivo';font-weight:700;font-size:1rem;line-height:1.1}
+.hs:hover,.hs:focus-visible{border-color:var(--copper);background:rgba(26,27,30,.96);outline:none}
+.hs b{display:block;font-family:'Bricolage Grotesque';font-weight:600;font-size:1rem;line-height:1.1}
 .hs small{display:block;font-size:.76rem;color:var(--copper2);margin-top:2px;font-weight:500}
-.hs .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--copper-dim);color:var(--copper2);font-size:.8rem;font-weight:700;flex-shrink:0}
+.hs .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#e3e6e9;font-size:.8rem;font-weight:700;flex-shrink:0}
 .skip{position:absolute;z-index:5;right:max(4vw,calc((100vw - 1200px)/2));bottom:4.5vh;font-size:.86rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .skip:hover{color:var(--ink)}
-
-/* MARQUEE */
-.marquee{background:linear-gradient(180deg,#dfe3e7,#b7bdc4);color:#16181b;overflow:hidden;border-block:1px solid rgba(0,0,0,.4)}
-.track{display:flex;gap:2.4rem;padding:.85rem 0;white-space:nowrap;animation:slide 34s linear infinite;width:max-content;font-family:'Archivo';font-weight:800;font-stretch:118%;font-size:1.05rem;text-transform:uppercase;letter-spacing:.04em}
-.track span::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--copper);margin-left:2.4rem;vertical-align:middle}
-@keyframes slide{to{transform:translateX(-50%)}}
 
 /* SECTIONS */
 section{padding:6.5rem 0}
@@ -95,126 +86,77 @@ section{padding:6.5rem 0}
 .head h2{font-size:clamp(2.1rem,4.2vw,3.3rem);max-width:640px}
 .head p{color:var(--muted);max-width:400px}
 
-/* MARCAS */
-.offer{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
-.card{position:relative;border-radius:var(--radius);padding:2rem;min-height:330px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,#24272c,#17191c 70%)}
-.card::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.06) 45%,transparent 60%);pointer-events:none}
-.card .wordmark{font-family:'Archivo';font-weight:800;font-stretch:125%;font-size:1.9rem;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#f4f6f8,#9aa1a9);-webkit-background-clip:text;background-clip:text;color:transparent}
-.card .origin{font-size:.8rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:.3rem}
-.card p{color:var(--muted);font-size:.97rem;margin-top:auto;padding-top:2rem}
-.card ul{list-style:none;display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.1rem}
-.card li a{display:inline-block;font-size:.8rem;padding:.35rem .75rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);transition:.2s}
-.card li a:hover{border-color:var(--copper);color:var(--copper2)}
-.card .num{position:absolute;right:1.5rem;top:1.2rem;font-family:'Archivo';font-weight:800;font-size:4.2rem;opacity:.06}
-.card.c2{border-color:rgba(194,122,74,.35);background:linear-gradient(165deg,#2c241f,#191513 70%)}
-.disclaimer{margin-top:1.2rem;color:#6f767e;font-size:.82rem}
-
-/* CATÁLOGO */
-#catalogo{background:linear-gradient(180deg,var(--graphite),#16181b 30%,var(--graphite));border-top:1px solid var(--line)}
-.cat-note{display:flex;gap:1rem;align-items:flex-start;padding:1rem 1.2rem;border-radius:16px;border:1px dashed rgba(194,122,74,.4);background:rgba(194,122,74,.06);color:#d8c3b2;font-size:.92rem;margin-bottom:1.8rem}
-.cat-note b{color:#f1d3bb}
-.toolbar{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin-bottom:1rem}
+ /* CATÁLOGO */
+#catalogo{border-top:1px solid var(--line);padding-top:5rem}
+.cat-head h2{font-size:clamp(1.7rem,3.4vw,2.6rem);font-weight:700;letter-spacing:-.01em;margin-bottom:1.2rem}
+.toolbar{display:grid;grid-template-columns:1fr;gap:.6rem;margin-bottom:1.1rem;max-width:720px}
 .search{position:relative}
-.search input{width:100%;padding:1rem 1.1rem 1rem 3rem;border-radius:14px;border:1px solid rgba(225,230,236,.14);background:#1a1c20;color:var(--ink);font:inherit;font-size:1rem}
-.search input:focus{outline:none;border-color:var(--copper);box-shadow:0 0 0 3px var(--copper-dim)}
-.search svg{position:absolute;left:1rem;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
-.count{color:var(--muted);font-size:.9rem;white-space:nowrap}
-.filters{display:flex;flex-wrap:wrap;gap:1.4rem;margin-bottom:2rem}
-.fgroup{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
-.fgroup > span{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-right:.3rem;font-weight:700}
-.chip{padding:.5rem .95rem;border-radius:999px;border:1px solid rgba(225,230,236,.14);background:rgba(255,255,255,.03);font-size:.88rem;font-weight:500;transition:.2s;color:var(--steel)}
-.chip:hover{border-color:rgba(225,230,236,.35)}
-.chip[aria-pressed="true"]{background:var(--steel);color:#15171a;border-color:var(--steel);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.1rem}
-.prod{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#1a1c20;transition:border-color .2s,transform .2s}
-.prod:hover{border-color:rgba(225,230,236,.2);transform:translateY(-2px)}
+.search input{width:100%;padding:.9rem 1rem .9rem 2.8rem;border-radius:10px;border:1px solid rgba(225,230,236,.14);background:#1a1c20;color:var(--ink);font:inherit;font-size:1rem}
+.search input::placeholder{color:#7d848c}
+.search input:focus{outline:none;border-color:rgba(244,185,40,.7)}
+.search svg{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.cat-meta{display:flex;justify-content:space-between;gap:1rem;font-size:.88rem;color:#8d949c}
+#count{white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin-bottom:1.8rem}
+.fgroup{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.fgroup > span{font-size:.86rem;color:var(--muted);margin-right:.2rem}
+.chip{padding:.45rem .8rem;border-radius:8px;border:1px solid rgba(225,230,236,.13);background:transparent;font-size:.88rem;font-weight:500;color:#c8cdd2;transition:background .15s,border-color .15s}
+.chip:hover{border-color:rgba(225,230,236,.3)}
+.chip[aria-pressed="true"]{background:#e9ecef;color:#15171a;border-color:#e9ecef}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.prod{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#191b1f}
 .prod.flash{animation:flash 1.4s ease}
-@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 2px var(--copper2)}}
-.pimg{position:relative;aspect-ratio:4/3;background:radial-gradient(ellipse at 50% 38%,#3a3e44,#202327 65%,#1a1c20);display:grid;place-items:center;overflow:hidden}
-.pimg img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45))}
-.pimg .ill{position:absolute;left:.7rem;bottom:.7rem;font-size:.68rem;letter-spacing:.06em;color:#c9ced3;background:rgba(18,19,22,.72);padding:.25rem .55rem;border-radius:6px}
-.pimg .brandb{position:absolute;left:.7rem;top:.7rem;font-family:'Archivo';font-weight:800;font-stretch:120%;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#15171a;background:linear-gradient(180deg,#f0f2f4,#bfc5cb);padding:.3rem .6rem;border-radius:6px}
-.pbody{padding:1.1rem 1.15rem 1.2rem;display:flex;flex-direction:column;gap:.55rem;flex:1}
-.pcat{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--copper2);font-weight:700}
-.pbody h3{font-size:1.1rem;font-weight:700;font-stretch:102%;line-height:1.2}
-.code{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .55rem;font-size:.9rem;color:var(--steel);background:#121316;border:1px solid var(--line);padding:.5rem .7rem;border-radius:10px}
-.code .mono{white-space:nowrap}
-.code small{flex-basis:100%;font-size:.72rem;color:var(--muted)}
-.code em{font-style:normal;font-family:'DM Sans';font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);flex-shrink:0}
-.status{display:flex;flex-direction:column;gap:.2rem;padding:.55rem .7rem;border-radius:10px;border:1px solid rgba(232,170,90,.4);background:rgba(232,170,90,.08);font-size:.84rem;color:#ead2b4}
-.status b{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#f0b46c}
-.status small{font-size:.74rem;color:#a99a88}
-.status .mono{color:var(--ink)}
-.pimg .stb{position:absolute;right:.7rem;top:.7rem;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#1a1208;background:#f0b46c;padding:.3rem .55rem;border-radius:6px}
-.compat{font-size:.86rem;color:var(--muted)}
-.compat b{color:var(--steel);font-weight:500}
-.note{font-size:.8rem;color:#7d848c}
-.pfoot{margin-top:auto;padding-top:.6rem;display:flex;flex-direction:column;gap:.6rem}
-.avail{display:flex;align-items:center;gap:.5rem;font-size:.84rem;color:#f1c9a8}
-.avail::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--copper2);box-shadow:0 0 0 4px var(--copper-dim)}
-.pfoot .pill{padding:.75rem 1rem;font-size:.92rem}
-.src{font-size:.78rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+@keyframes flash{0%,100%{border-color:var(--line)}30%{border-color:rgba(244,185,40,.8)}}
+.pimg{position:relative;aspect-ratio:4/3;background:#202327;display:grid;place-items:center;overflow:hidden}
+.pimg img{width:86%;height:86%;object-fit:contain}
+.pimg .brandb{position:absolute;left:.65rem;top:.65rem;font-size:.78rem;font-weight:600;color:#e3e6e9;background:rgba(18,19,22,.7);padding:.2rem .5rem;border-radius:6px}
+.pimg .ill{position:absolute;right:.65rem;bottom:.5rem;font-size:.7rem;color:#7d848c}
+.pbody{padding:1rem 1.05rem 1.1rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
+.pbody h3{font-size:1.08rem;font-weight:600;line-height:1.25;letter-spacing:-.005em}
+.code{font-size:.86rem;color:#aab1b8}
+.code .mono{color:#e3e6e9;font-size:.84rem}
+.compat{font-size:.88rem;color:#aab1b8;line-height:1.45;margin-top:.25rem}
+.compat b{color:#d6dade;font-weight:500}
+.note{font-size:.82rem;color:#868d95;line-height:1.45}
+.status{font-size:.84rem;color:#cdb877}
+.pfoot{margin-top:auto;padding-top:.75rem;display:flex;flex-direction:column;gap:.55rem}
+.pfoot .pill{width:100%;padding:.72rem 1rem;font-size:.94rem}
+.src{font-size:.82rem;color:#8d949c;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
 .src:hover{color:var(--ink)}
-.empty{grid-column:1/-1;padding:3rem;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:20px}
-
-/* POR QUÉ */
-.why{background:linear-gradient(180deg,#e9ecef,#d7dbdf);color:#17191c;border-radius:40px;margin:0 2%}
-.why .tag{color:#9a5530}.why .tag::before{background:#9a5530}
-.why .head p{color:#545a61}
-.reasons{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1rem}
-.reason{padding:1.8rem 1.5rem;border-radius:22px;background:#fff;box-shadow:0 20px 50px -30px rgba(20,22,26,.45)}
-.reason b{font-family:'Archivo';font-size:2.6rem;font-weight:800;background:linear-gradient(135deg,var(--copper),#8d4b26);-webkit-background-clip:text;background-clip:text;color:transparent;display:block;line-height:1}
-.reason h3{font-size:1.22rem;margin:.9rem 0 .45rem}
-.reason p{color:#5b6168;font-size:.94rem}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin-top:3rem}
-.step{display:flex;gap:1rem;align-items:flex-start;padding:1.3rem;border-radius:20px;border:1.5px dashed rgba(20,22,26,.2)}
-.step i{flex-shrink:0;width:42px;height:42px;border-radius:50%;background:#17191c;color:var(--copper2);display:grid;place-items:center;font-style:normal;font-weight:800;font-family:'Archivo'}
-.step h4{font-size:1.04rem;margin-bottom:.2rem}
-.step p{font-size:.9rem;color:#5b6168}
+.empty{grid-column:1/-1;padding:2.5rem;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
 
 /* CONTACTO */
-.contact{display:grid;grid-template-columns:1fr 1.1fr;gap:1.2rem}
-.cbox{border-radius:var(--radius);padding:2.5rem;background:linear-gradient(165deg,#24272c,#17191c);border:1px solid var(--line);position:relative;overflow:hidden}
-.cbox::after{content:"";position:absolute;width:320px;height:320px;right:-120px;bottom:-140px;background:radial-gradient(circle,rgba(194,122,74,.28),transparent 65%)}
-.cbox h2{font-size:clamp(2.1rem,3.8vw,3rem);margin-bottom:1.5rem}
-.cbox h2 em{font-style:normal;color:var(--copper2)}
-.info{display:grid;gap:1.05rem;margin-bottom:2rem;position:relative;z-index:1}
-.info div{display:flex;gap:1rem;align-items:flex-start}
-.info svg{width:22px;height:22px;flex-shrink:0;color:var(--copper2);margin-top:3px}
-.info b{display:block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.info .pending{color:#f1c9a8}
-.map{border-radius:var(--radius);overflow:hidden;min-height:420px;border:1px solid var(--line);background:#1a1c20;position:relative;display:block}
-.streets{position:absolute;inset:0;width:100%;height:100%}
-.map-card{position:absolute;left:1.3rem;right:1.3rem;bottom:1.3rem;background:rgba(236,239,242,.96);color:#17191c;border-radius:18px;padding:1.1rem 1.3rem}
-.map-card b{font-family:'Archivo';font-size:1.2rem;display:block}
-.map-card span{color:#5b6168;font-size:.9rem}
-
-footer{padding:2.8rem 0 2.4rem;color:var(--muted);font-size:.88rem}
-footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
-.flag{height:5px;background:linear-gradient(90deg,#0a7a3e 0 33%,#c8162e 33% 66%,#f4b928 66%)}
-
-.wa-float{position:fixed;right:20px;bottom:20px;z-index:60;width:60px;height:60px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 14px 34px -8px rgba(37,211,102,.6)}
-.wa-float svg{width:30px;height:30px;color:#fff}
+#contacto{padding:4.5rem 0 5rem}
+.help{display:grid;grid-template-columns:1.4fr 1fr;gap:2rem;align-items:center;padding:2.2rem;border:1px solid var(--line);border-radius:14px;background:#191b1f}
+.help h2{font-size:clamp(1.55rem,2.8vw,2.1rem);font-weight:700;letter-spacing:-.01em}
+.help-lead{font-size:1.05rem;color:#c3c8cd;margin-top:.7rem;max-width:520px}
+.help-sub{font-size:.9rem;color:#8d949c;margin-top:.5rem}
+.help-act{display:flex;flex-direction:column;gap:.9rem;align-items:flex-start}
+.where{display:flex;align-items:center;gap:.5rem;color:#c3c8cd;font-size:.95rem}
+.where svg{width:18px;height:18px;color:var(--muted)}
+footer{padding:2.2rem 0 2.6rem;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;flex-wrap:wrap}
+.foot-note{max-width:520px;font-size:.8rem;color:#7d848c}
 
 /* COTIZACIÓN */
 .modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(6,7,8,.72);backdrop-filter:blur(6px)}
 .modal.open{display:flex}
-.sheet{width:min(560px,100%);max-height:92vh;overflow:auto;background:#1b1d21;border:1px solid rgba(225,230,236,.12);border-radius:24px;padding:1.6rem;box-shadow:0 40px 80px -30px #000}
+.sheet{width:min(540px,100%);max-height:92vh;overflow:auto;background:#1b1d21;border:1px solid rgba(225,230,236,.12);border-radius:14px;padding:1.6rem;box-shadow:0 40px 80px -30px #000}
 .sheet header{display:flex;justify-content:space-between;align-items:start;gap:1rem;margin-bottom:1.1rem}
 .sheet h3{font-size:1.4rem}
-.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);font-size:1.3rem;line-height:1;flex-shrink:0}
-.ref{display:flex;gap:.9rem;align-items:center;padding:.8rem;border-radius:14px;background:#121316;border:1px solid var(--line);margin-bottom:1rem}
+.x{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);font-size:1.3rem;line-height:1;flex-shrink:0}
+.ref{display:flex;gap:.9rem;align-items:center;padding:.8rem;border-radius:10px;background:#121316;border:1px solid var(--line);margin-bottom:1rem}
 .ref img{width:72px;height:54px;object-fit:contain;border-radius:8px;background:#26292e}
 .ref b{display:block;font-size:.95rem;line-height:1.25}
 .ref span{font-size:.82rem;color:var(--muted)}
 .fields{display:grid;grid-template-columns:1fr 110px;gap:.7rem;margin-bottom:1rem}
 .fields label{display:flex;flex-direction:column;gap:.35rem;font-size:.8rem;color:var(--muted)}
-.fields input{padding:.75rem .85rem;border-radius:12px;border:1px solid rgba(225,230,236,.14);background:#121316;color:var(--ink);font:inherit}
-.fields input:focus{outline:none;border-color:var(--copper)}
-.bubble-wrap{background:#0b141a;border-radius:18px;padding:1rem;margin-bottom:1rem;background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px);background-size:14px 14px}
-.bubble-wrap small{display:block;color:#8696a0;font-size:.74rem;margin-bottom:.6rem;letter-spacing:.06em;text-transform:uppercase}
+.fields input{padding:.75rem .85rem;border-radius:8px;border:1px solid rgba(225,230,236,.14);background:#121316;color:var(--ink);font:inherit}
+.fields input:focus{outline:none;border-color:rgba(244,185,40,.7)}
+.bubble-wrap{background:#0b141a;border-radius:10px;padding:1rem;margin-bottom:1rem;background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px);background-size:14px 14px}
+.bubble-wrap small{display:block;color:#8696a0;font-size:.8rem;margin-bottom:.6rem}
 .bubble{margin-left:auto;max-width:92%;background:#005c4b;color:#e9edef;border-radius:12px 12px 2px 12px;padding:.7rem .85rem;font-size:.92rem;white-space:pre-wrap;line-height:1.45}
-.wa-status{font-size:.86rem;color:#f1c9a8;margin-bottom:1rem;display:flex;gap:.5rem}
+.wa-status{font-size:.86rem;color:#aab1b8;margin-bottom:1rem;display:flex;gap:.5rem}
 .sheet .actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sheet .actions .pill{flex:1}
 
@@ -225,16 +167,17 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   .copy h1{font-size:clamp(2rem,8.4vw,2.9rem)}
   .copy p.lead{font-size:.98rem;margin:.8rem 0 1.1rem}
   .brands-chip{display:none}
-  .offer,.reasons,.steps,.contact{grid-template-columns:1fr}
-  .card{min-height:auto}
+  #contacto{padding:2.5rem 0 3rem}
+  .help{grid-template-columns:1fr;gap:1.4rem;padding:1.5rem}
+  .help-act .pill{width:100%}
   section{padding:4.5rem 0}
-  .why{border-radius:28px}
-  .cbox{padding:1.8rem}
-  .toolbar{grid-template-columns:1fr}
-  .filters{gap:.9rem}
-  .fgroup{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;width:100%}
-  .fgroup::-webkit-scrollbar{display:none}
-  .chip{flex-shrink:0}
+  #catalogo{padding-top:3rem}
+  .cat-head h2{font-size:1.55rem;margin-bottom:.9rem}
+  .cat-meta{font-size:.82rem}
+  .filters{flex-direction:column;gap:.5rem;margin-bottom:1.3rem}
+  .fgroup{flex-wrap:wrap;gap:.35rem}
+  .fgroup > span{width:3.1rem;font-size:.82rem}
+  .chip{padding:.4rem .62rem;font-size:.84rem}
   .skip{display:none}
   .hint{left:20px;bottom:30px;transform:none;flex-direction:row;font-size:.8rem;gap:.5rem;white-space:nowrap;padding:.5rem .85rem;border-radius:999px;background:rgba(18,19,22,.75);border:1px solid var(--line)}
   .hint i{width:14px;height:22px;border-radius:8px}
@@ -243,8 +186,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 }
 @media (max-width:480px){
   nav .pill{padding:.6rem .95rem;font-size:.85rem}
-  .brand{font-size:.9rem;font-stretch:104%;white-space:nowrap;gap:.6rem}
-  .brand small{font-size:.58rem;letter-spacing:.12em}
+  .brand{font-size:.9rem;white-space:nowrap;gap:.6rem}
+  .brand small{font-size:.72rem}
   .seal{width:38px;height:38px}
   .ctas .pill{flex:1;padding:.8rem 1rem;font-size:.95rem}
   .hs{padding:.45rem .7rem .45rem .5rem;gap:.5rem}
@@ -265,7 +208,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 <nav>
   <div class="wrap">
     <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A.</small></div></a>
-    <div class="links"><a href="#catalogo">Catálogo</a><a href="#ofrecemos">Qué ofrecemos</a><a href="#por-que">Por qué nosotros</a><a href="#contacto">Contacto</a></div>
+    <div class="links"><a href="#catalogo">Catálogo</a><a href="#contacto">Contacto</a></div>
     <a class="pill pill-copper" href="#catalogo" data-catalog>Ver catálogo</a>
   </div>
 </nav>
@@ -279,14 +222,12 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <a class="hs" data-part="ducha" href="#duchas"><span class="n">2</span><span><b>Ducha del grupo</b><small>Ver duchas →</small></span></a>
     <a class="hs" data-part="portafiltro" href="#portafiltros"><span class="n">3</span><span><b>Portafiltro</b><small>Ver portafiltros →</small></span></a>
     <div class="copy" id="copy">
-      <span class="tag">Repuestos · Servicio técnico</span>
       <h1>¿Tu máquina de café se paró? <em>Te lo tengo.</em></h1>
-      <p class="lead">Portafiltros, juntas, duchas y más para máquinas profesionales como <b>Faema, Astoria y Rancilio</b>, con servicio técnico en Caracas. Baja y mira dónde va cada pieza.</p>
+      <p class="lead">Repuestos para máquinas de espresso profesionales <b>Faema, Astoria y Rancilio</b>: portafiltros, juntas de grupo, duchas y más. Desliza y mira dónde va cada pieza.</p>
       <div class="ctas">
         <a class="pill pill-copper" href="#catalogo" data-catalog>Ver catálogo</a>
-        <button class="pill pill-ghost" type="button" data-quote="">Solicitar cotización</button>
+        <button class="pill pill-ghost" type="button" data-quote=""><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
       </div>
-      <div class="brands-chip"><span>FAEMA</span><span>ASTORIA</span><span>RANCILIO</span><span class="open"><i></i>Lun–sáb · 10am–7pm</span></div>
     </div>
     <div class="hint" id="hint"><i></i>Desliza para desarmar el grupo</div>
     <div class="tap-hint" id="taphint">Toca una pieza para ver repuestos</div>
@@ -294,48 +235,14 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   </div>
 </header>
 
-<div class="marquee"><div class="track">
-  <span>Portafiltros</span><span>Juntas de grupo</span><span>Duchas</span><span>Resistencias</span><span>Muelas para molino</span><span>Cuchillas para rebanadoras</span><span>Sierras</span><span>Servicio técnico</span>
-  <span>Portafiltros</span><span>Juntas de grupo</span><span>Duchas</span><span>Resistencias</span><span>Muelas para molino</span><span>Cuchillas para rebanadoras</span><span>Sierras</span><span>Servicio técnico</span>
-</div></div>
-
-<section id="ofrecemos">
-  <div class="wrap">
-    <div class="head">
-      <div><span class="tag">Qué ofrecemos</span><h2>Todo lo que tu máquina necesita, en un solo lugar.</h2></div>
-      <p>Cafeterías, panaderías, charcuterías y abastos: si tu equipo falla, aquí encuentras la pieza o quien lo repare.</p>
-    </div>
-    <div class="offer">
-      <div class="card c2"><span class="num">01</span>
-        <span class="wordmark">Café</span><span class="origin">Máquinas de espresso y molinos</span>
-        <p>Portafiltros, juntas de grupo, duchas, difusores, resistencias y muelas. Trabajamos repuestos para Faema, Astoria, Rancilio y otras marcas.</p>
-        <ul><li><a href="#catalogo" data-brand="Faema" data-cat="">Faema</a></li><li><a href="#catalogo" data-brand="Astoria" data-cat="">Astoria</a></li><li><a href="#catalogo" data-brand="Rancilio" data-cat="">Rancilio</a></li></ul>
-      </div>
-      <div class="card"><span class="num">02</span>
-        <span class="wordmark">Corte</span><span class="origin">Rebanadoras y sierras</span>
-        <p>Cuchillas, correas, afiladores y hojas de sierra para rebanadoras de charcutería y sierras de carnicería.</p>
-        <ul><li><a href="#contacto">Consultar por WhatsApp</a></li></ul>
-      </div>
-      <div class="card"><span class="num">03</span>
-        <span class="wordmark">Servicio</span><span class="origin">Servicio técnico</span>
-        <p>¿No sabes qué pieza es? Te ayudamos a diagnosticar, instalar la pieza y poner tu equipo a trabajar otra vez.</p>
-        <ul><li><a href="#contacto">Pedir diagnóstico</a></li></ul>
-      </div>
-    </div>
-    <p class="disclaimer">Faema, Astoria y Rancilio son marcas de sus respectivos fabricantes. Inversiones Lusitana no es representante oficial de estas marcas.</p>
-  </div>
-</section>
-
 <section id="catalogo">
   <div class="wrap">
-    <div class="head">
-      <div><span class="tag">Catálogo</span><h2>Encuentra tu repuesto por marca, pieza o código.</h2></div>
-      <p><span class="sample">Catálogo de muestra</span></p>
-    </div>
-    <div class="cat-note"><span>ⓘ</span><p><b>Catálogo de muestra.</b> Son repuestos reales publicados por fabricantes y distribuidores; cada ficha enlaza a su fuente. La disponibilidad y el precio se confirmarán con el inventario de la tienda en Multiplaza. Las imágenes son ilustrativas.</p></div>
-    <div class="toolbar">
-      <label class="search"><svg><use href="#srch"/></svg><input id="q" type="search" placeholder="Nombre, modelo o código (ej. Classe 9, E61)" autocomplete="off" aria-label="Buscar repuestos"></label>
-      <span class="count" id="count"></span>
+    <div class="cat-head">
+      <h2>Repuestos para espresso</h2>
+      <div class="toolbar">
+        <label class="search"><svg><use href="#srch"/></svg><input id="q" type="search" placeholder="Buscar por nombre, modelo o código" autocomplete="off" aria-label="Buscar por nombre, modelo o código"></label>
+        <div class="cat-meta"><span>Catálogo de muestra. Consulta precio y disponibilidad.</span><span id="count"></span></div>
+      </div>
     </div>
     <div class="filters">
       <div class="fgroup" id="fbrand"><span>Marca</span></div>
@@ -345,66 +252,31 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   </div>
 </section>
 
-<section id="por-que" class="why">
-  <div class="wrap">
-    <div class="head">
-      <div><span class="tag">Por qué elegirnos</span><h2>Tu negocio no puede esperar. Nosotros tampoco.</h2></div>
-      <p>Una máquina parada es dinero perdido. Por eso trabajamos para darte la solución el mismo día.</p>
-    </div>
-    <div class="reasons">
-      <div class="reason"><b>01</b><h3>Lo tenemos</h3><p>Gran variedad de repuestos en tienda, con el código de cada pieza. Si no está, te lo buscamos.</p></div>
-      <div class="reason"><b>02</b><h3>Servicio técnico</h3><p>No solo vendemos la pieza: te ayudamos a instalarla y a reparar tu equipo.</p></div>
-      <div class="reason"><b>03</b><h3>Atención directa</h3><p>Hablas con nosotros por WhatsApp, con la referencia ya escrita en el mensaje.</p></div>
-      <div class="reason"><b>04</b><h3>En El Paraíso</h3><p>Tienda física en el C.C. Multiplaza, fácil de llegar desde cualquier zona de Caracas.</p></div>
-    </div>
-    <div class="steps">
-      <div class="step"><i>1</i><div><h4>Elige la pieza o mándanos una foto</h4><p>Desde el catálogo, o una foto de la pieza o de la placa de tu máquina.</p></div></div>
-      <div class="step"><i>2</i><div><h4>Te confirmamos</h4><p>Disponibilidad y precio en minutos.</p></div></div>
-      <div class="step"><i>3</i><div><h4>Pasa por la tienda</h4><p>Retira tu repuesto o trae tu equipo a revisión.</p></div></div>
-    </div>
-  </div>
-</section>
-
 <section id="contacto">
-  <div class="wrap contact">
-    <div class="cbox">
-      <span class="tag">Contacto</span>
-      <h2>¿Buscas una pieza? <em>Escríbenos.</em></h2>
-      <div class="info">
-        <div><svg viewBox="0 0 24 24"><use href="#wa"/></svg><p><b>WhatsApp</b>0424-289-13-38</p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><p><b>Dirección</b>Av. José Antonio Páez, C.C. Multiplaza El Paraíso, Nivel Caracas, local C-28. Caracas.</p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><p><b>Horario</b>Lunes a sábado · 10:00 am a 7:00 pm</p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg><p><b>Instagram</b><a href="https://www.instagram.com/inversioneslusitana/" target="_blank" rel="noopener">@inversioneslusitana</a></p></div>
+  <div class="wrap">
+    <div class="help">
+      <div>
+        <h2>¿No sabes qué repuesto necesitas?</h2>
+        <p class="help-lead">Envíanos el modelo de tu cafetera y una foto de la pieza o de la placa de la máquina.</p>
+        <p class="help-sub">También atendemos rebanadoras, sierras y servicio técnico.</p>
       </div>
-      <button class="pill pill-copper" type="button" data-quote=""><svg><use href="#wa"/></svg>Escribir por WhatsApp</button>
+      <div class="help-act">
+        <button class="pill pill-wa" type="button" data-quote="help"><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
+        <p class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Caracas, Venezuela</p>
+      </div>
     </div>
-    <a class="map" href="https://www.google.com/maps/search/?api=1&query=C.C.+Multiplaza+El+Paraiso+Caracas" target="_blank" rel="noopener" aria-label="Cómo llegar a Inversiones Lusitana en Google Maps">
-      <svg class="streets" viewBox="0 0 600 440" preserveAspectRatio="xMidYMid slice" fill="none">
-        <rect width="600" height="440" fill="#1a1c20"/>
-        <path d="M-20 300 C150 260 260 330 620 210" stroke="#c27a4a" stroke-width="20" opacity=".85"/>
-        <path d="M-20 300 C150 260 260 330 620 210" stroke="#1a1c20" stroke-width="2" stroke-dasharray="14 12"/>
-        <g stroke="#2a2d32" stroke-width="10"><path d="M80 -10 L140 460"/><path d="M300 -10 L260 460"/><path d="M470 -10 L520 460"/><path d="M-10 110 L610 70"/><path d="M-10 400 L610 380"/></g>
-        <g fill="#24272c"><rect x="160" y="120" width="110" height="120" rx="14"/><rect x="330" y="95" width="120" height="100" rx="14"/><rect x="20" y="140" width="50" height="110" rx="12"/><rect x="540" y="100" width="60" height="90" rx="12"/><rect x="300" y="320" width="150" height="50" rx="12"/></g>
-        <circle cx="300" cy="205" r="70" fill="#c27a4a" opacity=".14"/><circle cx="300" cy="205" r="38" fill="#c27a4a" opacity=".2"/>
-        <path d="M300 215 c0 0 -34 -34 -34 -58 a34 34 0 0 1 68 0 c0 24 -34 58 -34 58z" fill="#e3a678"/><circle cx="300" cy="157" r="12" fill="#1a1c20"/>
-        <text x="430" y="262" text-anchor="middle" fill="#e3a678" font-family="DM Sans" font-size="13" font-weight="700" letter-spacing="3">AV. JOSÉ ANTONIO PÁEZ</text>
-      </svg>
-      <div class="map-card"><b>C.C. Multiplaza El Paraíso</b><span>Nivel Caracas · Local C-28 · Cómo llegar →</span></div>
-    </a>
   </div>
 </section>
 
-<div class="flag"></div>
 <footer><div class="wrap">
-  <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
-  <span>© 2026 Inversiones Lusitana Te Lo Tengo, C.A. · Propuesta con catálogo de muestra</span>
+  <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · Caracas, Venezuela</small></div></a>
+  <p class="foot-note">Catálogo de muestra con referencias publicadas por fabricantes y distribuidores. Faema, Astoria y Rancilio son marcas de sus respectivos fabricantes.</p>
 </div></footer>
 
-<button class="wa-float" type="button" data-quote="" aria-label="Escribir por WhatsApp a Inversiones Lusitana"><svg><use href="#wa"/></svg></button>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="sheet">
-    <header><div><span class="tag" style="margin-bottom:.4rem">Cotización</span><h3 id="mTitle">Solicitar cotización</h3></div><button class="x" type="button" id="mClose" aria-label="Cerrar">×</button></header>
+    <header><div><h3 id="mTitle">Consultar por WhatsApp</h3></div><button class="x" type="button" id="mClose" aria-label="Cerrar">×</button></header>
     <div class="ref" id="mRef"></div>
     <div class="fields">
       <label>Modelo de tu máquina (opcional)<input id="mModel" placeholder="Ej. Rancilio Classe 9, 2 grupos"></label>
@@ -420,53 +292,58 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 /* ===== Configuración ===== */
 // Número de WhatsApp del cliente en formato internacional, solo dígitos (ej. "584121234567").
 // Mientras esté vacío, la página muestra la vista previa del mensaje en lugar de abrir WhatsApp.
-const WHATSAPP_NUMBER = '584242891338';   // 0424-289-13-38 (Inversiones Lusitana)
+const WHATSAPP_NUMBER = '';   // Pendiente de confirmar. Formato: 58 + número sin el 0 (ej. '584121234567')
 
 /* ===== Catálogo de muestra (fuentes verificadas, diciembre 2026) ===== */
 const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores' };
 const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor' };
 const CATALOG = [
-  { id:'rn-pf-rr', brand:'Rancilio', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble RR 2022, original', code:'10071045R',
-    compat:'Classe 5, Classe 7, Classe 9, Classe 20 y aplicaciones Silvia compatibles', note:'Grupo de 58 mm, dos salidas.',
+  { id:'rn-pf-rr', brand:'Rancilio', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble RR 2022', code:'10071045R',
+    compat:'Classe 5, Classe 7, Classe 9, Classe 20 y aplicaciones Silvia compatibles', note:'Original Rancilio. Grupo de 58 mm, dos salidas.',
     src:'https://www.coffeeparts.com.au/rancilio-double-spout-portafilter', srcName:'Coffee Parts (AU)' },
-  { id:'rn-pf-mil', brand:'Rancilio', cat:'portafiltro', img:'pf-simple', name:'Portafiltro simple, estilo Millennium', code:'10071010',
-    status:'Fuera de producción', statusNote:'El distribuidor lo da por descontinuado; no indica reemplazo.',
-    compat:'Classe 6, 7, 8, 9 y 10, Epoca y Millennium', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'Existencias limitadas según la fuente. Cesta no incluida.',
+  { id:'rn-pf-mil', brand:'Rancilio', cat:'portafiltro', img:'pf-simple', name:'Portafiltro simple Millennium', code:'10071010',
+    status:'Fuera de producción', statusNote:'',
+    compat:'Classe 6, 7, 8, 9 y 10, Epoca y Millennium', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'Cesta no incluida.',
     src:'https://www.1st-line.com/buy/rancilio-portafilter-single-spout-millennium-style/', srcName:'1st-line Equipment' },
-  { id:'fa-pf-e61', brand:'Faema', cat:'portafiltro', img:'pf-doble', name:'Portafiltro 2 tazas con mango fijo y filtro de resorte, E61 Classic', code:'521888', codeNote:'ref. distribuidor',
-    compat:'Grupo Faema E61 Classic', note:'Pico doble de 3/8"; incluye cesta con resorte.',
+  { id:'fa-pf-e61', brand:'Faema', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble E61 Classic', code:'521888', codeNote:'ref. del distribuidor',
+    compat:'Grupo Faema E61 Classic', note:'Mango fijo, pico doble de 3/8" y cesta con resorte incluida.',
     src:'https://www.coffeeparts.com.au/521888-portafilter-with-handle-with-double-spout-baskets-not-included', srcName:'Coffee Parts (AU)' },
-  { id:'as-pf-cma', brand:'Astoria', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble completo, original CMA', code:'83270023R',
-    compat:'Máquinas CMA, Astoria y Storm', note:'Pieza original del fabricante.',
+  { id:'as-pf-cma', brand:'Astoria', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble CMA', code:'83270023R',
+    compat:'Máquinas CMA, Astoria y Storm', note:'Original CMA, completo.',
     src:'https://clumsygoat.co.uk/products/cma-double-portafilter-complete-compatible-with-cma-storm', srcName:'Clumsy Goat (UK)' },
-  { id:'fa-ju-e61', brand:'Faema', cat:'junta', img:'junta', name:'Junta de grupo E61, 73 × 57 × 8 mm', code:'F_59', codeNote:'ref. distribuidor',
-    compat:'Faema Compact, Due, Express, E61, E64, E66, E91, E97, E98, P4 y P6', note:'La junta de grupo más común en grupos E61.',
+  { id:'fa-ju-e61', brand:'Faema', cat:'junta', img:'junta', name:'Junta de grupo E61', code:'F_59', codeNote:'ref. del distribuidor',
+    compat:'Faema Compact, Due, Express, E61, E64, E66, E91, E97, E98, P4 y P6', note:'Goma, 73 × 57 × 8 mm.',
     src:'https://www.espressoparts.com/F_59', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'fa-ju-sil', brand:'Faema', cat:'junta', img:'junta-silicona', name:'Junta de silicona E61, 8,75 mm', code:'CG1210', codeNote:'ref. distribuidor',
-    compat:'Grupos Faema E61', note:'73 × 57 × 8,75 mm según la ficha (la dirección web de la ficha dice «8-5-mm», pero el título y las especificaciones indican 8,75 mm). Versión gruesa para grupos o portafiltros desgastados.',
+  { id:'fa-ju-sil', brand:'Faema', cat:'junta', img:'junta-silicona', name:'Junta de silicona E61', code:'CG1210', codeNote:'ref. del distribuidor',
+    compat:'Grupos Faema E61', note:'73 × 57 × 8,75 mm. Versión gruesa para grupos o portafiltros desgastados.',
     src:'https://www.espressoparts.com/products/faema-silicone-group-gasket-8-5-mm-e61', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'rn-ju', brand:'Rancilio', cat:'junta', img:'junta', name:'Junta de portafiltro, 72 × 57 × 8 mm', code:'36301001', codeNote:'ref. Rancilio',
-    compat:'Classe 6, 7, 8, 9 y 10, Epoca, Millennium, S10, S20, Z9 y Z11', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'La ficha la presenta como posible reemplazo («may be suitable»): confirmar con la pieza.',
+  { id:'rn-ju', brand:'Rancilio', cat:'junta', img:'junta', name:'Junta de portafiltro Rancilio', code:'36301001', codeNote:'ref. Rancilio',
+    compat:'Classe 6, 7, 8, 9 y 10, Epoca, Millennium, S10, S20, Z9 y Z11', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'72 × 57 × 8 mm. La ficha la indica como posible reemplazo: confirmar con la pieza.',
     src:'https://www.1st-line.com/buy/r-17-8mm-holder-gasket/', srcName:'1st-line Equipment' },
-  { id:'as-ju', brand:'Astoria', cat:'junta', img:'junta', name:'Junta de grupo estándar, 72 × 56 × 8 mm', code:'12217',
-    compat:'Grupo estándar Astoria / Wega', note:'Sella el portafiltro contra el grupo.',
+  { id:'as-ju', brand:'Astoria', cat:'junta', img:'junta', name:'Junta de grupo Astoria', code:'12217',
+    compat:'Grupo estándar Astoria / Wega', note:'72 × 56 × 8 mm, grupo estándar.',
     src:'https://www.voltagecoffeesupply.com/products/astoria-group-head-filter-holder-gasket-portafilter-72x56x8mm', srcName:'Voltage Coffee Supply (EE. UU.)' },
-  { id:'fa-du', brand:'Faema', cat:'ducha', img:'ducha', name:'Ducha de dispersión para grupo E61', code:'457560000 · 4771026100', codeNote:'ref. Faema',
-    compat:'Carisma, Compact, Due, E61, E64, E66, E71, E91, E92, E97, E98, Emblema, Enova, Express, P4, P6, Smart y Teorema', note:'La ficha pide comparar medidas y montaje antes de pedir.',
+  { id:'fa-du', brand:'Faema', cat:'ducha', img:'ducha', name:'Ducha de grupo E61', code:'457560000 · 4771026100', codeNote:'ref. Faema',
+    compat:'Carisma, Compact, Due, E61, E64, E66, E71, E91, E92, E97, E98, Emblema, Enova, Express, P4, P6, Smart y Teorema', note:'Comparar medidas y montaje antes de pedir.',
     src:'https://www.1st-line.com/buy/faema-f277/', srcName:'1st-line Equipment' },
-  { id:'rn-du', brand:'Rancilio', cat:'ducha', img:'ducha', name:'Ducha de grupo original (Shower Net)', code:'40200005', codeNote:'ref. Rancilio',
-    status:'Obsoleto', replacement:'10702057', statusNote:'Parts Town indica: «Obsolete, replaced by RA10702057».',
-    compat:'Classe 7 S, Epoca E 1 y Silvia, entre otros', note:'',
+  { id:'rn-du', brand:'Rancilio', cat:'ducha', img:'ducha', name:'Ducha de grupo Rancilio', code:'40200005', codeNote:'ref. Rancilio',
+    status:'Obsoleto', replacement:'10702057', statusNote:'según Parts Town',
+    compat:'Classe 7 S, Epoca E 1 y Silvia, entre otros', note:'Original Rancilio (Shower Net).',
     src:'https://www.partstown.com/rancilio/ra40200005', srcName:'Parts Town (EE. UU.)' },
-  { id:'as-du', brand:'Astoria', cat:'ducha', img:'ducha', name:'Ducha de grupo estándar, 51,5 mm', code:'27100', codeNote:'ref. Astoria / CMA',
-    compat:'Grupo estándar Astoria / CMA / Wega', note:'Ducha atornillada al portaducha.',
+  { id:'as-du', brand:'Astoria', cat:'ducha', img:'ducha', name:'Ducha de grupo 51,5 mm', code:'27100', codeNote:'ref. Astoria / CMA',
+    compat:'Grupo estándar Astoria / CMA / Wega', note:'Se atornilla al portaducha.',
     src:'https://www.voltagecoffeesupply.com/collections/shower-screens-gaskets', srcName:'Voltage Coffee Supply (EE. UU.)' },
-  { id:'as-di', brand:'Astoria', cat:'difusor', img:'difusor', name:'Portaducha / disco difusor estándar, 59 mm', code:'4825627', codeNote:'ref. Astoria',
-    compat:'La mayoría de grupos Astoria / CMA', note:'Ø 59 mm × 9,5 mm de alto. Se fija con el tornillo de la ducha.',
+  { id:'as-di', brand:'Astoria', cat:'difusor', img:'difusor', name:'Portaducha difusor 59 mm', code:'4825627', codeNote:'ref. Astoria',
+    compat:'La mayoría de grupos Astoria / CMA', note:'Ø 59 × 9,5 mm. Se fija con el tornillo de la ducha.',
     src:'https://www.espressoparts.com/products/astoria-group-head-showerhead', srcName:'Espresso Parts (EE. UU.)' },
 ];
 
 /* ===== Catálogo: filtros, búsqueda y tarjetas ===== */
+const waNum = (WHATSAPP_NUMBER || '').replace(/\D/g,'');
+function partMessage(p, qty = 1, model = ''){
+  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand} · ${p.name}\n• Código: ${p.code}${p.status ? ` (${p.status.toLowerCase()}${p.replacement ? `; reemplazo ${p.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
+}
+const waLink = p => `https://wa.me/${waNum}?text=${encodeURIComponent(partMessage(p))}`;
 const state = { brand:'', cat:'', q:'' };
 const $ = s => document.querySelector(s);
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -476,27 +353,27 @@ function chips(el, key, entries){
   el.insertAdjacentHTML('beforeend', entries.map(([v,l]) => `<button class="chip" type="button" data-k="${key}" data-v="${v}" aria-pressed="false">${l}</button>`).join(''));
 }
 chips($('#fbrand'), 'brand', [['','Todas'],['Faema','Faema'],['Astoria','Astoria'],['Rancilio','Rancilio']]);
-chips($('#fcat'), 'cat', [['','Todas'], ...Object.entries(CATS)]);
+chips($('#fcat'), 'cat', [['','Todas'],['portafiltro','Portafiltros'],['junta','Juntas'],['ducha','Duchas'],['difusor','Difusores']]);
 
 function render(){
   const q = norm(state.q.trim());
   const list = CATALOG.filter(p => (!state.brand || p.brand === state.brand) && (!state.cat || p.cat === state.cat) &&
     (!q || norm([p.name,p.code,p.compat,p.brand,CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state[c.dataset.k] === c.dataset.v)));
-  $('#count').textContent = `${list.length} de ${CATALOG.length} referencias · muestra`;
+  $('#count').textContent = `${list.length} de ${CATALOG.length}`;
   $('#grid').innerHTML = list.length ? list.map(p => `
     <article class="prod" id="p-${p.id}">
-      <div class="pimg"><img src="assets/piezas/${p.img}.webp" alt="${esc(CATS[p.cat])}: imagen ilustrativa" loading="lazy" width="640" height="480"><span class="brandb">${p.brand}</span>${p.status ? `<span class="stb">${p.status}</span>` : ''}<span class="ill">Imagen ilustrativa</span></div>
+      <div class="pimg"><img src="assets/piezas/${p.img}.webp" alt="${esc(p.name)}" loading="lazy" width="640" height="480"><span class="brandb">${p.brand}</span><span class="ill">Imagen ilustrativa</span></div>
       <div class="pbody">
-        <span class="pcat">${CATS[p.cat]}</span>
         <h3>${esc(p.name)}</h3>
-        <div class="code"><em>Código</em><span class="mono">${esc(p.code)}</span>${p.codeNote ? `<small>${p.codeNote}</small>` : ''}</div>
-        ${p.status ? `<div class="status"><b>${p.status}</b>${p.replacement ? `<span>Reemplazo confirmado por la fuente: <span class="mono">${esc(p.replacement)}</span></span>` : ''}<small>${esc(p.statusNote)}</small></div>` : ''}
-        <p class="compat"><b>Compatible con:</b> ${esc(p.compat)}</p>
+        <p class="code">Cód. <span class="mono">${esc(p.code)}</span>${p.codeNote ? ` · ${p.codeNote}` : ''}</p>
+        ${p.status ? `<p class="status">${p.status}${p.replacement ? ` · reemplazado por <span class="mono">${esc(p.replacement)}</span>` : ''}${p.statusNote ? ` (${esc(p.statusNote)})` : ''}</p>` : ''}
+        <p class="compat"><b>Compatible:</b> ${esc(p.compat)}</p>
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
         <div class="pfoot">
-          <span class="avail">Consultar disponibilidad</span>
-          <button class="pill pill-steel" type="button" data-quote="${p.id}">Solicitar cotización</button><a class="src" href="${p.src}" target="_blank" rel="noopener">Ficha de origen: ${esc(p.srcName)} ↗</a>
+          ${waNum ? `<a class="pill pill-wa" href="${waLink(p)}" target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Consultar por WhatsApp</a>`
+                  : `<button class="pill pill-wa" type="button" data-quote="${p.id}"><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>`}
+          <a class="src" href="${p.src}" target="_blank" rel="noopener" title="${esc(p.srcName)}">Ficha técnica ↗</a>
         </div>
       </div>
     </article>`).join('') : `<div class="empty">No encontramos repuestos con esos filtros. Prueba con otro código o <button class="chip" type="button" id="reset">quita los filtros</button>.</div>`;
@@ -533,12 +410,12 @@ render(); fromHash();
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (HASH[h] && state.cat !== HASH[h]) openCatalog({ cat:HASH[h] }); });
 
 /* ===== Cotización por WhatsApp ===== */
-const waNum = (WHATSAPP_NUMBER || '').replace(/\D/g,'');
-let current = null;
+let current = null, helpMode = false;
 function message(){
   const model = $('#mModel').value.trim(), qty = Math.max(1, parseInt($('#mQty').value) || 1);
-  if (!current) return `Hola, Inversiones Lusitana. Quiero cotizar un repuesto para mi máquina de espresso.${model ? `\nMáquina: ${model}` : ''}\n¿Me pueden ayudar?`;
-  return `Hola, Inversiones Lusitana. Quiero cotizar este repuesto:\n• ${current.brand} · ${current.name}\n• Código: ${current.code}${current.status ? ` (${current.status.toLowerCase()}${current.replacement ? `; reemplazo ${current.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
+  if (!current && helpMode) return `Hola, Inversiones Lusitana. No sé qué repuesto necesito.\nMi cafetera: ${model || '(modelo)'}\nLes envío una foto de la pieza o de la placa de la máquina.`;
+  if (!current) return `Hola, Inversiones Lusitana. Quiero consultar un repuesto para mi máquina de espresso.${model ? `\nMáquina: ${model}` : ''}\n¿Me pueden ayudar?`;
+  return partMessage(current, qty, model);
 }
 function updateMsg(){
   const txt = message();
@@ -548,16 +425,17 @@ function updateMsg(){
     $('#mStatus').textContent = '';
     act.innerHTML = `<a class="pill pill-copper" href="https://wa.me/${waNum}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Enviar por WhatsApp</a>`;
   } else {
-    $('#mStatus').innerHTML = '<span>⏳</span><span>Falta el número de WhatsApp de la tienda. Así llegará el mensaje cuando esté configurado.</span>';
+    $('#mStatus').innerHTML = '<span>Falta el número de WhatsApp de la tienda. Así llegará el mensaje cuando esté configurado.</span>';
     act.innerHTML = `<button class="pill pill-copper" type="button" id="mCopy">Copiar mensaje</button><button class="pill pill-ghost" type="button" id="mDone">Cerrar</button>`;
   }
 }
 function openQuote(id){
+  helpMode = id === 'help';
   current = CATALOG.find(p => p.id === id) || null;
   $('#mRef').style.display = current ? 'flex' : 'none';
   if (current) $('#mRef').innerHTML = `<img src="assets/piezas/${current.img}.webp" alt=""><div><b>${esc(current.name)}</b><span>${current.brand} · <span class="mono">${esc(current.code)}</span></span></div>`;
-  $('#mTitle').textContent = current ? 'Solicitar cotización' : 'Cotizar un repuesto';
-  $('#mQty').value = 1; updateMsg();
+  $('#mTitle').textContent = 'Consultar por WhatsApp';
+  $('#mQty').value = 1; $('#mQty').parentElement.hidden = helpMode; updateMsg();
   $('#modal').classList.add('open'); document.body.style.overflow = 'hidden';
   setTimeout(() => $('#mModel').focus({ preventScroll:true }), 50);
 }

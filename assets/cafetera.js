@@ -86,7 +86,7 @@ export function makeMaterials() {
     bakelite: new THREE.MeshPhysicalMaterial({ color: 0x0d0d0e, metalness: 0, roughness: .32, clearcoat: 1, clearcoatRoughness: .12 }),
     rubber: new THREE.MeshPhysicalMaterial({ color: 0x141414, metalness: 0, roughness: .72, sheen: .3, sheenColor: 0x444444 }),
     silicone: new THREE.MeshPhysicalMaterial({ color: 0x5f86a3, metalness: 0, roughness: .38, clearcoat: .4 }),
-    copper: new THREE.MeshPhysicalMaterial({ color: 0xc4774a, metalness: 1, roughness: .24, envMapIntensity: 1.2 }),
+    copper: new THREE.MeshPhysicalMaterial({ color: 0x2a2c30, metalness: .9, roughness: .32, envMapIntensity: 1.1 }),
     brass: new THREE.MeshPhysicalMaterial({ color: 0xd8c08a, metalness: 1, roughness: .34, envMapIntensity: 1.3 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x0e1012, metalness: 0, roughness: .08, clearcoat: 1 }),
     glassDome: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transparent: true, opacity: .14, clearcoat: 1 }),
@@ -111,7 +111,7 @@ export function studioEnvironment(renderer) {
   soft(5, 30, 0xf6efe8, 2.4, [22, 4, 6], [0, 0, 0]);      // tira derecha
   soft(36, 9, 0xffffff, 1.5, [0, 6, 30], [0, 0, 0]);      // relleno frontal
   soft(36, 10, 0xe9ebee, 1.25, [0, -7, 26], [0, 0, 0]);   // rebote frontal bajo (lo refleja el panel)
-  soft(10, 3, 0xd08550, 1.8, [10, -2, -20], [0, 0, 0]);   // contraluz cobre
+  soft(10, 3, 0xffffff, 1.2, [10, -2, -20], [0, 0, 0]);   // contraluz neutro
   soft(60, 60, 0x6b6e73, 1, [0, -18, 0], [0, 0, 0]);      // suelo gris de estudio
   const pm = new THREE.PMREMGenerator(renderer);
   const env = pm.fromScene(scene, 0.02).texture;
@@ -253,7 +253,7 @@ export function buildMachine(mat) {
     // Teclado
     const pad = add(new RoundedBoxGeometry(1.15, .36, .06, 2, .03), mat.glass, gx, 4.28, 2.06); pad.rotation.x = -.16;
     for (let i = 0; i < 5; i++) {
-      const b = add(new THREE.CylinderGeometry(.055, .055, .03, 24), i === 2 ? mat.copper : mat.led, gx - .4 + i * .2, 4.28, 2.1);
+      const b = add(new THREE.CylinderGeometry(.055, .055, .03, 24), mat.led, gx - .4 + i * .2, 4.28, 2.1);
       b.rotation.x = Math.PI / 2 - .16;
     }
     const head = buildGroupHead(mat); head.position.set(gx, GROUP_Y, GROUP_Z); root.add(head);
