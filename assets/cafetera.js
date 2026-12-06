@@ -204,63 +204,182 @@ function buildGroupHead(mat) {
   return o;
 }
 
+/* ---------- Piezas internas (también se usan para las miniaturas) ---------- */
+export function buildBoiler(mat) {
+  // Caldera horizontal de acero inoxidable con tapas abombadas y bridas atornilladas
+  const o = new THREE.Group(), L = 4.8, R = .92;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 64, 1, true), mat.satin);
+  body.rotation.z = Math.PI / 2; o.add(body);
+  for (const s of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat.satin);
+    cap.scale.y = .32; cap.rotation.z = -s * Math.PI / 2; cap.position.x = s * L / 2; o.add(cap);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(R + .09, R + .09, .1, 64), mat.chrome);
+    fl.rotation.z = Math.PI / 2; fl.position.x = s * (L / 2 - .02); o.add(fl);
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .16, 10), mat.darkSteel);
+      bolt.rotation.z = Math.PI / 2; bolt.position.set(s * (L / 2 - .02), Math.cos(a) * (R + .045), Math.sin(a) * (R + .045)); o.add(bolt);
+    }
+  }
+  // Bandas de sujeción y racores superiores
+  for (const x of [-1.4, 1.4]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(R + .015, .035, 10, 64), mat.darkSteel); band.rotation.y = Math.PI / 2; band.position.x = x; o.add(band);
+  }
+  for (const x of [-.4, .4]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .22, 20), mat.brass); f.position.set(x, R + .08, 0); o.add(f); }
+  return o;
+}
+export function buildElement(mat) {
+  // Resistencia: brida con bornes y tres horquillas de inmersión (eje +X hacia dentro de la caldera)
+  const o = new THREE.Group();
+  const fl = new THREE.Mesh(new RoundedBoxGeometry(.1, .78, .78, 2, .04), mat.brass); o.add(fl);
+  for (const [y, z] of [[.2, .2], [-.2, .2], [0, -.24]]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .2, 12), mat.chrome); t.rotation.z = Math.PI / 2; t.position.set(-.13, y, z); o.add(t);
+  }
+  for (const [y, z] of [[.22, 0], [-.04, .22], [-.04, -.22]]) {
+    const r = .085, len = 2.1;
+    for (const side of [-1, 1]) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, len, 12), mat.brass); tube.rotation.z = Math.PI / 2;
+      tube.position.set(.05 + len / 2, y, z + side * r); o.add(tube);
+    }
+    const bend = new THREE.Mesh(new THREE.TorusGeometry(r, .03, 10, 24, Math.PI), mat.brass);
+    bend.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))); bend.position.set(.05 + len, y, z); o.add(bend);
+  }
+  return o;
+}
+export function buildPressurestat(mat) {
+  const o = new THREE.Group();
+  const dia = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .14, 40), mat.chrome); dia.position.y = .07; o.add(dia);
+  const body = new THREE.Mesh(new RoundedBoxGeometry(.62, .42, .44, 3, .05), mat.graphite); body.position.y = .35; o.add(body);
+  const cap = new THREE.Mesh(new RoundedBoxGeometry(.64, .06, .46, 2, .02), mat.darkSteel); cap.position.y = .58; o.add(cap);
+  const screw = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .14, 16), mat.brass); screw.position.set(.18, .66, 0); o.add(screw);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .2, 16), mat.brass); stem.position.y = -.08; o.add(stem);
+  return o;
+}
+export function buildSolenoid(mat) {
+  const o = new THREE.Group();
+  const block = new THREE.Mesh(new RoundedBoxGeometry(.34, .2, .3, 2, .03), mat.brass); o.add(block);
+  const coil = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .34, 32), mat.bakelite); coil.position.y = .27; o.add(coil);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .05, 24), mat.chrome); ring.position.y = .46; o.add(ring);
+  const nut = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .08, 6), mat.chrome); nut.position.y = .52; o.add(nut);
+  const plug = new THREE.Mesh(new RoundedBoxGeometry(.16, .2, .12, 2, .03), mat.darkSteel); plug.position.set(0, .27, .2); o.add(plug);
+  for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .14, 12), mat.chrome); f.rotation.z = Math.PI / 2; f.position.x = s * .22; o.add(f); }
+  return o;
+}
+export function buildPump(mat) {
+  // Motor + cabezal rotativo de paletas (latón), eje a lo largo de X
+  const o = new THREE.Group();
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.25, 48), mat.graphite); motor.rotation.z = Math.PI / 2; o.add(motor);
+  for (let i = 0; i < 14; i++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(1.0, .04, .05), mat.darkSteel); const a = i / 14 * Math.PI * 2; fin.position.set(-.05, Math.cos(a) * .43, Math.sin(a) * .43); fin.rotation.x = a; o.add(fin); }
+  for (const s of [-1, 1]) { const end = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .08, 40), mat.darkSteel); end.rotation.z = Math.PI / 2; end.position.x = s * .66; o.add(end); }
+  const clamp = new THREE.Mesh(new THREE.TorusGeometry(.27, .03, 10, 40), mat.chrome); clamp.rotation.y = Math.PI / 2; clamp.position.x = .74; o.add(clamp);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .52, 40), mat.brass); head.rotation.z = Math.PI / 2; head.position.x = 1.0; o.add(head);
+  for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .2, 16), mat.brass); f.position.set(1.0, .3 * s, 0); o.add(f); }
+  const bypass = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .12, 6), mat.chrome); bypass.rotation.z = Math.PI / 2; bypass.position.x = 1.31; o.add(bypass);
+  const foot = new THREE.Mesh(new RoundedBoxGeometry(1.1, .1, .7, 2, .03), mat.darkSteel); foot.position.set(0, -.45, 0); o.add(foot);
+  return o;
+}
+export function buildGauge(mat, lbl = 'BAR') {
+  const o = new THREE.Group();
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .08, 64), mat.chrome); bezel.rotation.x = Math.PI / 2; o.add(bezel);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(.29, 64), new THREE.MeshPhysicalMaterial({ map: gaugeTex(lbl), roughness: .5, clearcoat: 1 })); face.position.z = .045; o.add(face);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(.3, 32, 12, 0, Math.PI * 2, 0, .5), mat.glassDome); dome.rotation.x = Math.PI / 2; dome.position.z = .02; o.add(dome);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .22, 12), mat.brass); stem.rotation.x = Math.PI / 2; stem.position.z = -.14; o.add(stem);
+  return o;
+}
+export function buildWand(mat, s = 1) {
+  // Grifo de vapor con mando y lanza articulada; origen en el cuerpo del grifo
+  const o = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .4, 32), mat.chrome); body.rotation.x = Math.PI / 2; o.add(body);
+  const knob = new THREE.Mesh(new RoundedBoxGeometry(.18, .6, .16, 2, .06), mat.bakelite); knob.position.set(0, .3, .25); knob.rotation.z = s * -.35; o.add(knob);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, .2), new THREE.Vector3(s * .05, -.25, .5), new THREE.Vector3(s * .15, -1.15, .7), new THREE.Vector3(s * .2, -2.0, .8)]);
+  o.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, .055, 16, false), mat.chrome));
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(.075, .06, .16, 20), mat.chrome); tip.position.set(s * .2, -2.06, .8); o.add(tip);
+  return o;
+}
+export function buildSteamTip(mat) {
+  const o = new THREE.Group();
+  const lathe = new THREE.LatheGeometry([V2(.0, 0), V2(.11, 0), V2(.13, .05), V2(.13, .5), V2(.1, .56), V2(0, .58)], 48);
+  o.add(new THREE.Mesh(lathe, mat.chrome));
+  const hex = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .12, 6), mat.chrome); hex.position.y = .62; o.add(hex);
+  for (let i = 0; i < 4; i++) { const h = new THREE.Mesh(new THREE.CircleGeometry(.02, 12), mat.cavity); const a = i / 4 * Math.PI * 2; h.position.set(Math.cos(a) * .055, -.001, Math.sin(a) * .055); h.rotation.x = Math.PI / 2; o.add(h); }
+  return o;
+}
+export function buildDripTray(mat) {
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(new RoundedBoxGeometry(7.6, .42, 1.6, 3, .08), mat.brushed));
+  const bar = new THREE.BoxGeometry(7.2, .05, .045);
+  for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(bar, mat.chrome); m.position.set(0, .23, -.65 + i * .062); o.add(m); }
+  const lip = new THREE.Mesh(new RoundedBoxGeometry(7.65, .06, .08, 2, .03), mat.darkSteel); lip.position.set(0, -.08, .81); o.add(lip);
+  return o;
+}
+export function buildCupTray(mat) {
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(new RoundedBoxGeometry(7.6, .08, 3.9, 2, .03), mat.brushed));
+  const railPts = [[-3.75, 1.85], [3.75, 1.85], [3.75, -1.9], [-3.75, -1.9], [-3.75, 1.85]].map(([x, z]) => new THREE.Vector3(x, .22, z));
+  o.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts, false, 'catmullrom', 0.02), 200, .045, 12, false), mat.chrome));
+  for (const [x, z] of [[-3.75, 1.85], [3.75, 1.85], [-3.75, -1.9], [3.75, -1.9], [0, 1.85]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .24, 12), mat.chrome); p.position.set(x, .1, z); o.add(p); }
+  return o;
+}
+
 /* ---------- Máquina completa ---------- */
 export const GROUP_X = 1.8, GROUP_Y = 2.95, GROUP_Z = 2.5;
-// Desplazamientos finales (despiece) a lo largo del eje del grupo
+// Desplazamientos finales (despiece del grupo) a lo largo de su eje
 export const EXPLODE = { junta: -.44, ducha: -.86, portafiltro: -1.34 };
+const BOILER = { y: 3.45, z: -.75, half: 2.4 };
 
 export function buildMachine(mat) {
   const root = new THREE.Group();
   const add = (geo, m, x, y, z, parent = root) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
+  const part = (cat, obj, x, y, z, parent = root) => { obj.position.set(x, y, z); obj.userData.cat = cat; obj.userData.base = obj.position.clone(); parent.add(obj); return obj; };
 
-  // Patas y zócalo
+  // Patas, zócalo y bastidor (fijos)
   for (const x of [-3.6, 3.6]) for (const z of [-1.9, 1.5]) add(new THREE.CylinderGeometry(.16, .2, .36, 24), mat.chrome, x, .18, z);
   add(new RoundedBoxGeometry(7.9, .38, 4.2, 3, .08), mat.darkSteel, 0, .53, -.2);
-  // Chasis (laterales grafito)
-  add(new RoundedBoxGeometry(8.2, 4.45, 4.5, 4, .16), mat.graphite, 0, 2.94, -.25);
-  // Panel frontal inferior (acero cepillado)
-  add(new RoundedBoxGeometry(7.7, 2.7, .12, 3, .05), mat.brushed, 0, 2.15, 2.02);
-  // Fascia superior inclinada
-  const fascia = add(new RoundedBoxGeometry(7.9, 1.55, .14, 3, .06), mat.brushed, 0, 4.3, 1.92);
-  fascia.rotation.x = -.16;
-  // Molduras cromadas verticales en las esquinas
-  for (const x of [-4.06, 4.06]) add(new RoundedBoxGeometry(.12, 4.4, .16, 2, .05), mat.chrome, x, 2.95, 1.95);
-  // Franja de cobre
-  const strip = add(new RoundedBoxGeometry(7.4, .1, .06, 2, .025), mat.copper, 0, 4.98, 1.86);
-  strip.rotation.x = -.16;
-  // Bandeja calientatazas con barandilla tubular
-  add(new RoundedBoxGeometry(7.6, .08, 3.9, 2, .03), mat.brushed, 0, 5.2, -.35);
-  const railPts = [[-3.75, 1.5], [3.75, 1.5], [3.75, -2.25], [-3.75, -2.25], [-3.75, 1.5]].map(([x, z]) => new THREE.Vector3(x, 5.42, z));
-  const rail = new THREE.CatmullRomCurve3(railPts, false, 'catmullrom', 0.02);
-  add(new THREE.TubeGeometry(rail, 200, .045, 12, false), mat.chrome, 0, 0, 0);
-  for (const [x, z] of [[-3.75, 1.5], [3.75, 1.5], [-3.75, -2.25], [3.75, -2.25], [0, 1.5]]) add(new THREE.CylinderGeometry(.035, .035, .24, 12), mat.chrome, x, 5.3, z);
+  for (const x of [-3.9, 3.9]) for (const z of [-2.2, 1.7]) add(new THREE.BoxGeometry(.12, 4.3, .12), mat.darkSteel, x, 2.85, z);
+  add(new THREE.BoxGeometry(7.7, .5, .12), mat.darkSteel, 0, 3.22, 1.72);           // travesaño de los grupos
+  add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, 1.7);
+  add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, -2.2);
 
-  // Manómetros
-  for (const [x, lbl] of [[-.5, 'BAR'], [.5, 'CALD.']]) {
-    const bezel = add(new THREE.CylinderGeometry(.34, .34, .08, 64), mat.chrome, x, 4.28, 2.06);
-    bezel.rotation.x = Math.PI / 2 - .16;
-    const face = add(new THREE.CircleGeometry(.29, 64), new THREE.MeshPhysicalMaterial({ map: gaugeTex(lbl), roughness: .5, clearcoat: 1 }), x, 4.28, 2.1);
-    face.rotation.x = -.16; face.translateZ(.012);
-    const dome = add(new THREE.SphereGeometry(.3, 32, 12, 0, Math.PI * 2, 0, .5), mat.glassDome, x, 4.28, 2.08);
-    dome.rotation.x = Math.PI / 2 - .16;
-  }
-
-  // Grupos
-  const groups = [];
+  // Carcasa (sube en bloque): cuerpo grafito, fascia con manómetros y teclados, molduras
+  const cover = part('carcasa', new THREE.Group(), 0, 0, 0);
+  add(new RoundedBoxGeometry(8.2, 4.45, 4.5, 4, .16), mat.graphite, 0, 2.94, -.25, cover);
+  const fascia = add(new RoundedBoxGeometry(7.9, 1.55, .14, 3, .06), mat.brushed, 0, 4.3, 1.92, cover); fascia.rotation.x = -.16;
+  for (const x of [-4.06, 4.06]) add(new RoundedBoxGeometry(.12, 4.4, .16, 2, .05), mat.chrome, x, 2.95, 1.95, cover);
+  add(new RoundedBoxGeometry(7.4, .1, .06, 2, .025), mat.copper, 0, 4.98, 1.86, cover).rotation.x = -.16;
   for (const gx of [-GROUP_X, GROUP_X]) {
-    // Tapa del grupo
-    add(new RoundedBoxGeometry(1.15, .5, .85, 4, .16), mat.satin, gx, 3.62, 2.25);
-    // Teclado
-    const pad = add(new RoundedBoxGeometry(1.15, .36, .06, 2, .03), mat.glass, gx, 4.28, 2.06); pad.rotation.x = -.16;
-    for (let i = 0; i < 5; i++) {
-      const b = add(new THREE.CylinderGeometry(.055, .055, .03, 24), mat.led, gx - .4 + i * .2, 4.28, 2.1);
-      b.rotation.x = Math.PI / 2 - .16;
-    }
-    const head = buildGroupHead(mat); head.position.set(gx, GROUP_Y, GROUP_Z); root.add(head);
-    groups.push(head);
+    const pad = add(new RoundedBoxGeometry(1.15, .36, .06, 2, .03), mat.glass, gx, 4.28, 2.06, cover); pad.rotation.x = -.16;
+    for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.055, .055, .03, 24), mat.led, gx - .4 + i * .2, 4.28, 2.1, cover).rotation.x = Math.PI / 2 - .16;
+  }
+  const gauges = part('manometro', new THREE.Group(), 0, 0, 0, cover);
+  for (const [x, lbl] of [[-.5, 'BAR'], [.5, 'CALD.']]) { const g = buildGauge(mat, lbl); g.position.set(x, 4.28, 2.06); g.rotation.x = -.16; gauges.add(g); }
+
+  // Panel frontal inferior (se retira hacia delante y se desvanece)
+  const frontMat = mat.brushed.clone(); frontMat.transparent = true;
+  const front = part('frente', new THREE.Group(), 0, 0, 0);
+  add(new RoundedBoxGeometry(7.7, 2.7, .12, 3, .05), frontMat, 0, 2.15, 2.02, front);
+  front.userData.mat = frontMat;
+
+  const cup = part('bandeja', buildCupTray(mat), 0, 5.2, -.35);
+  const drip = part('bandeja', buildDripTray(mat), 0, .74, 2.55);
+
+  // Interior
+  const boiler = part('caldera', buildBoiler(mat), 0, BOILER.y, BOILER.z);
+  const element = part('resistencia', buildElement(mat), -BOILER.half - .32, BOILER.y - .05, BOILER.z);
+  const pstat = part('presostato', buildPressurestat(mat), 1.5, BOILER.y + .98, BOILER.z);
+  const pump = part('bomba', buildPump(mat), -.7, 1.25, -1.35);
+  const valves = part('electrovalvula', new THREE.Group(), 0, 0, 0);
+  for (const gx of [-GROUP_X, GROUP_X]) { const v = buildSolenoid(mat); v.position.set(gx, 2.4, 1.05); valves.add(v); }
+  // Tuberías caldera → grupos (fijas)
+  for (const gx of [-GROUP_X, GROUP_X]) {
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(gx, BOILER.y + .2, BOILER.z + .85), new THREE.Vector3(gx, BOILER.y + .1, .6), new THREE.Vector3(gx, 3.25, 1.5), new THREE.Vector3(gx, 3.05, 1.95)]);
+    add(new THREE.TubeGeometry(c, 40, .06, 12, false), mat.satin, 0, 0, 0);
   }
 
-  // Piezas del grupo derecho (las que se despiezan) y piezas fijas del izquierdo
+  // Grupos con su tapa (fijos al bastidor)
+  for (const gx of [-GROUP_X, GROUP_X]) {
+    add(new RoundedBoxGeometry(1.15, .5, .72, 4, .16), mat.satin, gx, 3.62, 2.42);
+    const head = buildGroupHead(mat); head.position.set(gx, GROUP_Y, GROUP_Z); root.add(head);
+  }
   const parts = {};
   const mk = (gx, live) => {
     const junta = buildGasket(mat); junta.position.set(gx, GROUP_Y + .035, GROUP_Z);
@@ -271,27 +390,15 @@ export function buildMachine(mat) {
     if (live) Object.assign(parts, { junta, ducha, portafiltro: pf });
   };
   mk(-GROUP_X, false); mk(GROUP_X, true);
-  for (const k in parts) parts[k].userData.base = parts[k].position.clone();
+  for (const k in parts) { parts[k].userData.base = parts[k].position.clone(); parts[k].userData.cat = k; }
 
-  // Lanzas de vapor y agua
-  for (const s of [-1, 1]) {
-    const x = s * 3.35;
-    add(new THREE.CylinderGeometry(.13, .13, .4, 32), mat.chrome, x, 3.55, 2.05).rotation.x = Math.PI / 2;
-    const knob = add(new RoundedBoxGeometry(.18, .6, .16, 2, .06), mat.bakelite, x, 3.85, 2.3); knob.rotation.z = s * -.35;
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 3.55, 2.25), new THREE.Vector3(x + s * .05, 3.3, 2.55), new THREE.Vector3(x + s * .15, 2.4, 2.75), new THREE.Vector3(x + s * .2, 1.55, 2.85)]);
-    add(new THREE.TubeGeometry(curve, 64, .055, 16, false), mat.chrome, 0, 0, 0);
-    add(new THREE.SphereGeometry(.07, 16, 12), mat.chrome, x + s * .2, 1.55, 2.85);
-  }
+  // Lanzas de vapor (cada una se separa hacia su lado)
+  const wands = [-1, 1].map(s => part('vapor', buildWand(mat, s), s * 3.35, 3.55, 2.2));
   const hw = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 3.4, 2.08), new THREE.Vector3(0, 3.3, 2.4), new THREE.Vector3(0, 2.6, 2.5)]);
   add(new THREE.TubeGeometry(hw, 48, .07, 16, false), mat.chrome, 0, 0, 0);
 
-  // Bandeja de goteo y rejilla
-  add(new RoundedBoxGeometry(7.6, .42, 1.6, 3, .08), mat.brushed, 0, .74, 2.55);
-  const bar = new THREE.BoxGeometry(7.2, .05, .045);
-  for (let i = 0; i < 22; i++) add(bar, mat.chrome, 0, .97, 1.9 + i * .062);
-  add(new RoundedBoxGeometry(7.65, .06, .08, 2, .03), mat.copper, 0, .66, 3.36);
-
-  return { root, parts, groups };
+  const mparts = { cover, gauges, front, cup, drip, boiler, element, pstat, pump, valves, wands };
+  return { root, parts, mparts };
 }
 
 /* ---------- Animación del despiece ---------- */
@@ -308,4 +415,24 @@ export function applyExplode(parts, t) {
   parts.ducha.position.y = parts.ducha.userData.base.y + EXPLODE.ducha * du;
   parts.junta.position.y = parts.junta.userData.base.y + EXPLODE.junta * ju;
   return { portafiltro: pf, ducha: du, junta: ju };
+}
+
+// Despiece de la máquina completa. m ∈ [0,1]; back ∈ [0,1] devuelve la bandeja de goteo a su sitio.
+export function applyMachine(mp, m, back = 0) {
+  const P = (o, dx, dy, dz, k) => { const b = o.userData.base; o.position.set(b.x + dx * k, b.y + dy * k, b.z + dz * k); };
+  const f = seg(m, 0, .3), cv = seg(m, .08, .55), cu = seg(m, .14, .62), ga = seg(m, .5, .82);
+  const dr = seg(m, .18, .55) * (1 - back), va = seg(m, .4, .75), bo = seg(m, .42, .8);
+  const ps = seg(m, .55, .88), el = seg(m, .6, 1), pu = seg(m, .48, .85);
+  P(mp.front, 0, 0, .9, f); mp.front.userData.mat.opacity = 1 - f; mp.front.visible = f < .999;
+  P(mp.cover, 0, 4.95, 0, cv);
+  P(mp.cup, 0, 5.95, 0, cu);
+  P(mp.gauges, 0, 0, .9, ga);
+  P(mp.drip, 0, -.28, 1.55, dr);
+  mp.wands.forEach((w, i) => P(w, (i ? 1 : -1) * .55, 0, .55, va));
+  P(mp.valves, 0, -.75, 0, va);
+  P(mp.boiler, 0, 0, -.35, bo);
+  P(mp.pstat, 0, .5, 0, ps); mp.pstat.position.z -= .35 * bo;
+  P(mp.element, -2.55, 0, 0, el); mp.element.position.z -= .35 * bo;
+  P(mp.pump, 0, .05, 1.65, pu);
+  return { bandeja: dr > .01 ? Math.min(cu, dr) : cu, caldera: bo, resistencia: el, presostato: ps, bomba: pu, electrovalvula: va, manometro: ga, vapor: va, _drip: dr };
 }

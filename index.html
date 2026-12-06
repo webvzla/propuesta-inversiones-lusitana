@@ -44,7 +44,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:7
 nav .pill{padding:.65rem 1.15rem;font-size:.92rem}
 
 /* HERO 3D */
-.hero{position:relative;height:270vh;height:270svh;margin-top:-72px}
+.hero{position:relative;height:420vh;height:420svh;margin-top:-72px}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 68% 45%,#26292d 0%,#17191c 55%,var(--graphite) 100%)}
 .stage::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(180deg,transparent,rgba(10,11,13,.55));pointer-events:none}
 #scene,.poster{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -73,6 +73,8 @@ nav .pill{padding:.65rem 1.15rem;font-size:.92rem}
 .lines circle{fill:#fff;stroke:rgba(18,19,22,.9);stroke-width:2}
 .hs{position:absolute;z-index:4;left:0;top:0;display:flex;align-items:center;gap:.7rem;padding:.55rem .95rem .55rem .65rem;border-radius:14px;background:rgba(22,24,28,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 20px -12px rgba(0,0,0,.8);opacity:0;pointer-events:none;transition:opacity .3s,border-color .2s,background .2s;will-change:transform}
 .hs.on{pointer-events:auto}
+.hs-m{padding:.36rem .7rem;border-radius:10px;gap:0}
+.hs-m b{font-size:.86rem;font-weight:600}
 .hs:hover,.hs:focus-visible{border-color:var(--copper);background:rgba(26,27,30,.96);outline:none}
 .hs b{display:block;font-family:'Bricolage Grotesque';font-weight:600;font-size:1rem;line-height:1.1}
 .hs small{display:block;font-size:.76rem;color:var(--copper2);margin-top:2px;font-weight:500}
@@ -103,6 +105,9 @@ section{padding:6.5rem 0}
 .chip{padding:.45rem .8rem;border-radius:8px;border:1px solid rgba(225,230,236,.13);background:transparent;font-size:.88rem;font-weight:500;color:#c8cdd2;transition:background .15s,border-color .15s}
 .chip:hover{border-color:rgba(225,230,236,.3)}
 .chip[aria-pressed="true"]{background:#e9ecef;color:#15171a;border-color:#e9ecef}
+.fsel{display:none;position:relative;flex:1}
+.fsel select{width:100%;appearance:none;-webkit-appearance:none;padding:.5rem 2.2rem .5rem .75rem;border-radius:8px;border:1px solid rgba(225,230,236,.13);background:#1a1c20;color:var(--ink);font:inherit;font-size:.9rem}
+.fsel::after{content:'';position:absolute;right:.85rem;top:50%;width:7px;height:7px;border-right:1.5px solid #aab1b8;border-bottom:1.5px solid #aab1b8;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
 .prod{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#191b1f}
 .prod.flash{animation:flash 1.4s ease}
@@ -132,8 +137,11 @@ section{padding:6.5rem 0}
 .help-lead{font-size:1.05rem;color:#c3c8cd;margin-top:.7rem;max-width:520px}
 .help-sub{font-size:.9rem;color:#8d949c;margin-top:.5rem}
 .help-act{display:flex;flex-direction:column;gap:.9rem;align-items:flex-start}
-.where{display:flex;align-items:center;gap:.5rem;color:#c3c8cd;font-size:.95rem}
-.where svg{width:18px;height:18px;color:var(--muted)}
+.cdata{list-style:none;display:grid;gap:.7rem;width:100%;font-size:.95rem;color:#c3c8cd}
+.cdata li{display:grid;grid-template-columns:5.5rem 1fr;gap:.6rem;align-items:baseline}
+.cdata span{font-size:.84rem;color:#8d949c}
+.cdata a{color:#e3e6e9;text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px}
+.cdata a:hover{text-decoration-color:var(--copper)}
 footer{padding:2.2rem 0 2.6rem;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem}
 footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;flex-wrap:wrap}
 .foot-note{max-width:520px;font-size:.8rem;color:#7d848c}
@@ -177,6 +185,9 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   .filters{flex-direction:column;gap:.5rem;margin-bottom:1.3rem}
   .fgroup{flex-wrap:wrap;gap:.35rem}
   .fgroup > span{width:3.1rem;font-size:.82rem}
+  #fcat .chip{display:none}
+  #fcat{flex-wrap:nowrap}
+  .fsel{display:block}
   .chip{padding:.4rem .62rem;font-size:.84rem}
   .skip{display:none}
   .hint{left:20px;bottom:30px;transform:none;flex-direction:row;font-size:.8rem;gap:.5rem;white-space:nowrap;padding:.5rem .85rem;border-radius:999px;background:rgba(18,19,22,.75);border:1px solid var(--line)}
@@ -218,6 +229,14 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <img class="poster" id="poster" src="assets/cafetera-poster.webp" loading="lazy" alt="Cafetera industrial de dos grupos en acero inoxidable" decoding="async">
     <canvas id="scene" aria-label="Cafetera profesional en 3D. Al desplazarte, el grupo de extracción se despieza."></canvas>
     <svg class="lines" id="lines" aria-hidden="true"></svg>
+    <a class="hs hs-m" data-part="presostato" href="#presostatos"><b>Presostato</b></a>
+    <a class="hs hs-m" data-part="caldera" href="#calderas"><b>Caldera</b></a>
+    <a class="hs hs-m" data-part="electrovalvula" href="#electrovalvulas"><b>Electroválvula</b></a>
+    <a class="hs hs-m" data-part="vapor" href="#vapor"><b>Lanza de vapor</b></a>
+    <a class="hs hs-m" data-part="manometro" href="#manometros"><b>Manómetros</b></a>
+    <a class="hs hs-m" data-part="resistencia" href="#resistencias"><b>Resistencia</b></a>
+    <a class="hs hs-m" data-part="bomba" href="#bombas"><b>Bomba</b></a>
+    <a class="hs hs-m" data-part="bandeja" href="#bandejas"><b>Bandeja de goteo</b></a>
     <a class="hs" data-part="junta" href="#juntas"><span class="n">1</span><span><b>Junta de grupo</b><small>Ver juntas →</small></span></a>
     <a class="hs" data-part="ducha" href="#duchas"><span class="n">2</span><span><b>Ducha del grupo</b><small>Ver duchas →</small></span></a>
     <a class="hs" data-part="portafiltro" href="#portafiltros"><span class="n">3</span><span><b>Portafiltro</b><small>Ver portafiltros →</small></span></a>
@@ -229,7 +248,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
         <button class="pill pill-ghost" type="button" data-quote=""><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
       </div>
     </div>
-    <div class="hint" id="hint"><i></i>Desliza para desarmar el grupo</div>
+    <div class="hint" id="hint"><i></i>Desliza para abrir la máquina</div>
     <div class="tap-hint" id="taphint">Toca una pieza para ver repuestos</div>
     <a class="skip" href="#catalogo" data-catalog>Saltar animación</a>
   </div>
@@ -246,7 +265,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     </div>
     <div class="filters">
       <div class="fgroup" id="fbrand"><span>Marca</span></div>
-      <div class="fgroup" id="fcat"><span>Pieza</span></div>
+      <div class="fgroup" id="fcat"><span>Pieza</span><label class="fsel"><select id="fcatSel" aria-label="Pieza"></select></label></div>
     </div>
     <div class="grid" id="grid"></div>
   </div>
@@ -262,14 +281,19 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
       </div>
       <div class="help-act">
         <button class="pill pill-wa" type="button" data-quote="help"><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
-        <p class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Caracas, Venezuela</p>
+        <ul class="cdata">
+          <li><span>WhatsApp</span><a href="https://wa.me/584242891338" target="_blank" rel="noopener">0424-289-13-38</a></li>
+          <li><span>Tienda</span><a href="https://www.google.com/maps/search/?api=1&amp;query=C.C.+Multiplaza+El+Paraiso+Caracas" target="_blank" rel="noopener">C.C. Multiplaza El Paraíso, Nivel Caracas, local C-28. Av. José Antonio Páez, Caracas</a></li>
+          <li><span>Horario</span>Lunes a sábado, 10:00 am a 7:00 pm</li>
+          <li><span>Instagram</span><a href="https://www.instagram.com/inversioneslusitana/" target="_blank" rel="noopener">@inversioneslusitana</a></li>
+        </ul>
       </div>
     </div>
   </div>
 </section>
 
 <footer><div class="wrap">
-  <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · Caracas, Venezuela</small></div></a>
+  <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
   <p class="foot-note">Catálogo de muestra con referencias publicadas por fabricantes y distribuidores. Faema, Astoria y Rancilio son marcas de sus respectivos fabricantes.</p>
 </div></footer>
 
@@ -292,11 +316,11 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 /* ===== Configuración ===== */
 // Número de WhatsApp del cliente en formato internacional, solo dígitos (ej. "584121234567").
 // Mientras esté vacío, la página muestra la vista previa del mensaje en lugar de abrir WhatsApp.
-const WHATSAPP_NUMBER = '';   // Pendiente de confirmar. Formato: 58 + número sin el 0 (ej. '584121234567')
+const WHATSAPP_NUMBER = '584242891338';   // 0424-289-13-38 (Inversiones Lusitana)
 
 /* ===== Catálogo de muestra (fuentes verificadas, diciembre 2026) ===== */
-const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores' };
-const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor' };
+const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas' };
+const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja' };
 const CATALOG = [
   { id:'rn-pf-rr', brand:'Rancilio', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble RR 2022', code:'10071045R',
     compat:'Classe 5, Classe 7, Classe 9, Classe 20 y aplicaciones Silvia compatibles', note:'Original Rancilio. Grupo de 58 mm, dos salidas.',
@@ -336,6 +360,40 @@ const CATALOG = [
   { id:'as-di', brand:'Astoria', cat:'difusor', img:'difusor', name:'Portaducha difusor 59 mm', code:'4825627', codeNote:'ref. Astoria',
     compat:'La mayoría de grupos Astoria / CMA', note:'Ø 59 × 9,5 mm. Se fija con el tornillo de la ducha.',
     src:'https://www.espressoparts.com/products/astoria-group-head-showerhead', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'as-cald', brand:'Astoria', cat:'caldera', img:'caldera', name:'Caldera 2 grupos', code:'62143008', codeNote:'ref. Astoria',
+    compat:'Máquinas Astoria de 2 grupos (confirmar modelo con la placa)', note:'Pieza original Astoria.',
+    src:'https://www.restaurantsupply.com/products/astoria-espresso-machines-62143008-boiler-2gr', srcName:'RestaurantSupply (EE. UU.)' },
+  { id:'rn-res', brand:'Rancilio', cat:'resistencia', img:'resistencia', name:'Resistencia 3000 W, 2 grupos', code:'33323002', codeNote:'ref. Rancilio',
+    compat:'Epoca y Classe 6, 7, 8 y 10 Compact de 2 grupos (brida triangular)', kw:'Classe 6 Classe 7 Classe 8 Classe 10 calentador',
+    note:'230 V. Inmersión de 230 mm y agujeros a 62 mm. Junta no incluida.',
+    src:'https://www.espressoparts.com/products/rancilio-230v-3000w-two-group-heating-element', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'fa-res', brand:'Faema', cat:'resistencia', img:'resistencia', name:'Resistencia 2950/3420 W, 2 grupos', code:'489553020', codeNote:'ref. Faema',
+    compat:'Faema E98 Compact', kw:'E98 calentador', note:'220/400 V.',
+    src:'https://www.en.avola-coffeesystems.de/heating-element-2950-3420w-220-400v/8007560', srcName:'Avola (Alemania)' },
+  { id:'as-pres', brand:'Astoria', cat:'presostato', img:'presostato', name:'Presostato Sirai P302', code:'20150', codeNote:'ref. Astoria CMA',
+    compat:'Astoria CMA; también Faema (2231116597) y otras marcas', kw:'2231116597 2231131900 presurestato', note:'30 A. Regula la resistencia según la presión de la caldera.',
+    src:'https://www.1st-line.com/buy/sirai-pressure-switch/', srcName:'1st-line Equipment' },
+  { id:'rn-bomba', brand:'Rancilio', cat:'bomba', img:'bomba', name:'Cabezal de bomba rotativa', code:'10705960', codeNote:'ref. Rancilio',
+    compat:'Rancilio con motor de bomba estándar (montaje con abrazadera)', kw:'Epoca Classe', note:'Incluye abrazadera, racores de 3/8" y toma para manómetro.',
+    src:'https://www.espressoparts.com/products/rancilio-nsf-rotary-pump-head', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'as-ev', brand:'Astoria', cat:'electrovalvula', img:'electrovalvula', name:'Electroválvula de 3 vías 220 V', code:'18157', codeNote:'ref. Astoria CMA',
+    compat:'Astoria CMA (también 18161996) y otras marcas', kw:'18161996 solenoide Parker', note:'Parker, 9 W, 220 V 50/60 Hz.',
+    src:'https://www.espressoparts.com/220v-50-60hz-9w-three-way-parker-solenoid', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'fa-man', brand:'Faema', cat:'manometro', img:'manometro', name:'Manómetro doble escala', code:'3781132064', codeNote:'ref. Faema',
+    compat:'Faema con manómetro de caldera y bomba en un solo cuerpo (también 3781133764)', kw:'3781133764 presión', note:'0–2,5 bar (caldera) y 0–15 bar (bomba). Conexiones de 1/8".',
+    src:'https://www.espressoparts.com/products/double-scale-pressure-gauge-f-512', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'rn-lanza', brand:'Rancilio', cat:'vapor', img:'lanza', name:'Lanza de vapor inox 2022', code:'10049112', codeNote:'ref. Rancilio',
+    compat:'Classe 6, 7, 8, 9, 10, 11 y 20; Silvia Pro y Pro X', kw:'Classe 9 steam', note:'Punta no incluida.',
+    src:'https://www.espressoparts.com/products/rancilio-stainless-steel-steam-wand-new-version', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'rn-punta', brand:'Rancilio', cat:'vapor', img:'punta', name:'Punta de vapor 4 agujeros', code:'25111006', codeNote:'ref. Rancilio',
+    compat:'Lanzas Rancilio de 10 mm de diámetro exterior (rosca de paso 1 mm)', kw:'23212033 boquilla', note:'Agujeros de 1,5 mm, 25 mm de largo. Sustituye a la ref. 23212033.',
+    src:'https://espressoparts.com/products/rancilio-4-hole-stainless-steel-steam-wand-tip', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'rn-goteo', brand:'Rancilio', cat:'bandeja', img:'bandeja', name:'Bandeja de goteo Classe 9', code:'32331706', codeNote:'ref. Rancilio',
+    compat:'Rancilio Classe 9 de 2 grupos', kw:'rejilla', note:'',
+    src:'https://www.espressoparts.com/products/rancilio-classe-9-two-group-drain-tray-special-order-item', srcName:'Espresso Parts (EE. UU.)' },
+  { id:'rn-taza', brand:'Rancilio', cat:'bandeja', img:'calientatazas', name:'Bandeja calientatazas Classe 9', code:'32331736', codeNote:'ref. Rancilio',
+    compat:'Rancilio Classe 9 de 2 grupos', kw:'cup tray', note:'Se coloca sin herramientas.',
+    src:'https://www.espressoparts.com/products/rancilio-classe-9-two-group-cup-tray-special-order-item', srcName:'Espresso Parts (EE. UU.)' }
 ];
 
 /* ===== Catálogo: filtros, búsqueda y tarjetas ===== */
@@ -353,13 +411,18 @@ function chips(el, key, entries){
   el.insertAdjacentHTML('beforeend', entries.map(([v,l]) => `<button class="chip" type="button" data-k="${key}" data-v="${v}" aria-pressed="false">${l}</button>`).join(''));
 }
 chips($('#fbrand'), 'brand', [['','Todas'],['Faema','Faema'],['Astoria','Astoria'],['Rancilio','Rancilio']]);
-chips($('#fcat'), 'cat', [['','Todas'],['portafiltro','Portafiltros'],['junta','Juntas'],['ducha','Duchas'],['difusor','Difusores']]);
+const CAT_CHIPS = [['','Todas'],['portafiltro','Portafiltros'],['junta','Juntas'],['ducha','Duchas'],['difusor','Difusores'],['caldera','Calderas'],['resistencia','Resistencias'],['presostato','Presostatos'],['bomba','Bombas'],['electrovalvula','Electroválvulas'],['manometro','Manómetros'],['vapor','Vapor'],['bandeja','Bandejas']];
+chips($('#fcat'), 'cat', CAT_CHIPS);
+// En móvil, las piezas se eligen con un desplegable para que los filtros ocupen una sola línea
+$('#fcatSel').innerHTML = CAT_CHIPS.map(([v,l]) => `<option value="${v}">${v ? l : 'Todas las piezas'}</option>`).join('');
+$('#fcatSel').addEventListener('change', e => { state.cat = e.target.value; render(); });
 
 function render(){
   const q = norm(state.q.trim());
   const list = CATALOG.filter(p => (!state.brand || p.brand === state.brand) && (!state.cat || p.cat === state.cat) &&
     (!q || norm([p.name,p.code,p.compat,p.brand,CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state[c.dataset.k] === c.dataset.v)));
+  $('#fcatSel').value = state.cat;
   $('#count').textContent = `${list.length} de ${CATALOG.length}`;
   $('#grid').innerHTML = list.length ? list.map(p => `
     <article class="prod" id="p-${p.id}">
@@ -455,7 +518,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeQuote(); });
 
 <script type="module">
 import * as THREE from 'three';
-import { makeMaterials, studioEnvironment, buildMachine, applyExplode, shadowTex, GROUP_X, GROUP_Y, GROUP_Z, EXPLODE } from './assets/cafetera.js';
+import { makeMaterials, studioEnvironment, buildMachine, applyExplode, applyMachine, shadowTex, GROUP_X, GROUP_Y, GROUP_Z, EXPLODE } from './assets/cafetera.js';
 
 const stage = document.getElementById('stage'), canvas = document.getElementById('scene'), hero = document.getElementById('inicio');
 const copy = document.getElementById('copy'), hint = document.getElementById('hint'), tapHint = document.getElementById('taphint');
@@ -474,7 +537,7 @@ if (renderer) {
   const scene = new THREE.Scene();
   scene.environment = studioEnvironment(renderer);
   const mat = makeMaterials();
-  const { root, parts } = buildMachine(mat);
+  const { root, parts, mparts } = buildMachine(mat);
   scene.add(root);
 
   const key = new THREE.DirectionalLight(0xffffff, .9); key.position.set(-4, 10, 8); scene.add(key);
@@ -488,17 +551,19 @@ if (renderer) {
 
   const camera = new THREE.PerspectiveCamera(28, 1, .1, 200);
 
-  // Encuadres: A = máquina completa, B = grupo despiezado
-  const tmp = new THREE.Vector3();
+  // Encuadres: A = máquina montada, M = máquina abierta, B = grupo despiezado
+  const tmp = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   function frames(w, h) {
     const portrait = w / h < .8;
     if (portrait) return {
-      A: { target: new THREE.Vector3(.05, 2.6, .6), dir: new THREE.Vector3(.5, .28, 1), dist: 49, shiftX: 0, shiftY: .2 },
-      B: { target: new THREE.Vector3(GROUP_X + .45, 2.1, GROUP_Z), dir: new THREE.Vector3(.42, .2, 1), dist: 11.6, shiftX: 0, shiftY: .03 },
+      A: { target: V(.05, 2.6, .6), dir: V(.5, .28, 1), dist: 49, shiftX: 0, shiftY: .2 },
+      M: { target: V(-.45, 5.2, .3), dir: V(.42, .22, 1), dist: 57, shiftX: 0, shiftY: .06 },
+      B: { target: V(GROUP_X + .45, 2.1, GROUP_Z), dir: V(.42, .2, 1), dist: 11.6, shiftX: 0, shiftY: .03 },
     };
     return {
-      A: { target: new THREE.Vector3(.4, 2.7, .8), dir: new THREE.Vector3(.5, .26, 1), dist: 21.5, shiftX: .23, shiftY: .03 },
-      B: { target: new THREE.Vector3(GROUP_X + .1, 2.15, GROUP_Z), dir: new THREE.Vector3(.4, .2, 1), dist: 9.6, shiftX: .14, shiftY: 0 },
+      A: { target: V(.4, 2.7, .8), dir: V(.5, .26, 1), dist: 21.5, shiftX: .23, shiftY: .03 },
+      M: { target: V(-.3, 5.5, .4), dir: V(.45, .22, 1), dist: 33, shiftX: 0, shiftY: .02 },
+      B: { target: V(GROUP_X + .1, 2.15, GROUP_Z), dir: V(.4, .2, 1), dist: 9.6, shiftX: .14, shiftY: 0 },
     };
   }
   let W = 1, H = 1, F, portrait = false;
@@ -507,14 +572,12 @@ if (renderer) {
     renderer.setSize(W, H, false); camera.aspect = W / H; F = frames(W, H); dirty = true;
   }
   const lerp = (a, b, t) => a + (b - a) * t;
-  function placeCamera(k) {
-    const a = F.A, b = F.B;
-    const target = a.target.clone().lerp(b.target, k);
-    const dir = a.dir.clone().lerp(b.dir, k).normalize();
-    const dist = lerp(a.dist, b.dist, k);
-    camera.position.copy(target).addScaledVector(dir, dist);
-    camera.lookAt(target);
-    camera.setViewOffset(W, H, -lerp(a.shiftX, b.shiftX, k) * W, -lerp(a.shiftY, b.shiftY, k) * H, W, H);
+  const mix = (a, b, k) => ({ target: a.target.clone().lerp(b.target, k), dir: a.dir.clone().normalize().lerp(b.dir.clone().normalize(), k), dist: lerp(a.dist, b.dist, k), shiftX: lerp(a.shiftX, b.shiftX, k), shiftY: lerp(a.shiftY, b.shiftY, k) });
+  function placeCamera(km, kb) {
+    const f = mix(mix(F.A, F.M, km), F.B, kb);
+    camera.position.copy(f.target).addScaledVector(f.dir.normalize(), f.dist);
+    camera.lookAt(f.target);
+    camera.setViewOffset(W, H, -f.shiftX * W, -f.shiftY * H, W, H);
     camera.updateProjectionMatrix();
   }
 
@@ -532,82 +595,107 @@ if (renderer) {
   addEventListener('resize', () => { resize(); readScroll(); kick(); });
 
   // Anclas de las etiquetas (en coordenadas locales de cada pieza)
-  const anchors = { junta: new THREE.Vector3(.37, .04, 0), ducha: new THREE.Vector3(.29, .02, 0), portafiltro: new THREE.Vector3(.44, -.05, 0) };
+  const anchors = {
+    junta: [parts.junta, V(.37, .04, 0)], ducha: [parts.ducha, V(.29, .02, 0)], portafiltro: [parts.portafiltro, V(.44, -.05, 0)],
+    presostato: [mparts.pstat, V(.31, .4, 0), 1], caldera: [mparts.boiler, V(1.5, .55, .6), 1], electrovalvula: [mparts.valves.children[1], V(.17, .3, 0), 1], vapor: [mparts.wands[1], V(.18, -1.3, .74), 1],
+    manometro: [mparts.gauges.children[0], V(-.3, 0, 0), -1], resistencia: [mparts.element, V(0, .38, 0), -1], bomba: [mparts.pump, V(-.6, .3, .2), -1], bandeja: [mparts.drip, V(-3.0, .2, .6), -1],
+  };
+  const GROUP = ['junta', 'ducha', 'portafiltro'], MACHINE = Object.keys(anchors).filter(k => !GROUP.includes(k));
   const NS = 'http://www.w3.org/2000/svg';
   const svgEls = {};
   for (const k of Object.keys(anchors)) {
     const l = document.createElementNS(NS, 'line'), c = document.createElementNS(NS, 'circle');
-    c.setAttribute('r', 4.5); lines.append(l, c); svgEls[k] = { l, c };
+    c.setAttribute('r', 4); lines.append(l, c); svgEls[k] = { l, c };
   }
   const labelOf = Object.fromEntries(labels.map(el => [el.dataset.part, el]));
-
-  function layoutLabels(prog, show) {
-    const placed = [];
-    for (const k of ['junta', 'ducha', 'portafiltro']) {
-      const el = labelOf[k], o = clamp((prog[k] - .7) / .3) * show;
-      tmp.copy(anchors[k]); parts[k].localToWorld(tmp); tmp.project(camera);
-      const ax = (tmp.x * .5 + .5) * W, ay = (-tmp.y * .5 + .5) * H;
-      const lw = el.offsetWidth, lh = el.offsetHeight;
-      let lx = portrait ? Math.min(W - lw - 12, ax + 34) : ax + Math.min(110, W * .07);
+  function place(k, o, lx, ly, ax, ay, lw, lh, side) {
+    const el = labelOf[k];
+    el.style.transform = `translate3d(${lx}px,${ly}px,0)`;
+    el.style.opacity = o; el.classList.toggle('on', o > .5); el.tabIndex = o > .5 ? 0 : -1;
+    const { l, c } = svgEls[k];
+    l.setAttribute('x1', ax); l.setAttribute('y1', ay); l.setAttribute('x2', side < 0 ? lx + lw : lx); l.setAttribute('y2', ly + lh / 2);
+    c.setAttribute('cx', ax); c.setAttribute('cy', ay);
+    l.style.opacity = c.style.opacity = o;
+  }
+  const project = k => { const [obj, v] = anchors[k]; tmp.copy(v); obj.localToWorld(tmp); tmp.project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; };
+  function layoutLabels(gprog, mprog, mshow) {
+    let placed = [];
+    for (const k of GROUP) {
+      const el = labelOf[k], o = clamp((gprog[k] - .7) / .3);
+      const [ax, ay] = project(k), lw = el.offsetWidth, lh = el.offsetHeight;
+      const lx = portrait ? Math.min(W - lw - 12, ax + 34) : ax + Math.min(110, W * .07);
       let ly = ay - lh / 2;
-      for (const p of placed) if (ly < p + 8) ly = p + 8;   // evita solapes
+      for (const p of placed) if (ly < p + 8) ly = p + 8;
       placed.push(ly + lh);
-      el.style.transform = `translate3d(${lx}px,${ly}px,0)`;
-      el.style.opacity = o; el.classList.toggle('on', o > .5);
-      el.tabIndex = o > .5 ? 0 : -1;
-      const { l, c } = svgEls[k];
-      l.setAttribute('x1', ax); l.setAttribute('y1', ay); l.setAttribute('x2', lx); l.setAttribute('y2', ly + lh / 2);
-      c.setAttribute('cx', ax); c.setAttribute('cy', ay);
-      l.style.opacity = c.style.opacity = o;
+      place(k, o, lx, ly, ax, ay, lw, lh, 1);
+    }
+    for (const side of [-1, 1]) {
+      const ks = MACHINE.filter(k => anchors[k][2] === side).map(k => [k, ...project(k)]).sort((a, b) => a[2] - b[2]);
+      let last = -1e9;
+      for (const [k, ax, ay] of ks) {
+        const el = labelOf[k], lw = el.offsetWidth, lh = el.offsetHeight, gap = portrait ? 18 : 40;
+        const o = clamp((mprog[k] - .75) / .25) * mshow;
+        const lx = side < 0 ? Math.max(8, ax - lw - gap) : Math.min(W - lw - 8, ax + gap);
+        let ly = Math.max(ay - lh / 2, last + 6); last = ly + lh;
+        place(k, o, lx, ly, ax, ay, lw, lh, side);
+      }
     }
   }
+
+  // Línea de tiempo del scroll: abrir la máquina → acercarse al grupo → despiezar el grupo
+  const timeline = t => {
+    // La máquina se abre, se vuelve a cerrar y la cámara entra al grupo
+    const mprog = applyMachine(mparts, clamp((t - .03) / .3) * (1 - clamp((t - .44) / .14)));
+    const gprog = applyExplode(parts, clamp((t - .6) / .38));
+    return { mprog, gprog, all: { ...mprog, ...gprog } };
+  };
 
   let raf = 0, first = true;
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0;
     const d = target - t;
-    t = Math.abs(d) < .0005 ? target : t + d * .22;
-    const prog = applyExplode(parts, t);
-    placeCamera(ss(0, .55, t) * .55 + ss(.2, 1, t) * .45);
-    partShadow.material.opacity = prog.portafiltro * .7;
+    t = Math.abs(d) < .0005 ? target : t + d * .2;
+    const { mprog, gprog } = timeline(t);
+    placeCamera(ss(.02, .3, t), ss(.5, .72, t));
+    partShadow.material.opacity = gprog.portafiltro * .7;
     renderer.render(scene, camera);
-    // Texto de portada: en móvil se aparta para dejar sitio a las piezas
-    const fade = portrait ? 1 - ss(.02, .2, t) : 1 - ss(.08, .4, t);
+    const fade = portrait ? 1 - ss(.01, .09, t) : 1 - ss(.03, .16, t);
     copy.style.opacity = fade; copy.style.transform = `translateY(${(1 - fade) * -24}px)`;
     copy.style.pointerEvents = fade < .3 ? 'none' : '';
-    hint.style.opacity = 1 - ss(.0, .08, t);
-    const done = ss(.88, 1, t);
-    tapHint.style.opacity = done;
-    layoutLabels(prog, 1);
+    hint.style.opacity = 1 - ss(0, .05, t);
+    const mshow = ss(.27, .33, t) * (1 - ss(.43, .47, t));
+    tapHint.style.opacity = Math.max(mshow, ss(.9, 1, t));
+    layoutLabels(gprog, mprog, mshow);
     if (first) { first = false; canvas.classList.add('ready'); }
     if (t !== target) kick();
   }
 
   // Tocar una pieza abre el catálogo filtrado
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pick = e => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const { all } = timeline(t);
+    for (const hit of ray.intersectObject(root, true)) {
+      let o = hit.object; while (o && !o.userData.cat) o = o.parent;
+      const cat = o && o.userData.cat;
+      if (cat && CATS[cat] && all[cat] > .7) return cat;
+      if (cat === 'frente' && all.bandeja < .5) return null;
+      if (!o) return null;
+    }
+    return null;
+  };
   let down = null;
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, time: performance.now() }; });
   canvas.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || performance.now() - down.time > 600) return;
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const prog = applyExplode(parts, t);
-    for (const hit of ray.intersectObject(root, true)) {
-      let o = hit.object; while (o && !parts[o.name]) o = o.parent;
-      if (o && prog[o.name] > .7) { openCatalog({ cat: o.name, flash: true }); return; }
-      if (!o) break;
-    }
+    const cat = pick(e); if (cat) openCatalog({ cat, flash: true });
   });
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || t < .7) { canvas.style.cursor = ''; return; }
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObject(root, true)[0];
-    let o = hit && hit.object; while (o && !parts[o.name]) o = o.parent;
-    canvas.style.cursor = o ? 'pointer' : '';
+    if (e.pointerType !== 'mouse') return;
+    canvas.style.cursor = pick(e) ? 'pointer' : '';
   });
   labels.forEach(el => el.addEventListener('click', e => { e.preventDefault(); openCatalog({ cat: el.dataset.part, flash: true }); }));
 
