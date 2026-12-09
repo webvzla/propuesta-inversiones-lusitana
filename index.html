@@ -322,8 +322,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 const WHATSAPP_NUMBER = '584242891338';   // 0424-289-13-38 (Inversiones Lusitana)
 
 /* ===== Catálogo de muestra: solo piezas con foto real del cliente ===== */
-const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', interruptor:'Interruptores', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas' };
-const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', interruptores:'interruptor', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja' };
+const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', interruptor:'Interruptores', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas', centralina:'Centralinas', manopla:'Manoplas' };
+const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', interruptores:'interruptor', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja', centralinas:'centralina', manoplas:'manopla' };
 const CATALOG = [
   { id:'sn-pf', brand:'Simonelli', cat:'portafiltro', img:'pf-simonelli-foto', photo:1, name:'Portafiltro Simonelli', code:'', note:'Con mango negro y filtro. Consulta el modelo de tu máquina.' },
   { id:'fa-pf', brand:'Faema', cat:'portafiltro', img:'pf-faema-foto', photo:1, name:'Portafiltro Faema', code:'', note:'Con mango negro y filtro, vista superior e inferior. Consulta el modelo de tu máquina.' },
@@ -332,6 +332,11 @@ const CATALOG = [
   { id:'sw-taza', cat:'interruptor', img:'sw-taza-foto', photo:1, name:'Interruptor rojo con símbolo de taza', code:'', note:'Marco negro. Consulta voltaje y medidas para tu máquina.' },
   { id:'bb-brida', cat:'bomba', img:'bomba-brida-foto', photo:1, name:'Bomba rotativa de paletas con brida de 3 tornillos', code:'', note:'Cuerpo de latón con brida de fijación de 3 agujeros. Consulta caudal, presión y rosca para tu máquina.' },
   { id:'bb-abraz', cat:'bomba', img:'bomba-abrazadera-foto', photo:1, name:'Bomba rotativa de paletas con abrazadera', code:'', note:'Cuerpo de latón sin brida de tornillos; se sujeta con abrazadera. Consulta caudal, presión y rosca para tu máquina.' },
+  { id:'pm-mini', cat:'presostato', img:'presostato-mini-foto', photo:1, name:'Presostato miniatura', code:'', note:'Cuerpo negro compacto con rosca de latón y dos terminales. Consulta presión de trabajo y rosca para tu máquina.' },
+  { id:'gm-cent', brand:'Giemme', cat:'centralina', img:'centralina-giemme-foto', photo:1, name:'Centralina de nivel con luz espía', code:'01.00.0087', codeNote:'Giemme RL 1E/2C/IF',
+    compat:'Universal: para cualquier marca de máquina', note:'Con luz espía de alarma. 230/240 Vac, 50/60 Hz; contactos K1-K2 de 8 A. Consulta que tu máquina use el mismo esquema de conexión.' },
+  { id:'mn-negra', cat:'manopla', img:'manopla-foto', photo:1, name:'Manopla negra', code:'', note:'Plástico negro brillante con logotipo grabado. Consulta el diámetro del eje para tu máquina.' },
+  { id:'rn-tubo', brand:'Rancilio', cat:'vapor', img:'tubo-vapor-rancilio-foto', photo:1, name:'Tubo de vapor Rancilio', code:'', note:'Acero inoxidable cromado con tuerca de fijación y bola. Consulta el modelo de tu máquina.' },
   { id:'as-pres', brand:'Astoria', cat:'presostato', img:'presostato-foto', photo:1, name:'Presostato Sirai P302', code:'20150', codeNote:'ref. Astoria CMA',
     compat:'Astoria CMA; también Faema (2231116597) y otras marcas', kw:'2231116597 2231131900 presurestato', note:'30 A. Regula la resistencia según la presión de la caldera.',
     src:'https://www.1st-line.com/buy/sirai-pressure-switch/', srcName:'1st-line Equipment' },
