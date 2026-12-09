@@ -20,3 +20,10 @@ portafiltro-simonelli-original.webp, portafiltro-faema-superior-original.webp, p
 interruptores-rojo-verde-original.webp, interruptores-taza-original.webp
   Interruptores basculantes (rojo 0/I, verde 0/I y rojo con símbolo de taza). En el catálogo se usan
   recortados sobre blanco (sw-rojo-foto, sw-verde-foto, sw-taza-foto). Sin código ni marca por confirmar.
+
+bomba-brida-original.webp, bomba-abrazadera-original.webp
+  Bombas rotativas de paletas: una con brida de 3 tornillos y otra con abrazadera (sin brida).
+  Catálogo: assets/piezas/bomba-brida-foto.webp y bomba-abrazadera-foto.webp. Códigos por confirmar.
+
+Retoque de las fotos del catálogo: fondo retirado, bordes suavizados, sombra suave y, en los mangos
+de los portafiltros cortados por el borde de la foto original, una punta redondeada añadida.
