@@ -11,3 +11,8 @@ presostato-sirai.webp
 Uso actual: ambas fotos aparecen en el catálogo (assets/piezas/bomba-foto.webp y presostato-foto.webp)
 con la etiqueta "Foto real". Falta que el cliente confirme que cada foto corresponde al código
 indicado en su ficha (bomba 10705960 y presostato 20150).
+
+portafiltro-simonelli-original.webp, portafiltro-faema-superior-original.webp, portafiltro-faema-inferior-original.webp
+  Fotos originales de los portafiltros (sin editar). En el catálogo se usan con el fondo
+  retirado y sobre blanco (assets/piezas/pf-simonelli-foto.webp y pf-faema-foto.webp).
+  Falta el código de cada portafiltro; las fichas dicen "Código por confirmar".

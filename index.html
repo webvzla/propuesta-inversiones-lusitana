@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inversiones Lusitana · Repuestos para máquinas de espresso · Caracas</title>
-<meta name="description" content="Inversiones Lusitana: repuestos para máquinas de espresso profesionales en Caracas. Portafiltros, juntas de grupo, duchas y más para Faema, Astoria y Rancilio.">
+<meta name="description" content="Inversiones Lusitana: repuestos para máquinas de espresso profesionales en Caracas. Portafiltros, juntas de grupo, duchas y más para Faema, Simonelli, Astoria y Rancilio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -243,7 +243,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <a class="hs" data-part="portafiltro" href="#portafiltros"><span class="n">3</span><span><b>Portafiltro</b><small>Ver portafiltros →</small></span></a>
     <div class="copy" id="copy">
       <h1>¿Tu máquina de café se paró? <em>Te lo tengo.</em></h1>
-      <p class="lead">Repuestos para máquinas de espresso profesionales <b>Faema, Astoria y Rancilio</b>: portafiltros, juntas de grupo, duchas y más. Desliza y mira dónde va cada pieza.</p>
+      <p class="lead">Repuestos para máquinas de espresso profesionales <b>Faema, Simonelli, Astoria y Rancilio</b>: portafiltros, juntas de grupo, duchas y más. Desliza y mira dónde va cada pieza.</p>
       <div class="ctas">
         <a class="pill pill-copper" href="#catalogo" data-catalog>Ver catálogo</a>
         <button class="pill pill-ghost" type="button" data-quote=""><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
@@ -295,7 +295,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <footer><div class="wrap">
   <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
-  <p class="foot-note">Catálogo de muestra con referencias publicadas por fabricantes y distribuidores. Faema, Astoria y Rancilio son marcas de sus respectivos fabricantes.</p>
+  <p class="foot-note">Catálogo de muestra con fotos del inventario. Faema, Simonelli, Astoria y Rancilio son marcas de sus respectivos fabricantes.</p>
 </div></footer>
 
 
@@ -319,88 +319,24 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 // Mientras esté vacío, la página muestra la vista previa del mensaje en lugar de abrir WhatsApp.
 const WHATSAPP_NUMBER = '584242891338';   // 0424-289-13-38 (Inversiones Lusitana)
 
-/* ===== Catálogo de muestra (fuentes verificadas, diciembre 2026) ===== */
+/* ===== Catálogo de muestra: solo piezas con foto real del cliente ===== */
 const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas' };
 const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja' };
 const CATALOG = [
-  { id:'rn-pf-rr', brand:'Rancilio', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble RR 2022', code:'10071045R',
-    compat:'Classe 5, Classe 7, Classe 9, Classe 20 y aplicaciones Silvia compatibles', note:'Original Rancilio. Grupo de 58 mm, dos salidas.',
-    src:'https://www.coffeeparts.com.au/rancilio-double-spout-portafilter', srcName:'Coffee Parts (AU)' },
-  { id:'rn-pf-mil', brand:'Rancilio', cat:'portafiltro', img:'pf-simple', name:'Portafiltro simple Millennium', code:'10071010',
-    status:'Fuera de producción', statusNote:'',
-    compat:'Classe 6, 7, 8, 9 y 10, Epoca y Millennium', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'Cesta no incluida.',
-    src:'https://www.1st-line.com/buy/rancilio-portafilter-single-spout-millennium-style/', srcName:'1st-line Equipment' },
-  { id:'fa-pf-e61', brand:'Faema', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble E61 Classic', code:'521888', codeNote:'ref. del distribuidor',
-    compat:'Grupo Faema E61 Classic', note:'Mango fijo, pico doble de 3/8" y cesta con resorte incluida.',
-    src:'https://www.coffeeparts.com.au/521888-portafilter-with-handle-with-double-spout-baskets-not-included', srcName:'Coffee Parts (AU)' },
-  { id:'as-pf-cma', brand:'Astoria', cat:'portafiltro', img:'pf-doble', name:'Portafiltro doble CMA', code:'83270023R',
-    compat:'Máquinas CMA, Astoria y Storm', note:'Original CMA, completo.',
-    src:'https://clumsygoat.co.uk/products/cma-double-portafilter-complete-compatible-with-cma-storm', srcName:'Clumsy Goat (UK)' },
-  { id:'fa-ju-e61', brand:'Faema', cat:'junta', img:'junta', name:'Junta de grupo E61', code:'F_59', codeNote:'ref. del distribuidor',
-    compat:'Faema Compact, Due, Express, E61, E64, E66, E91, E97, E98, P4 y P6', note:'Goma, 73 × 57 × 8 mm.',
-    src:'https://www.espressoparts.com/F_59', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'fa-ju-sil', brand:'Faema', cat:'junta', img:'junta-silicona', name:'Junta de silicona E61', code:'CG1210', codeNote:'ref. del distribuidor',
-    compat:'Grupos Faema E61', note:'73 × 57 × 8,75 mm. Versión gruesa para grupos o portafiltros desgastados.',
-    src:'https://www.espressoparts.com/products/faema-silicone-group-gasket-8-5-mm-e61', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'rn-ju', brand:'Rancilio', cat:'junta', img:'junta', name:'Junta de portafiltro Rancilio', code:'36301001', codeNote:'ref. Rancilio',
-    compat:'Classe 6, 7, 8, 9 y 10, Epoca, Millennium, S10, S20, Z9 y Z11', kw:'Classe 6 Classe 7 Classe 8 Classe 9 Classe 10', note:'72 × 57 × 8 mm. La ficha la indica como posible reemplazo: confirmar con la pieza.',
-    src:'https://www.1st-line.com/buy/r-17-8mm-holder-gasket/', srcName:'1st-line Equipment' },
-  { id:'as-ju', brand:'Astoria', cat:'junta', img:'junta', name:'Junta de grupo Astoria', code:'12217',
-    compat:'Grupo estándar Astoria / Wega', note:'72 × 56 × 8 mm, grupo estándar.',
-    src:'https://www.voltagecoffeesupply.com/products/astoria-group-head-filter-holder-gasket-portafilter-72x56x8mm', srcName:'Voltage Coffee Supply (EE. UU.)' },
-  { id:'fa-du', brand:'Faema', cat:'ducha', img:'ducha', name:'Ducha de grupo E61', code:'457560000 · 4771026100', codeNote:'ref. Faema',
-    compat:'Carisma, Compact, Due, E61, E64, E66, E71, E91, E92, E97, E98, Emblema, Enova, Express, P4, P6, Smart y Teorema', note:'Comparar medidas y montaje antes de pedir.',
-    src:'https://www.1st-line.com/buy/faema-f277/', srcName:'1st-line Equipment' },
-  { id:'rn-du', brand:'Rancilio', cat:'ducha', img:'ducha', name:'Ducha de grupo Rancilio', code:'40200005', codeNote:'ref. Rancilio',
-    status:'Obsoleto', replacement:'10702057', statusNote:'según Parts Town',
-    compat:'Classe 7 S, Epoca E 1 y Silvia, entre otros', note:'Original Rancilio (Shower Net).',
-    src:'https://www.partstown.com/rancilio/ra40200005', srcName:'Parts Town (EE. UU.)' },
-  { id:'as-du', brand:'Astoria', cat:'ducha', img:'ducha', name:'Ducha de grupo 51,5 mm', code:'27100', codeNote:'ref. Astoria / CMA',
-    compat:'Grupo estándar Astoria / CMA / Wega', note:'Se atornilla al portaducha.',
-    src:'https://www.voltagecoffeesupply.com/collections/shower-screens-gaskets', srcName:'Voltage Coffee Supply (EE. UU.)' },
-  { id:'as-di', brand:'Astoria', cat:'difusor', img:'difusor', name:'Portaducha difusor 59 mm', code:'4825627', codeNote:'ref. Astoria',
-    compat:'La mayoría de grupos Astoria / CMA', note:'Ø 59 × 9,5 mm. Se fija con el tornillo de la ducha.',
-    src:'https://www.espressoparts.com/products/astoria-group-head-showerhead', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'as-cald', brand:'Astoria', cat:'caldera', img:'caldera', name:'Caldera 2 grupos', code:'62143008', codeNote:'ref. Astoria',
-    compat:'Máquinas Astoria de 2 grupos (confirmar modelo con la placa)', note:'Pieza original Astoria.',
-    src:'https://www.restaurantsupply.com/products/astoria-espresso-machines-62143008-boiler-2gr', srcName:'RestaurantSupply (EE. UU.)' },
-  { id:'rn-res', brand:'Rancilio', cat:'resistencia', img:'resistencia', name:'Resistencia 3000 W, 2 grupos', code:'33323002', codeNote:'ref. Rancilio',
-    compat:'Epoca y Classe 6, 7, 8 y 10 Compact de 2 grupos (brida triangular)', kw:'Classe 6 Classe 7 Classe 8 Classe 10 calentador',
-    note:'230 V. Inmersión de 230 mm y agujeros a 62 mm. Junta no incluida.',
-    src:'https://www.espressoparts.com/products/rancilio-230v-3000w-two-group-heating-element', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'fa-res', brand:'Faema', cat:'resistencia', img:'resistencia', name:'Resistencia 2950/3420 W, 2 grupos', code:'489553020', codeNote:'ref. Faema',
-    compat:'Faema E98 Compact', kw:'E98 calentador', note:'220/400 V.',
-    src:'https://www.en.avola-coffeesystems.de/heating-element-2950-3420w-220-400v/8007560', srcName:'Avola (Alemania)' },
+  { id:'sn-pf', brand:'Simonelli', cat:'portafiltro', img:'pf-simonelli-foto', photo:1, name:'Portafiltro Simonelli', code:'', note:'Con mango negro y filtro. Consulta el modelo de tu máquina.' },
+  { id:'fa-pf', brand:'Faema', cat:'portafiltro', img:'pf-faema-foto', photo:1, name:'Portafiltro Faema', code:'', note:'Con mango negro y filtro, vista superior e inferior. Consulta el modelo de tu máquina.' },
   { id:'as-pres', brand:'Astoria', cat:'presostato', img:'presostato-foto', photo:1, name:'Presostato Sirai P302', code:'20150', codeNote:'ref. Astoria CMA',
     compat:'Astoria CMA; también Faema (2231116597) y otras marcas', kw:'2231116597 2231131900 presurestato', note:'30 A. Regula la resistencia según la presión de la caldera.',
     src:'https://www.1st-line.com/buy/sirai-pressure-switch/', srcName:'1st-line Equipment' },
   { id:'rn-bomba', brand:'Rancilio', cat:'bomba', img:'bomba-foto', photo:1, name:'Cabezal de bomba rotativa', code:'10705960', codeNote:'ref. Rancilio',
     compat:'Rancilio con motor de bomba estándar (montaje con abrazadera)', kw:'Epoca Classe', note:'Incluye abrazadera, racores de 3/8" y toma para manómetro.',
-    src:'https://www.espressoparts.com/products/rancilio-nsf-rotary-pump-head', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'as-ev', brand:'Astoria', cat:'electrovalvula', img:'electrovalvula', name:'Electroválvula de 3 vías 220 V', code:'18157', codeNote:'ref. Astoria CMA',
-    compat:'Astoria CMA (también 18161996) y otras marcas', kw:'18161996 solenoide Parker', note:'Parker, 9 W, 220 V 50/60 Hz.',
-    src:'https://www.espressoparts.com/220v-50-60hz-9w-three-way-parker-solenoid', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'fa-man', brand:'Faema', cat:'manometro', img:'manometro', name:'Manómetro doble escala', code:'3781132064', codeNote:'ref. Faema',
-    compat:'Faema con manómetro de caldera y bomba en un solo cuerpo (también 3781133764)', kw:'3781133764 presión', note:'0–2,5 bar (caldera) y 0–15 bar (bomba). Conexiones de 1/8".',
-    src:'https://www.espressoparts.com/products/double-scale-pressure-gauge-f-512', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'rn-lanza', brand:'Rancilio', cat:'vapor', img:'lanza', name:'Lanza de vapor inox 2022', code:'10049112', codeNote:'ref. Rancilio',
-    compat:'Classe 6, 7, 8, 9, 10, 11 y 20; Silvia Pro y Pro X', kw:'Classe 9 steam', note:'Punta no incluida.',
-    src:'https://www.espressoparts.com/products/rancilio-stainless-steel-steam-wand-new-version', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'rn-punta', brand:'Rancilio', cat:'vapor', img:'punta', name:'Punta de vapor 4 agujeros', code:'25111006', codeNote:'ref. Rancilio',
-    compat:'Lanzas Rancilio de 10 mm de diámetro exterior (rosca de paso 1 mm)', kw:'23212033 boquilla', note:'Agujeros de 1,5 mm, 25 mm de largo. Sustituye a la ref. 23212033.',
-    src:'https://espressoparts.com/products/rancilio-4-hole-stainless-steel-steam-wand-tip', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'rn-goteo', brand:'Rancilio', cat:'bandeja', img:'bandeja', name:'Bandeja de goteo Classe 9', code:'32331706', codeNote:'ref. Rancilio',
-    compat:'Rancilio Classe 9 de 2 grupos', kw:'rejilla', note:'',
-    src:'https://www.espressoparts.com/products/rancilio-classe-9-two-group-drain-tray-special-order-item', srcName:'Espresso Parts (EE. UU.)' },
-  { id:'rn-taza', brand:'Rancilio', cat:'bandeja', img:'calientatazas', name:'Bandeja calientatazas Classe 9', code:'32331736', codeNote:'ref. Rancilio',
-    compat:'Rancilio Classe 9 de 2 grupos', kw:'cup tray', note:'Se coloca sin herramientas.',
-    src:'https://www.espressoparts.com/products/rancilio-classe-9-two-group-cup-tray-special-order-item', srcName:'Espresso Parts (EE. UU.)' }
+    src:'https://www.espressoparts.com/products/rancilio-nsf-rotary-pump-head', srcName:'Espresso Parts (EE. UU.)' }
 ];
 
 /* ===== Catálogo: filtros, búsqueda y tarjetas ===== */
 const waNum = (WHATSAPP_NUMBER || '').replace(/\D/g,'');
 function partMessage(p, qty = 1, model = ''){
-  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand} · ${p.name}\n• Código: ${p.code}${p.status ? ` (${p.status.toLowerCase()}${p.replacement ? `; reemplazo ${p.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
+  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand} · ${p.name}\n• Código: ${p.code || 'por confirmar'}${p.status ? ` (${p.status.toLowerCase()}${p.replacement ? `; reemplazo ${p.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
 }
 const waLink = p => `https://wa.me/${waNum}?text=${encodeURIComponent(partMessage(p))}`;
 const state = { brand:'', cat:'', q:'' };
@@ -411,8 +347,9 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 function chips(el, key, entries){
   el.insertAdjacentHTML('beforeend', entries.map(([v,l]) => `<button class="chip" type="button" data-k="${key}" data-v="${v}" aria-pressed="false">${l}</button>`).join(''));
 }
-chips($('#fbrand'), 'brand', [['','Todas'],['Faema','Faema'],['Astoria','Astoria'],['Rancilio','Rancilio']]);
-const CAT_CHIPS = [['','Todas'],['portafiltro','Portafiltros'],['junta','Juntas'],['ducha','Duchas'],['difusor','Difusores'],['caldera','Calderas'],['resistencia','Resistencias'],['presostato','Presostatos'],['bomba','Bombas'],['electrovalvula','Electroválvulas'],['manometro','Manómetros'],['vapor','Vapor'],['bandeja','Bandejas']];
+chips($('#fbrand'), 'brand', [['','Todas'], ...[...new Set(CATALOG.map(p => p.brand))].sort().map(b => [b,b])]);
+const PRESENT = new Set(CATALOG.map(p => p.cat));
+const CAT_CHIPS = [['','Todas'], ...Object.entries(CATS).filter(([k]) => PRESENT.has(k))];
 chips($('#fcat'), 'cat', CAT_CHIPS);
 // En móvil, las piezas se eligen con un desplegable para que los filtros ocupen una sola línea
 $('#fcatSel').innerHTML = CAT_CHIPS.map(([v,l]) => `<option value="${v}">${v ? l : 'Todas las piezas'}</option>`).join('');
@@ -423,6 +360,7 @@ function render(){
   const list = CATALOG.filter(p => (!state.brand || p.brand === state.brand) && (!state.cat || p.cat === state.cat) &&
     (!q || norm([p.name,p.code,p.compat,p.brand,CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state[c.dataset.k] === c.dataset.v)));
+  if (state.cat && ![...$('#fcatSel').options].some(o => o.value === state.cat)) $('#fcatSel').add(new Option(CATS[state.cat] || state.cat, state.cat));
   $('#fcatSel').value = state.cat;
   $('#count').textContent = `${list.length} de ${CATALOG.length}`;
   $('#grid').innerHTML = list.length ? list.map(p => `
@@ -430,17 +368,19 @@ function render(){
       <div class="pimg${p.photo ? ' foto' : ''}"><img src="assets/piezas/${p.img}.webp" alt="${esc(p.name)}" loading="lazy" width="640" height="480"><span class="brandb">${p.brand}</span><span class="ill">${p.photo ? 'Foto real' : 'Imagen ilustrativa'}</span></div>
       <div class="pbody">
         <h3>${esc(p.name)}</h3>
-        <p class="code">Cód. <span class="mono">${esc(p.code)}</span>${p.codeNote ? ` · ${p.codeNote}` : ''}</p>
+        <p class="code">${p.code ? `Cód. <span class="mono">${esc(p.code)}</span>${p.codeNote ? ` · ${p.codeNote}` : ''}` : 'Código por confirmar'}</p>
         ${p.status ? `<p class="status">${p.status}${p.replacement ? ` · reemplazado por <span class="mono">${esc(p.replacement)}</span>` : ''}${p.statusNote ? ` (${esc(p.statusNote)})` : ''}</p>` : ''}
-        <p class="compat"><b>Compatible:</b> ${esc(p.compat)}</p>
+        ${p.compat ? `<p class="compat"><b>Compatible:</b> ${esc(p.compat)}</p>` : ''}
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
         <div class="pfoot">
           ${waNum ? `<a class="pill pill-wa" href="${waLink(p)}" target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Consultar por WhatsApp</a>`
                   : `<button class="pill pill-wa" type="button" data-quote="${p.id}"><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>`}
-          <a class="src" href="${p.src}" target="_blank" rel="noopener" title="${esc(p.srcName)}">Ficha técnica ↗</a>
+          ${p.src ? `<a class="src" href="${p.src}" target="_blank" rel="noopener" title="${esc(p.srcName)}">Ficha técnica ↗</a>` : ''}
         </div>
       </div>
-    </article>`).join('') : `<div class="empty">No encontramos repuestos con esos filtros. Prueba con otro código o <button class="chip" type="button" id="reset">quita los filtros</button>.</div>`;
+    </article>`).join('') : (state.cat && !PRESENT.has(state.cat) && !state.brand && !q
+      ? `<div class="empty">Todavía no cargamos fotos de <b>${esc((CATS[state.cat] || '').toLowerCase())}</b> en esta muestra. Escríbenos y te decimos qué tenemos disponible. <a class="pill pill-wa" style="margin-top:1rem" href="https://wa.me/${waNum}?text=${encodeURIComponent('Hola, Inversiones Lusitana. Busco ' + (CATS[state.cat] || '').toLowerCase() + ' para mi máquina. ¿Qué tienen disponible?')}" target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Consultar por WhatsApp</a><br><button class="chip" type="button" id="reset" style="margin-top:.8rem">Ver todas las piezas</button></div>`
+      : `<div class="empty">No encontramos repuestos con esos filtros. Prueba con otro código o <button class="chip" type="button" id="reset">quita los filtros</button>.</div>`);
 }
 document.addEventListener('click', e => {
   const c = e.target.closest('.chip[data-k]');
