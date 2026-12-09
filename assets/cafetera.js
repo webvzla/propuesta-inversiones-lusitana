@@ -47,6 +47,18 @@ function grainMap(seed, base = '#c4c4c4', amp = .16) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
   return t;
 }
+// Chapa perforada rectangular, repetible (bandejas y rejilla del calientatazas)
+function gridTex() {
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#d3d7dc'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${Math.random() > .5 ? '255,255,255' : '0,0,0'},${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    const pitch = 16;
+    for (let y = 0; y < h; y += pitch / 2) for (let x = (y / (pitch / 2)) % 2 ? pitch / 2 : 0; x < w; x += pitch) {
+      g.fillStyle = 'rgba(18,20,23,.92)'; g.beginPath(); g.arc(x, y, 4.2, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y + .6, 4.6, .3, 2.8); g.stroke();
+    }
+  });
+}
 function plateTex() {
   return canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#c9ccd0'; g.fillRect(0, 0, w, h);
@@ -137,6 +149,13 @@ export function makeMaterials() {
     ceramic: new THREE.MeshPhysicalMaterial({ color: 0xe9e5dc, metalness: 0, roughness: .42, clearcoat: .3, clearcoatRoughness: .4 }),
     copper: new THREE.MeshPhysicalMaterial({ color: 0x2a2c30, metalness: .9, roughness: .32, envMapIntensity: 1.1 }),
     brass: new THREE.MeshPhysicalMaterial({ color: 0xd0ad69, metalness: 1, roughness: .3, roughnessMap: g2, envMapIntensity: 1.35 }),
+    polished: new THREE.MeshPhysicalMaterial({ color: 0xeef1f4, metalness: 1, roughness: .13, envMapIntensity: 1.25 }),
+    paint: new THREE.MeshPhysicalMaterial({ color: 0x8fa5b6, metalness: .35, roughness: .42, clearcoat: .55, clearcoatRoughness: .3, roughnessMap: g3 }),
+    ledRed: new THREE.MeshStandardMaterial({ color: 0x6a0a0a, emissive: 0xff2a1a, emissiveIntensity: 1.5, roughness: .3 }),
+    ledGreen: new THREE.MeshStandardMaterial({ color: 0x0a4a1a, emissive: 0x22e05a, emissiveIntensity: 1.3, roughness: .3 }),
+    rocker: new THREE.MeshPhysicalMaterial({ color: 0xc4121a, metalness: 0, roughness: .32, clearcoat: .8, emissive: 0x3a0305, emissiveIntensity: .8 }),
+    glassPanel: new THREE.MeshPhysicalMaterial({ color: 0xd4e4ee, metalness: 0, roughness: .02, transparent: true, opacity: .16, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false }),
+    grid: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: gridTex(), metalness: .55, roughness: .5, envMapIntensity: 1.7 }),
     plate: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: plateTex(), metalness: .85, roughness: .4, envMapIntensity: 1.1 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x0e1012, metalness: 0, roughness: .06, clearcoat: 1 }),
     glassDome: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transparent: true, opacity: .14, clearcoat: 1 }),
@@ -388,46 +407,152 @@ export function buildCupTray(mat) {
   return o;
 }
 
+/* ---------- Exterior según las fotos del cliente ---------- */
+const gridMat = (mat, rx, ry) => { const m = mat.grid.clone(); m.map = mat.grid.map.clone(); m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(rx, ry); m.map.needsUpdate = true; return m; };
+// Mando negro estriado; eje hacia +Z
+export function buildKnob(mat) {
+  const o = new THREE.Group();
+  const prof = [V2(0, 0), V2(.36, 0), V2(.375, .03), V2(.375, .17), V2(.33, .23), V2(.28, .27), V2(.2, .3), V2(0, .3)];
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), mat.bakelite); body.rotation.x = Math.PI / 2; o.add(body);
+  for (let i = 0; i < 24; i++) {
+    const a = i / 24 * Math.PI * 2, r = new THREE.Mesh(new THREE.BoxGeometry(.04, .045, .15), mat.bakelite);
+    r.position.set(Math.cos(a) * .375, Math.sin(a) * .375, .1); r.rotation.z = a; o.add(r);
+  }
+  const mark = new THREE.Mesh(new THREE.BoxGeometry(.045, .17, .012), mat.satin); mark.position.set(0, .12, .302); o.add(mark);
+  return o;
+}
+// Interruptor basculante rojo con marco negro
+export function buildRocker(mat) {
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(new RoundedBoxGeometry(.54, .56, .07, 2, .03), mat.graphite));
+  const r = new THREE.Mesh(new RoundedBoxGeometry(.4, .42, .1, 3, .05), mat.rocker); r.position.z = .05; r.rotation.x = -.14; o.add(r);
+  const ic = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: rockerIcon(), transparent: true })); ic.position.set(0, -.02, .108); ic.rotation.x = -.14; o.add(ic);
+  return o;
+}
+function rockerIcon() {
+  return canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,235,230,.95)'; g.fillStyle = 'rgba(255,235,230,.95)'; g.lineWidth = 4;
+    g.strokeRect(14, 22, 36, 28); g.beginPath(); g.moveTo(22, 22); g.lineTo(32, 10); g.lineTo(42, 22); g.stroke(); g.fillRect(28, 28, 8, 14);
+  });
+}
+export function buildCupTrayFoto(mat) {
+  const o = new THREE.Group(), W = 7.9, D = 5.0, H = .95;
+  o.add(new THREE.Mesh(new RoundedBoxGeometry(W, .08, D, 2, .03), mat.polished));
+  const grid = new THREE.Mesh(new THREE.PlaneGeometry(W - .5, D - .5), gridMat(mat, (W - .5) * 2.6, (D - .5) * 2.6)); grid.rotation.x = -Math.PI / 2; grid.position.y = .042; o.add(grid);
+  const glass = (w, h, x, y, z, ry, rx = 0) => { const g = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat.glassPanel); g.position.set(x, y, z); g.rotation.set(rx, ry, 0); o.add(g); };
+  glass(W, H, 0, H / 2 + .04, D / 2, 0, -.12);
+  glass(W, H, 0, H / 2 + .04, -D / 2, 0);
+  glass(D, H, W / 2, H / 2 + .04, 0, Math.PI / 2); glass(D, H, -W / 2, H / 2 + .04, 0, Math.PI / 2);
+  const bar = (w, d, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, .06, d, 2, .02), mat.polished); m.position.set(x, y, z); o.add(m); };
+  bar(W + .06, .08, 0, H + .05, D / 2 - .06); bar(W + .06, .08, 0, H + .05, -D / 2); bar(.08, D, W / 2, H + .05, 0); bar(.08, D, -W / 2, H + .05, 0);
+  for (const [x, z] of [[-W / 2, D / 2 - .06], [W / 2, D / 2 - .06], [-W / 2, -D / 2], [W / 2, -D / 2]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.07, H, .07), mat.polished); p.position.set(x, H / 2 + .04, z); o.add(p); }
+  return o;
+}
+export function buildDripTrayFoto(mat) {
+  const o = new THREE.Group(), W = 7.8, D = 1.8;
+  o.add(new THREE.Mesh(new RoundedBoxGeometry(W, .42, D, 3, .06), mat.polished));
+  for (const s of [-1, 1]) {
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(W / 2 - .3, D - .4), gridMat(mat, (W / 2 - .3) * 2.6, (D - .4) * 2.6));
+    g.rotation.x = -Math.PI / 2; g.position.set(s * W / 4, .214, 0); o.add(g);
+  }
+  const bar = (w, d, x, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, .05, d, 2, .02), mat.polished); m.position.set(x, .225, z); o.add(m); };
+  bar(W, .13, 0, D / 2 - .065); bar(W, .13, 0, -D / 2 + .065); bar(.14, D, -W / 2 + .07, 0); bar(.14, D, W / 2 - .07, 0); bar(.1, D - .2, 0, 0);
+  return o;
+}
+function sidePanelGeo() {
+  const s = new THREE.Shape();
+  s.moveTo(-3.1, .76); s.lineTo(2.9, .76); s.lineTo(2.9, 2.3); s.quadraticCurveTo(2.9, 3.8, 1.95, 4.05); s.lineTo(1.95, 5.14); s.lineTo(-3.1, 5.14); s.closePath();
+  // Ventana curva (como el lateral de la foto en diagonal)
+  const h = new THREE.Path(), x0 = .2, x1 = 2.4, y0 = 1.2, y1 = 3.3, r = .55;
+  h.moveTo(x0 + r, y0); h.lineTo(x1 - r, y0); h.quadraticCurveTo(x1, y0, x1, y0 + r); h.lineTo(x1, y1 - r * 1.6); h.quadraticCurveTo(x1 - .1, y1, x1 - r * 1.3, y1); h.lineTo(x0 + r, y1); h.quadraticCurveTo(x0, y1, x0, y1 - r); h.lineTo(x0, y0 + r); h.quadraticCurveTo(x0, y0, x0 + r, y0);
+  s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2, curveSegments: 20 });
+  g.rotateY(-Math.PI / 2);
+  return g;
+}
+
 /* ---------- Máquina completa ---------- */
-export const GROUP_X = 1.8, GROUP_Y = 2.95, GROUP_Z = 2.5;
+export let GROUP_X = 1.8;
+export const GROUP_Y = 2.95, GROUP_Z = 2.5;
 // Desplazamientos finales (despiece del grupo) a lo largo de su eje
 export const EXPLODE = { junta: -.44, ducha: -.86, portafiltro: -1.34 };
 const BOILER = { y: 3.45, z: -.75, half: 2.4 };
 
-export function buildMachine(mat) {
+// variant: 'foto' (según las fotos del cliente) o 'actual' (versión anterior, estilizada)
+export function buildMachine(mat, variant = 'foto') {
+  const foto = variant === 'foto';
+  GROUP_X = foto ? 1.3 : 1.8;
   const root = new THREE.Group();
   const add = (geo, m, x, y, z, parent = root) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
   const part = (cat, obj, x, y, z, parent = root) => { obj.position.set(x, y, z); obj.userData.cat = cat; obj.userData.base = obj.position.clone(); parent.add(obj); return obj; };
 
-  // Patas, zócalo y bastidor (fijos)
-  for (const x of [-3.6, 3.6]) for (const z of [-1.9, 1.5]) add(new THREE.CylinderGeometry(.16, .2, .36, 24), mat.chrome, x, .18, z);
-  add(new RoundedBoxGeometry(7.9, .38, 4.2, 3, .08), mat.darkSteel, 0, .53, -.2);
-  for (const x of [-3.9, 3.9]) for (const z of [-2.2, 1.7]) add(new THREE.BoxGeometry(.12, 4.3, .12), mat.darkSteel, x, 2.85, z);
-  add(new THREE.BoxGeometry(7.7, .5, .12), mat.darkSteel, 0, 3.22, 1.72);           // travesaño de los grupos
-  add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, 1.7);
-  add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, -2.2);
+  let cover, gauges, front, frontMat, cup, drip;
+  if (foto) {
+    // Zócalo gris azulado con patas de goma, bastidor interior
+    for (const x of [-3.7, 3.7]) for (const z of [-2.3, 3.0]) add(new THREE.CylinderGeometry(.14, .17, .12, 20), mat.rubber, x, .06, z);
+    add(new RoundedBoxGeometry(8.3, .74, 6.5, 4, .1), mat.paint, 0, .39, .05);
+    for (const [x, y, r] of [[-3.1, .4, .17], [-1.6, .43, .07]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 28), mat.cavity); d.position.set(x, y, 3.305); root.add(d); }
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(.55, .28), mat.plate); tag.position.set(-2.2, .43, 3.306); root.add(tag);
+    for (const x of [-3.9, 3.9]) for (const z of [-2.2, 1.7]) add(new THREE.BoxGeometry(.12, 4.3, .12), mat.darkSteel, x, 2.85, z);
+    add(new THREE.BoxGeometry(7.7, .5, .12), mat.darkSteel, 0, 3.22, 1.72);
+    add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, 1.7);
+    add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, -2.2);
 
-  // Carcasa (sube en bloque): cuerpo grafito, fascia con manómetros y teclados, molduras
-  const cover = part('carcasa', new THREE.Group(), 0, 0, 0);
-  add(new RoundedBoxGeometry(8.2, 4.45, 4.5, 4, .16), mat.graphite, 0, 2.94, -.25, cover);
-  const fascia = add(new RoundedBoxGeometry(7.9, 1.55, .14, 3, .06), mat.brushed, 0, 4.3, 1.92, cover); fascia.rotation.x = -.16;
-  for (const x of [-4.06, 4.06]) add(new RoundedBoxGeometry(.12, 4.4, .16, 2, .05), mat.chrome, x, 2.95, 1.95, cover);
-  add(new RoundedBoxGeometry(7.4, .1, .06, 2, .025), mat.copper, 0, 4.98, 1.86, cover).rotation.x = -.16;
-  for (const gx of [-GROUP_X, GROUP_X]) {
-    const pad = add(new RoundedBoxGeometry(1.15, .36, .06, 2, .03), mat.glass, gx, 4.28, 2.06, cover); pad.rotation.x = -.16;
-    for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.055, .055, .03, 24), mat.led, gx - .4 + i * .2, 4.28, 2.1, cover).rotation.x = Math.PI / 2 - .16;
+    // Carcasa (sube en bloque): laterales pintados con ventana, trasera, tapa y frontal de acero pulido
+    cover = part('carcasa', new THREE.Group(), 0, 0, 0);
+    const sg = sidePanelGeo();
+    const sr = add(sg, mat.paint, 4.15, 0, 0, cover);
+    const sl = add(sg, mat.paint, -4.15, 0, 0, cover); sl.scale.x = -1;
+    add(new RoundedBoxGeometry(8.3, 4.38, .12, 2, .04), mat.paint, 0, 2.95, -3.16, cover);
+    add(new RoundedBoxGeometry(8.3, .1, 5.1, 2, .03), mat.polished, 0, 5.1, -.58, cover);
+    add(new RoundedBoxGeometry(7.98, 1.6, .16, 3, .05), mat.polished, 0, 4.34, 1.95, cover);
+    add(new RoundedBoxGeometry(7.98, .07, .22, 2, .03), mat.chrome, 0, 5.15, 1.98, cover);
+    // Mandos negros, pilotos, interruptores rojos y manómetro (posiciones tomadas de la foto frontal)
+    for (const [x, y] of [[-3.37, 4.04], [-2.26, 4.04], [3.53, 3.97]]) { const k = buildKnob(mat); k.position.set(x, y, 2.03); cover.add(k); }
+    for (const [x, y, m] of [[-2.82, 4.42, mat.ledRed], [-2.82, 4.06, mat.ledGreen]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .05, 20), m); l.rotation.x = Math.PI / 2; l.position.set(x, y, 2.04); cover.add(l); }
+    for (const x of [-.64, 2.17]) { const r = buildRocker(mat); r.position.set(x, 4.03, 2.06); cover.add(r); }
+    gauges = part('manometro', new THREE.Group(), 0, 0, 0, cover);
+    { const g = buildGauge(mat, 'BAR'); g.position.set(.8, 4.03, 2.06); gauges.add(g); }
+
+    // Panel posterior del hueco de los grupos: acero pulido (se retira hacia delante y se desvanece)
+    frontMat = mat.polished.clone(); frontMat.transparent = true;
+    front = part('frente', new THREE.Group(), 0, 0, 0);
+    add(new RoundedBoxGeometry(7.9, 2.74, .12, 3, .05), frontMat, 0, 2.15, 2.02, front);
+    front.userData.mat = frontMat;
+
+    cup = part('bandeja', buildCupTrayFoto(mat), 0, 5.2, -.58);
+    drip = part('bandeja', buildDripTrayFoto(mat), 0, .74, 2.5);
+  } else {
+    // Patas, zócalo y bastidor (fijos)
+    for (const x of [-3.6, 3.6]) for (const z of [-1.9, 1.5]) add(new THREE.CylinderGeometry(.16, .2, .36, 24), mat.chrome, x, .18, z);
+    add(new RoundedBoxGeometry(7.9, .38, 4.2, 3, .08), mat.darkSteel, 0, .53, -.2);
+    for (const x of [-3.9, 3.9]) for (const z of [-2.2, 1.7]) add(new THREE.BoxGeometry(.12, 4.3, .12), mat.darkSteel, x, 2.85, z);
+    add(new THREE.BoxGeometry(7.7, .5, .12), mat.darkSteel, 0, 3.22, 1.72);           // travesaño de los grupos
+    add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, 1.7);
+    add(new THREE.BoxGeometry(7.7, .12, .12), mat.darkSteel, 0, 4.95, -2.2);
+
+    // Carcasa (sube en bloque): cuerpo grafito, fascia con manómetros y teclados, molduras
+    cover = part('carcasa', new THREE.Group(), 0, 0, 0);
+    add(new RoundedBoxGeometry(8.2, 4.45, 4.5, 4, .16), mat.graphite, 0, 2.94, -.25, cover);
+    const fascia = add(new RoundedBoxGeometry(7.9, 1.55, .14, 3, .06), mat.brushed, 0, 4.3, 1.92, cover); fascia.rotation.x = -.16;
+    for (const x of [-4.06, 4.06]) add(new RoundedBoxGeometry(.12, 4.4, .16, 2, .05), mat.chrome, x, 2.95, 1.95, cover);
+    add(new RoundedBoxGeometry(7.4, .1, .06, 2, .025), mat.copper, 0, 4.98, 1.86, cover).rotation.x = -.16;
+    for (const gx of [-GROUP_X, GROUP_X]) {
+      const pad = add(new RoundedBoxGeometry(1.15, .36, .06, 2, .03), mat.glass, gx, 4.28, 2.06, cover); pad.rotation.x = -.16;
+      for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.055, .055, .03, 24), mat.led, gx - .4 + i * .2, 4.28, 2.1, cover).rotation.x = Math.PI / 2 - .16;
+    }
+    gauges = part('manometro', new THREE.Group(), 0, 0, 0, cover);
+    for (const [x, lbl] of [[-.5, 'BAR'], [.5, 'CALD.']]) { const g = buildGauge(mat, lbl); g.position.set(x, 4.28, 2.06); g.rotation.x = -.16; gauges.add(g); }
+
+    // Panel frontal inferior (se retira hacia delante y se desvanece)
+    frontMat = mat.brushed.clone(); frontMat.transparent = true;
+    front = part('frente', new THREE.Group(), 0, 0, 0);
+    add(new RoundedBoxGeometry(7.7, 2.7, .12, 3, .05), frontMat, 0, 2.15, 2.02, front);
+    front.userData.mat = frontMat;
+
+    cup = part('bandeja', buildCupTray(mat), 0, 5.2, -.35);
+    drip = part('bandeja', buildDripTray(mat), 0, .74, 2.55);
   }
-  const gauges = part('manometro', new THREE.Group(), 0, 0, 0, cover);
-  for (const [x, lbl] of [[-.5, 'BAR'], [.5, 'CALD.']]) { const g = buildGauge(mat, lbl); g.position.set(x, 4.28, 2.06); g.rotation.x = -.16; gauges.add(g); }
-
-  // Panel frontal inferior (se retira hacia delante y se desvanece)
-  const frontMat = mat.brushed.clone(); frontMat.transparent = true;
-  const front = part('frente', new THREE.Group(), 0, 0, 0);
-  add(new RoundedBoxGeometry(7.7, 2.7, .12, 3, .05), frontMat, 0, 2.15, 2.02, front);
-  front.userData.mat = frontMat;
-
-  const cup = part('bandeja', buildCupTray(mat), 0, 5.2, -.35);
-  const drip = part('bandeja', buildDripTray(mat), 0, .74, 2.55);
 
   // Interior
   const boiler = part('caldera', buildBoiler(mat), 0, BOILER.y, BOILER.z);
@@ -445,7 +570,7 @@ export function buildMachine(mat) {
 
   // Grupos con su tapa (fijos al bastidor)
   for (const gx of [-GROUP_X, GROUP_X]) {
-    add(new RoundedBoxGeometry(1.15, .5, .72, 4, .16), mat.satin, gx, 3.62, 2.42);
+    add(new RoundedBoxGeometry(1.15, foto ? .38 : .5, .72, 4, .16), mat.satin, gx, foto ? 3.42 : 3.62, 2.42);
     const head = buildGroupHead(mat); head.position.set(gx, GROUP_Y, GROUP_Z); root.add(head);
   }
   const parts = {};
@@ -461,7 +586,11 @@ export function buildMachine(mat) {
   for (const k in parts) { parts[k].userData.base = parts[k].position.clone(); parts[k].userData.cat = k; }
 
   // Lanzas de vapor (cada una se separa hacia su lado)
-  const wands = [-1, 1].map(s => part('vapor', buildWand(mat, s), s * 3.35, 3.55, 2.2));
+  const wands = [-1, 1].map(s => {
+    const w = part('vapor', buildWand(mat, s), foto ? (s < 0 ? -3.3 : 2.95) : s * 3.35, foto ? 3.3 : 3.55, 2.2);
+    if (foto && s > 0) w.rotation.z = .38;   // la lanza derecha sale en diagonal, como en la foto
+    return w;
+  });
   const hw = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 3.4, 2.08), new THREE.Vector3(0, 3.3, 2.4), new THREE.Vector3(0, 2.6, 2.5)]);
   add(new THREE.TubeGeometry(hw, 48, .07, 16, false), mat.chrome, 0, 0, 0);
 
