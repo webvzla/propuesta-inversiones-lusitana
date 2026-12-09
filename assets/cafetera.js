@@ -430,9 +430,11 @@ export function buildRocker(mat) {
   return o;
 }
 function rockerIcon() {
-  return canvasTex(64, 64, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,235,230,.95)'; g.fillStyle = 'rgba(255,235,230,.95)'; g.lineWidth = 4;
-    g.strokeRect(14, 22, 36, 28); g.beginPath(); g.moveTo(22, 22); g.lineTo(32, 10); g.lineTo(42, 22); g.stroke(); g.fillRect(28, 28, 8, 14);
+  return canvasTex(128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,240,235,.96)'; g.fillStyle = 'rgba(255,240,235,.96)'; g.lineWidth = 7; g.lineCap = 'round';
+    for (const x of [48, 64, 80]) { g.beginPath(); g.moveTo(x, 36); g.quadraticCurveTo(x - 7, 26, x, 16); g.stroke(); }
+    g.strokeRect(34, 48, 48, 34); g.beginPath(); g.arc(88, 62, 12, -1.3, 1.3); g.stroke();
+    g.fillRect(24, 92, 84, 8);
   });
 }
 export function buildCupTrayFoto(mat) {
@@ -486,7 +488,7 @@ export function buildMachine(mat, variant = 'foto') {
   const add = (geo, m, x, y, z, parent = root) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
   const part = (cat, obj, x, y, z, parent = root) => { obj.position.set(x, y, z); obj.userData.cat = cat; obj.userData.base = obj.position.clone(); parent.add(obj); return obj; };
 
-  let cover, gauges, front, frontMat, cup, drip;
+  let cover, gauges, switches, front, frontMat, cup, drip;
   if (foto) {
     // Zócalo gris azulado con patas de goma, bastidor interior
     for (const x of [-3.7, 3.7]) for (const z of [-2.3, 3.0]) add(new THREE.CylinderGeometry(.14, .17, .12, 20), mat.rubber, x, .06, z);
@@ -510,7 +512,8 @@ export function buildMachine(mat, variant = 'foto') {
     // Mandos negros, pilotos, interruptores rojos y manómetro (posiciones tomadas de la foto frontal)
     for (const [x, y] of [[-3.37, 4.04], [-2.26, 4.04], [3.53, 3.97]]) { const k = buildKnob(mat); k.position.set(x, y, 2.03); cover.add(k); }
     for (const [x, y, m] of [[-2.82, 4.42, mat.ledRed], [-2.82, 4.06, mat.ledGreen]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .05, 20), m); l.rotation.x = Math.PI / 2; l.position.set(x, y, 2.04); cover.add(l); }
-    for (const x of [-.64, 2.17]) { const r = buildRocker(mat); r.position.set(x, 4.03, 2.06); cover.add(r); }
+    switches = part('interruptor', new THREE.Group(), 0, 0, 0, cover);
+    for (const x of [-.64, 2.17]) { const r = buildRocker(mat); r.position.set(x, 4.03, 2.06); switches.add(r); }
     gauges = part('manometro', new THREE.Group(), 0, 0, 0, cover);
     { const g = buildGauge(mat, 'BAR'); g.position.set(.8, 4.03, 2.06); gauges.add(g); }
 
@@ -594,7 +597,7 @@ export function buildMachine(mat, variant = 'foto') {
   const hw = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 3.4, 2.08), new THREE.Vector3(0, 3.3, 2.4), new THREE.Vector3(0, 2.6, 2.5)]);
   add(new THREE.TubeGeometry(hw, 48, .07, 16, false), mat.chrome, 0, 0, 0);
 
-  const mparts = { cover, gauges, front, cup, drip, boiler, element, pstat, pump, valves, wands };
+  const mparts = { cover, gauges, switches, front, cup, drip, boiler, element, pstat, pump, valves, wands };
   return { root, parts, mparts };
 }
 
@@ -624,6 +627,7 @@ export function applyMachine(mp, m, back = 0) {
   P(mp.cover, 0, 4.95, 0, cv);
   P(mp.cup, 0, 5.95, 0, cu);
   P(mp.gauges, 0, 0, .9, ga);
+  if (mp.switches) P(mp.switches, 0, 0, .9, ga);
   P(mp.drip, 0, -.28, 1.55, dr);
   mp.wands.forEach((w, i) => P(w, (i ? 1 : -1) * .55, 0, .55, va));
   P(mp.valves, 0, -.75, 0, va);
@@ -631,5 +635,5 @@ export function applyMachine(mp, m, back = 0) {
   P(mp.pstat, 0, .5, 0, ps); mp.pstat.position.z -= .35 * bo;
   P(mp.element, -2.55, 0, 0, el); mp.element.position.z -= .35 * bo;
   P(mp.pump, 0, .05, 1.65, pu);
-  return { bandeja: dr > .01 ? Math.min(cu, dr) : cu, caldera: bo, resistencia: el, presostato: ps, bomba: pu, electrovalvula: va, manometro: ga, vapor: va, _drip: dr };
+  return { bandeja: dr > .01 ? Math.min(cu, dr) : cu, caldera: bo, resistencia: el, presostato: ps, bomba: pu, electrovalvula: va, manometro: ga, interruptor: ga, vapor: va, _drip: dr };
 }

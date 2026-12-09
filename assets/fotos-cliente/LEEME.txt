@@ -16,3 +16,7 @@ portafiltro-simonelli-original.webp, portafiltro-faema-superior-original.webp, p
   Fotos originales de los portafiltros (sin editar). En el catálogo se usan con el fondo
   retirado y sobre blanco (assets/piezas/pf-simonelli-foto.webp y pf-faema-foto.webp).
   Falta el código de cada portafiltro; las fichas dicen "Código por confirmar".
+
+interruptores-rojo-verde-original.webp, interruptores-taza-original.webp
+  Interruptores basculantes (rojo 0/I, verde 0/I y rojo con símbolo de taza). En el catálogo se usan
+  recortados sobre blanco (sw-rojo-foto, sw-verde-foto, sw-taza-foto). Sin código ni marca por confirmar.

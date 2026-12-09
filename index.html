@@ -54,6 +54,7 @@ nav .pill{padding:.65rem 1.15rem;font-size:.92rem}
 .nogl .poster{display:block}
 .copy{position:absolute;z-index:3;left:max(4vw,calc((100vw - 1200px)/2));top:calc(72px + 12vh);width:min(520px,42vw);pointer-events:none}
 .copy > *{pointer-events:auto}
+.copy.off,.copy.off > *{pointer-events:none;visibility:hidden}
 .copy h1{font-size:clamp(2.3rem,3.8vw,3.6rem);font-weight:700;letter-spacing:-.02em}
 .copy h1 em{font-style:normal;color:var(--copper)}
 .copy p.lead{font-size:1.1rem;color:var(--muted);max-width:470px;margin:1.3rem 0 1.9rem}
@@ -234,6 +235,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <a class="hs hs-m" data-part="caldera" href="#calderas"><b>Caldera</b></a>
     <a class="hs hs-m" data-part="electrovalvula" href="#electrovalvulas"><b>Electroválvula</b></a>
     <a class="hs hs-m" data-part="vapor" href="#vapor"><b>Lanza de vapor</b></a>
+    <a class="hs hs-m" data-part="interruptor" href="#interruptores"><b>Interruptores</b></a>
     <a class="hs hs-m" data-part="manometro" href="#manometros"><b>Manómetros</b></a>
     <a class="hs hs-m" data-part="resistencia" href="#resistencias"><b>Resistencia</b></a>
     <a class="hs hs-m" data-part="bomba" href="#bombas"><b>Bomba</b></a>
@@ -320,11 +322,14 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 const WHATSAPP_NUMBER = '584242891338';   // 0424-289-13-38 (Inversiones Lusitana)
 
 /* ===== Catálogo de muestra: solo piezas con foto real del cliente ===== */
-const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas' };
-const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja' };
+const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', interruptor:'Interruptores', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas' };
+const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', interruptores:'interruptor', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja' };
 const CATALOG = [
   { id:'sn-pf', brand:'Simonelli', cat:'portafiltro', img:'pf-simonelli-foto', photo:1, name:'Portafiltro Simonelli', code:'', note:'Con mango negro y filtro. Consulta el modelo de tu máquina.' },
   { id:'fa-pf', brand:'Faema', cat:'portafiltro', img:'pf-faema-foto', photo:1, name:'Portafiltro Faema', code:'', note:'Con mango negro y filtro, vista superior e inferior. Consulta el modelo de tu máquina.' },
+  { id:'sw-rojo', cat:'interruptor', img:'sw-rojo-foto', photo:1, name:'Interruptor basculante rojo 0/I', code:'', note:'Marco negro. Consulta voltaje y medidas para tu máquina.' },
+  { id:'sw-verde', cat:'interruptor', img:'sw-verde-foto', photo:1, name:'Interruptor basculante verde 0/I', code:'', note:'Marco negro. Consulta voltaje y medidas para tu máquina.' },
+  { id:'sw-taza', cat:'interruptor', img:'sw-taza-foto', photo:1, name:'Interruptor rojo con símbolo de taza', code:'', note:'Marco negro. Consulta voltaje y medidas para tu máquina.' },
   { id:'as-pres', brand:'Astoria', cat:'presostato', img:'presostato-foto', photo:1, name:'Presostato Sirai P302', code:'20150', codeNote:'ref. Astoria CMA',
     compat:'Astoria CMA; también Faema (2231116597) y otras marcas', kw:'2231116597 2231131900 presurestato', note:'30 A. Regula la resistencia según la presión de la caldera.',
     src:'https://www.1st-line.com/buy/sirai-pressure-switch/', srcName:'1st-line Equipment' },
@@ -336,7 +341,7 @@ const CATALOG = [
 /* ===== Catálogo: filtros, búsqueda y tarjetas ===== */
 const waNum = (WHATSAPP_NUMBER || '').replace(/\D/g,'');
 function partMessage(p, qty = 1, model = ''){
-  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand} · ${p.name}\n• Código: ${p.code || 'por confirmar'}${p.status ? ` (${p.status.toLowerCase()}${p.replacement ? `; reemplazo ${p.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
+  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand ? p.brand + ' · ' : ''}${p.name}\n• Código: ${p.code || 'por confirmar'}${p.status ? ` (${p.status.toLowerCase()}${p.replacement ? `; reemplazo ${p.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
 }
 const waLink = p => `https://wa.me/${waNum}?text=${encodeURIComponent(partMessage(p))}`;
 const state = { brand:'', cat:'', q:'' };
@@ -347,7 +352,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 function chips(el, key, entries){
   el.insertAdjacentHTML('beforeend', entries.map(([v,l]) => `<button class="chip" type="button" data-k="${key}" data-v="${v}" aria-pressed="false">${l}</button>`).join(''));
 }
-chips($('#fbrand'), 'brand', [['','Todas'], ...[...new Set(CATALOG.map(p => p.brand))].sort().map(b => [b,b])]);
+chips($('#fbrand'), 'brand', [['','Todas'], ...[...new Set(CATALOG.map(p => p.brand).filter(Boolean))].sort().map(b => [b,b])]);
 const PRESENT = new Set(CATALOG.map(p => p.cat));
 const CAT_CHIPS = [['','Todas'], ...Object.entries(CATS).filter(([k]) => PRESENT.has(k))];
 chips($('#fcat'), 'cat', CAT_CHIPS);
@@ -358,14 +363,14 @@ $('#fcatSel').addEventListener('change', e => { state.cat = e.target.value; rend
 function render(){
   const q = norm(state.q.trim());
   const list = CATALOG.filter(p => (!state.brand || p.brand === state.brand) && (!state.cat || p.cat === state.cat) &&
-    (!q || norm([p.name,p.code,p.compat,p.brand,CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
+    (!q || norm([p.name,p.code,p.compat||'',p.brand||'',CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state[c.dataset.k] === c.dataset.v)));
   if (state.cat && ![...$('#fcatSel').options].some(o => o.value === state.cat)) $('#fcatSel').add(new Option(CATS[state.cat] || state.cat, state.cat));
   $('#fcatSel').value = state.cat;
   $('#count').textContent = `${list.length} de ${CATALOG.length}`;
   $('#grid').innerHTML = list.length ? list.map(p => `
     <article class="prod" id="p-${p.id}">
-      <div class="pimg${p.photo ? ' foto' : ''}"><img src="assets/piezas/${p.img}.webp" alt="${esc(p.name)}" loading="lazy" width="640" height="480"><span class="brandb">${p.brand}</span><span class="ill">${p.photo ? 'Foto real' : 'Imagen ilustrativa'}</span></div>
+      <div class="pimg${p.photo ? ' foto' : ''}"><img src="assets/piezas/${p.img}.webp" alt="${esc(p.name)}" loading="lazy" width="640" height="480">${p.brand ? `<span class="brandb">${p.brand}</span>` : ''}<span class="ill">${p.photo ? 'Foto real' : 'Imagen ilustrativa'}</span></div>
       <div class="pbody">
         <h3>${esc(p.name)}</h3>
         <p class="code">${p.code ? `Cód. <span class="mono">${esc(p.code)}</span>${p.codeNote ? ` · ${p.codeNote}` : ''}` : 'Código por confirmar'}</p>
@@ -550,6 +555,7 @@ if (renderer) {
   const anchors = {
     junta: [parts.junta, V(.37, .04, 0)], ducha: [parts.ducha, V(.29, .02, 0)], portafiltro: [parts.portafiltro, V(.44, -.05, 0)],
     presostato: [mparts.pstat, V(.31, .4, 0), 1], caldera: [mparts.boiler, V(1.5, .55, .6), 1], electrovalvula: [mparts.valves.children[1], V(.17, .3, 0), 1], vapor: [mparts.wands[1], V(.18, -1.3, .74), 1],
+    ...(mparts.switches ? { interruptor: [mparts.switches.children[1], V(.2, .22, .1), 1] } : {}),
     manometro: [mparts.gauges.children[0], V(-.3, 0, 0), -1], resistencia: [mparts.element, V(0, .38, 0), -1], bomba: [mparts.pump, V(-.6, .3, .2), -1], bandeja: [mparts.drip, V(-3.0, .2, .6), -1],
   };
   const GROUP = ['junta', 'ducha', 'portafiltro'], MACHINE = Object.keys(anchors).filter(k => !GROUP.includes(k));
@@ -585,7 +591,7 @@ if (renderer) {
       const ks = MACHINE.filter(k => anchors[k][2] === side).map(k => [k, ...project(k)]).sort((a, b) => a[2] - b[2]);
       let last = -1e9;
       for (const [k, ax, ay] of ks) {
-        const el = labelOf[k], lw = el.offsetWidth, lh = el.offsetHeight, gap = portrait ? 18 : 40;
+        const el = labelOf[k], lw = el.offsetWidth, lh = el.offsetHeight, gap = portrait ? 18 : (k === 'manometro' || k === 'interruptor' ? 130 : 40);
         const o = clamp((mprog[k] - .75) / .25) * mshow;
         const lx = side < 0 ? Math.max(8, ax - lw - gap) : Math.min(W - lw - 8, ax + gap);
         let ly = Math.max(ay - lh / 2, last + 6); last = ly + lh;
@@ -614,7 +620,7 @@ if (renderer) {
     renderer.render(scene, camera);
     const fade = portrait ? 1 - ss(.01, .09, t) : 1 - ss(.03, .16, t);
     copy.style.opacity = fade; copy.style.transform = `translateY(${(1 - fade) * -24}px)`;
-    copy.style.pointerEvents = fade < .3 ? 'none' : '';
+    copy.classList.toggle('off', fade < .3);
     hint.style.opacity = 1 - ss(0, .05, t);
     const mshow = ss(.27, .33, t) * (1 - ss(.43, .47, t));
     tapHint.style.opacity = Math.max(mshow, ss(.9, 1, t));
@@ -652,7 +658,7 @@ if (renderer) {
   labels.forEach(el => el.addEventListener('click', e => { e.preventDefault(); openCatalog({ cat: el.dataset.part, flash: true }); }));
 
   // Exponer para pruebas
-  window.__cafetera = { setT: v => { target = t = v; kick(); }, snap: () => { readScroll(); t = target; kick(); }, get t() { return t; } };
+  window.__cafetera = { setT: v => { target = t = v; kick(); }, snap: () => { readScroll(); t = target; kick(); }, get t() { return t; }, pickAt: (x, y) => pick({ clientX: x, clientY: y }), hitsAt: (x, y) => { const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObject(root, true).slice(0, 6).map(h => { let o = h.object; while (o && !o.userData.cat) o = o.parent; return o ? o.userData.cat : '-'; }); } };
 
   resize(); readScroll(); t = target; kick();
 }
