@@ -15,17 +15,64 @@ function canvasTex(w, h, draw, srgb = true) {
   t.anisotropy = 8;
   return t;
 }
-function brushedRoughness() {
-  const t = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) {
-      const y = Math.random() * h, a = Math.random() * 0.18;
-      g.fillStyle = Math.random() > .5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
-      g.fillRect(0, y, w, Math.random() * 1.4 + .3);
-    }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// Acero cepillado: fibras largas y finas de longitud irregular + bandas anchas muy suaves.
+// Devuelve el mapa de rugosidad y el de relieve a partir del mismo trazo.
+function brushedMaps() {
+  const make = (base, hi, lo, seed) => {
+    const r = rng(seed);
+    const t = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${.015 + r() * .03})`; g.fillRect(0, r() * h, w, 6 + r() * 40); }
+      for (let i = 0; i < 9000; i++) {
+        const x = r() * w, y = r() * h, len = 30 + r() * 420, a = .05 + r() * .22;
+        g.fillStyle = r() > .5 ? `rgba(${hi},${a})` : `rgba(${lo},${a})`;
+        g.fillRect(x, y, len, .5 + r() * 1.1);
+        if (x + len > w) g.fillRect(x - w, y, len, .5 + r() * 1.1);
+      }
+    }, false);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 1.5);
+    return t;
+  };
+  return { rough: make('#8a8a8a', '255,255,255', '0,0,0', 11), bump: make('#808080', '255,255,255', '0,0,0', 29) };
+}
+// Grano isotrópico fino (latón, acero satinado, pintura): rompe el aspecto de plástico liso.
+function grainMap(seed, base = '#c4c4c4', amp = .16) {
+  const r = rng(seed);
+  const t = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${r() * amp})`; g.fillRect(r() * w, r() * h, 1 + r() * 2.5, 1 + r() * 2.5); }
+    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(0,0,0,${.03 + r() * .05})`; g.beginPath(); g.arc(r() * w, r() * h, 8 + r() * 26, 0, 7); g.fill(); }
   }, false);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
   return t;
+}
+function plateTex() {
+  return canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#c9ccd0'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2b2d31'; g.fillRect(10, 12, w - 20, 20);
+    g.fillStyle = '#4a4d53';
+    for (let i = 0; i < 5; i++) g.fillRect(14, 46 + i * 15, 70 + (i * 37) % 120, 6);
+    g.fillRect(w - 58, 46, 42, 60);
+  });
+}
+function softTex() {
+  // Softbox con borde difuso: los reflejos en el acero tienen un degradado realista, no un rectángulo duro.
+  return canvasTex(128, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#9a9a9a'); gr.addColorStop(.2, '#ffffff'); gr.addColorStop(.8, '#ffffff'); gr.addColorStop(1, '#8c8c8c');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const hz = g.createLinearGradient(0, 0, w, 0);
+    hz.addColorStop(0, 'rgba(0,0,0,.55)'); hz.addColorStop(.12, 'rgba(0,0,0,0)'); hz.addColorStop(.88, 'rgba(0,0,0,0)'); hz.addColorStop(1, 'rgba(0,0,0,.55)');
+    g.fillStyle = hz; g.fillRect(0, 0, w, h);
+  }, true);
+}
+function roomTex() {
+  return canvasTex(8, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#46494e'); gr.addColorStop(.45, '#383b3f'); gr.addColorStop(.55, '#2d2f33'); gr.addColorStop(1, '#17181a');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
 }
 function perforatedTex(holeR = 0.86, pitch = 14, metal = '#d9dde1') {
   return canvasTex(512, 512, (g, w, h) => {
@@ -75,20 +122,23 @@ export function shadowTex() {
 
 /* ---------- Materiales ---------- */
 export function makeMaterials() {
-  const rough = brushedRoughness();
+  const bm = brushedMaps();
+  const g1 = grainMap(3), g2 = grainMap(8, '#b8b8b8', .22), g3 = grainMap(21, '#d0d0d0', .1);
   return {
-    brushed: new THREE.MeshPhysicalMaterial({ color: 0xd0d5da, metalness: 1, roughness: .36, roughnessMap: rough, envMapIntensity: 1.25, anisotropy: .5 }),
-    chrome: new THREE.MeshPhysicalMaterial({ color: 0xe6e9ec, metalness: 1, roughness: .07, envMapIntensity: 1.3 }),
-    satin: new THREE.MeshPhysicalMaterial({ color: 0xb9bec4, metalness: 1, roughness: .2, envMapIntensity: 1.1 }),
-    darkSteel: new THREE.MeshPhysicalMaterial({ color: 0x3a3d42, metalness: 1, roughness: .38 }),
+    brushed: new THREE.MeshPhysicalMaterial({ color: 0xd3d8dd, metalness: 1, roughness: .38, roughnessMap: bm.rough, bumpMap: bm.bump, bumpScale: .5, envMapIntensity: 1.3, anisotropy: .8 }),
+    chrome: new THREE.MeshPhysicalMaterial({ color: 0xe4e8ec, metalness: 1, roughness: .09, envMapIntensity: 1.2 }),
+    satin: new THREE.MeshPhysicalMaterial({ color: 0xbfc4ca, metalness: 1, roughness: .26, roughnessMap: g1, envMapIntensity: 1.15 }),
+    darkSteel: new THREE.MeshPhysicalMaterial({ color: 0x41454b, metalness: 1, roughness: .36, roughnessMap: g2, envMapIntensity: 1.1 }),
     cavity: new THREE.MeshStandardMaterial({ color: 0x121315, metalness: .6, roughness: .6, side: THREE.DoubleSide }),
-    graphite: new THREE.MeshPhysicalMaterial({ color: 0x1b1d21, metalness: .35, roughness: .42, clearcoat: .8, clearcoatRoughness: .25 }),
-    bakelite: new THREE.MeshPhysicalMaterial({ color: 0x0d0d0e, metalness: 0, roughness: .32, clearcoat: 1, clearcoatRoughness: .12 }),
-    rubber: new THREE.MeshPhysicalMaterial({ color: 0x141414, metalness: 0, roughness: .72, sheen: .3, sheenColor: 0x444444 }),
+    graphite: new THREE.MeshPhysicalMaterial({ color: 0x1d1f23, metalness: .4, roughness: .46, roughnessMap: g3, clearcoat: .7, clearcoatRoughness: .3 }),
+    bakelite: new THREE.MeshPhysicalMaterial({ color: 0x0f0f10, metalness: 0, roughness: .34, clearcoat: 1, clearcoatRoughness: .14 }),
+    rubber: new THREE.MeshPhysicalMaterial({ color: 0x151515, metalness: 0, roughness: .75, sheen: .35, sheenColor: 0x4a4a4a }),
     silicone: new THREE.MeshPhysicalMaterial({ color: 0x5f86a3, metalness: 0, roughness: .38, clearcoat: .4 }),
+    ceramic: new THREE.MeshPhysicalMaterial({ color: 0xe9e5dc, metalness: 0, roughness: .42, clearcoat: .3, clearcoatRoughness: .4 }),
     copper: new THREE.MeshPhysicalMaterial({ color: 0x2a2c30, metalness: .9, roughness: .32, envMapIntensity: 1.1 }),
-    brass: new THREE.MeshPhysicalMaterial({ color: 0xd8c08a, metalness: 1, roughness: .34, envMapIntensity: 1.3 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x0e1012, metalness: 0, roughness: .08, clearcoat: 1 }),
+    brass: new THREE.MeshPhysicalMaterial({ color: 0xd0ad69, metalness: 1, roughness: .3, roughnessMap: g2, envMapIntensity: 1.35 }),
+    plate: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: plateTex(), metalness: .85, roughness: .4, envMapIntensity: 1.1 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x0e1012, metalness: 0, roughness: .06, clearcoat: 1 }),
     glassDome: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transparent: true, opacity: .14, clearcoat: 1 }),
     led: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf3d3b2, emissiveIntensity: 1.4, roughness: .4 }),
     screen: new THREE.MeshPhysicalMaterial({ color: 0xe2e5e8, metalness: 1, roughness: .42, map: perforatedTex(), envMapIntensity: 1.5 }),
@@ -100,21 +150,24 @@ export function makeMaterials() {
 export function studioEnvironment(renderer) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0b0c);
-  const room = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), new THREE.MeshBasicMaterial({ color: 0x2c2e31, side: THREE.BackSide }));
+  const room = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 24), new THREE.MeshBasicMaterial({ map: roomTex(), side: THREE.BackSide }));
   scene.add(room);
+  const tex = softTex();
   const soft = (w, h, color, intensity, pos, look) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
     m.position.set(...pos); m.lookAt(...look); scene.add(m);
   };
-  soft(26, 12, 0xffffff, 3.4, [-6, 22, 10], [0, 0, 0]);   // softbox cenital
-  soft(5, 30, 0xffffff, 2.8, [-22, 4, 8], [0, 0, 0]);     // tira izquierda
-  soft(5, 30, 0xf6efe8, 2.4, [22, 4, 6], [0, 0, 0]);      // tira derecha
+  soft(26, 12, 0xffffff, 3.6, [-6, 22, 10], [0, 0, 0]);   // softbox cenital grande
+  soft(30, 3.2, 0xffffff, 4.4, [4, 18, -4], [0, 0, 0]);   // tira cenital: línea nítida a lo largo del acero
+  soft(5, 30, 0xffffff, 3.0, [-22, 4, 8], [0, 0, 0]);     // tira izquierda
+  soft(5, 30, 0xf6efe8, 2.5, [22, 4, 6], [0, 0, 0]);      // tira derecha, algo más cálida
+  soft(3, 26, 0xeaf1ff, 2.6, [14, 3, 24], [0, 0, 0]);     // tira frontal derecha, fría
   soft(36, 9, 0xffffff, 1.5, [0, 6, 30], [0, 0, 0]);      // relleno frontal
-  soft(36, 10, 0xe9ebee, 1.25, [0, -7, 26], [0, 0, 0]);   // rebote frontal bajo (lo refleja el panel)
+  soft(36, 10, 0xe9ebee, 1.3, [0, -7, 26], [0, 0, 0]);    // rebote frontal bajo
   soft(10, 3, 0xffffff, 1.2, [10, -2, -20], [0, 0, 0]);   // contraluz neutro
   soft(60, 60, 0x6b6e73, 1, [0, -18, 0], [0, 0, 0]);      // suelo gris de estudio
   const pm = new THREE.PMREMGenerator(renderer);
-  const env = pm.fromScene(scene, 0.02).texture;
+  const env = pm.fromScene(scene, 0.015).texture;
   pm.dispose();
   return env;
 }
@@ -217,15 +270,21 @@ export function buildBoiler(mat) {
     fl.rotation.z = Math.PI / 2; fl.position.x = s * (L / 2 - .02); o.add(fl);
     for (let i = 0; i < 10; i++) {
       const a = i / 10 * Math.PI * 2;
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .16, 10), mat.darkSteel);
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .16, 6), mat.chrome);
       bolt.rotation.z = Math.PI / 2; bolt.position.set(s * (L / 2 - .02), Math.cos(a) * (R + .045), Math.sin(a) * (R + .045)); o.add(bolt);
     }
   }
+  // Cordones de soldadura en las uniones de las tapas y placa de datos
+  for (const x of [-L / 2 + .3, L / 2 - .3]) { const w = new THREE.Mesh(new THREE.TorusGeometry(R + .006, .016, 8, 96), mat.satin); w.rotation.y = Math.PI / 2; w.position.x = x; o.add(w); }
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(.9, .45, .012), mat.plate); plate.position.set(-.1, .1, R + .004); plate.rotation.x = -.02; o.add(plate);
   // Bandas de sujeción y racores superiores
   for (const x of [-1.4, 1.4]) {
     const band = new THREE.Mesh(new THREE.TorusGeometry(R + .015, .035, 10, 64), mat.darkSteel); band.rotation.y = Math.PI / 2; band.position.x = x; o.add(band);
   }
-  for (const x of [-.4, .4]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .22, 20), mat.brass); f.position.set(x, R + .08, 0); o.add(f); }
+  for (const x of [-.4, .4]) {
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .22, 20), mat.brass); f.position.set(x, R + .08, 0); o.add(f);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(.115, .115, .07, 6), mat.brass); nut.position.set(x, R + .02, 0); o.add(nut);
+  }
   return o;
 }
 export function buildElement(mat) {
@@ -233,7 +292,9 @@ export function buildElement(mat) {
   const o = new THREE.Group();
   const fl = new THREE.Mesh(new RoundedBoxGeometry(.1, .78, .78, 2, .04), mat.brass); o.add(fl);
   for (const [y, z] of [[.2, .2], [-.2, .2], [0, -.24]]) {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .2, 12), mat.chrome); t.rotation.z = Math.PI / 2; t.position.set(-.13, y, z); o.add(t);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(.075, .085, .16, 20), mat.ceramic); t.rotation.z = Math.PI / 2; t.position.set(-.12, y, z); o.add(t);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .16, 12), mat.chrome); post.rotation.z = Math.PI / 2; post.position.set(-.26, y, z); o.add(post);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .03, 6), mat.chrome); nut.rotation.z = Math.PI / 2; nut.position.set(-.22, y, z); o.add(nut);
   }
   for (const [y, z] of [[.22, 0], [-.04, .22], [-.04, -.22]]) {
     const r = .085, len = 2.1;
@@ -262,6 +323,8 @@ export function buildSolenoid(mat) {
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .05, 24), mat.chrome); ring.position.y = .46; o.add(ring);
   const nut = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .08, 6), mat.chrome); nut.position.y = .52; o.add(nut);
   const plug = new THREE.Mesh(new RoundedBoxGeometry(.16, .2, .12, 2, .03), mat.darkSteel); plug.position.set(0, .27, .2); o.add(plug);
+  const wire = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .27, .26), new THREE.Vector3(0, .15, .45), new THREE.Vector3(.1, -.05, .7)]);
+  o.add(new THREE.Mesh(new THREE.TubeGeometry(wire, 20, .022, 8, false), mat.rubber));
   for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .14, 12), mat.chrome); f.rotation.z = Math.PI / 2; f.position.x = s * .22; o.add(f); }
   return o;
 }
@@ -276,6 +339,10 @@ export function buildPump(mat) {
   for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .2, 16), mat.brass); f.position.set(1.0, .3 * s, 0); o.add(f); }
   const bypass = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .12, 6), mat.chrome); bypass.rotation.z = Math.PI / 2; bypass.position.x = 1.31; o.add(bypass);
   const foot = new THREE.Mesh(new RoundedBoxGeometry(1.1, .1, .7, 2, .03), mat.darkSteel); foot.position.set(0, -.45, 0); o.add(foot);
+  const tb = new THREE.Mesh(new RoundedBoxGeometry(.5, .16, .34, 3, .04), mat.bakelite); tb.position.set(-.2, .47, 0); o.add(tb);
+  const cab = new THREE.CatmullRomCurve3([new THREE.Vector3(-.2, .5, .1), new THREE.Vector3(-.5, .75, .2), new THREE.Vector3(-.95, .55, .45), new THREE.Vector3(-1.4, .1, .5)]);
+  o.add(new THREE.Mesh(new THREE.TubeGeometry(cab, 32, .035, 10, false), mat.rubber));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(.5, .26), mat.plate); label.position.set(-.05, .1, .428); o.add(label);
   return o;
 }
 export function buildGauge(mat, lbl = 'BAR') {
@@ -373,6 +440,7 @@ export function buildMachine(mat) {
   for (const gx of [-GROUP_X, GROUP_X]) {
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(gx, BOILER.y + .2, BOILER.z + .85), new THREE.Vector3(gx, BOILER.y + .1, .6), new THREE.Vector3(gx, 3.25, 1.5), new THREE.Vector3(gx, 3.05, 1.95)]);
     add(new THREE.TubeGeometry(c, 40, .06, 12, false), mat.satin, 0, 0, 0);
+    for (const [y, z] of [[3.25, 1.5], [3.1, 1.9]]) add(new THREE.CylinderGeometry(.1, .1, .08, 6), mat.brass, gx, y, z);
   }
 
   // Grupos con su tapa (fijos al bastidor)

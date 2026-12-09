@@ -533,6 +533,8 @@ if (renderer) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   scene.environment = studioEnvironment(renderer);
@@ -540,7 +542,15 @@ if (renderer) {
   const { root, parts, mparts } = buildMachine(mat);
   scene.add(root);
 
-  const key = new THREE.DirectionalLight(0xffffff, .9); key.position.set(-4, 10, 8); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-4, 10, 8); key.target.position.set(0, 3, 0);
+  key.castShadow = true; key.shadow.mapSize.set(innerWidth < 700 ? 1536 : 2048, innerWidth < 700 ? 1536 : 2048);
+  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
+  key.shadow.bias = -.0004; key.shadow.normalBias = .03; key.shadow.radius = 3;
+  scene.add(key, key.target);
+  root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  mparts.front.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShadowMaterial({ opacity: .38 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = .004; ground.receiveShadow = true; scene.add(ground);
   // Sombras de contacto
   const sh = shadowTex();
   const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(11, 7.5), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false, opacity: .9 }));
