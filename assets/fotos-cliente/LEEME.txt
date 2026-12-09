@@ -4,3 +4,10 @@ bomba-laton-pendiente-codigo.webp
   Bomba rotativa de latón (con abrazadera y eje). Pendiente de que el cliente
   confirme el código de referencia para asignarla a su ficha en la categoría "Bombas".
   Se recortó la etiqueta "Pixelcut" de la esquina inferior; el resto es el original.
+
+presostato-sirai.webp
+  Presostato con base negra y racor de latón. Se recortó el logotipo de la parte superior.
+
+Uso actual: ambas fotos aparecen en el catálogo (assets/piezas/bomba-foto.webp y presostato-foto.webp)
+con la etiqueta "Foto real". Falta que el cliente confirme que cada foto corresponde al código
+indicado en su ficha (bomba 10705960 y presostato 20150).
