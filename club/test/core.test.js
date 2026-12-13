@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canonPhone,
+  canonPhone, normalizeTicket, ticketRules,
   ALPHABET, PROGRAMS, DEFAULT_CONFIG, generateCode, extractCode, validateSignup, validateConfig, makeCustomer,
   applyEvent, summarize, historyOf, matchesQuery, normalizePhone, parseRefs, formatRefs, hasAccess, migrateDb,
 } from '../js/core.js';
 
 const cfg = {
+  tickets: { habituales: 'off', mecanicos: 'off', series: false }, // los comprobantes se prueban aparte, más abajo
   habituales: { goal: 10 },
   mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-01', label: 'Empacadura portafiltro A' }, { ref: 'EMP-02', label: 'Empacadura portafiltro B' }] },
 };
@@ -385,4 +386,117 @@ test('canonPhone: formatos venezolanos e internacionales dan la misma clave', ()
   assert.equal(canonPhone('(0212) 555 1234'), '582125551234');
   assert.equal(canonPhone('+1 305 555 0100'), '13055550100');
   assert.equal(canonPhone(''), '');
+});
+
+/* ---------- Comprobantes: un ticket solo suma una vez por club y tarjeta ---------- */
+
+const tcfg = (tickets) => ({ ...cfg, tickets: { habituales: 'optional', mecanicos: 'required', series: false, ...tickets } });
+const buy = (c, config, program, ticket, extra = {}) =>
+  applyEvent(c, config, { now: (clock += 1000), program, type: 'purchase', valid: program === 'mecanicos', ticket, ...extra });
+const codeOf = (fn) => { try { fn(); return null; } catch (e) { return e.code; } };
+
+test('comprobante: normalizeTicket ignora espacios, mayúsculas y ceros a la izquierda', () => {
+  assert.equal(normalizeTicket(' 000123 '), '123');
+  assert.equal(normalizeTicket('f-0045'), 'F-0045');
+  assert.equal(normalizeTicket('1 2 3'), '123');
+  assert.equal(normalizeTicket('000'), '0');
+  assert.equal(normalizeTicket(null), '');
+  assert.deepEqual(ticketRules({}), { habituales: 'optional', mecanicos: 'required', series: false });
+});
+
+test('comprobante: el mismo ticket no suma dos veces (aunque cambie el formato ni la acción)', () => {
+  const config = tcfg({});
+  let c = activate(fresh());
+  c = applyEvent(c, config, { now: 1, program: 'mecanicos', type: 'purchase', valid: true, ticket: '000123', id: 'a1' });
+  for (const t of ['123', ' 123 ', '0123']) {
+    assert.equal(codeOf(() => applyEvent(c, config, { now: 2, program: 'mecanicos', type: 'purchase', valid: true, ticket: t, id: `b-${t}` })), 'DUPLICATE_TICKET', t);
+  }
+  assert.equal(S(c, 'mecanicos').stamps, 1);
+  assert.equal(c.events.at(-1).ticket, '123');
+});
+
+test('comprobante: obligatorio en Mecánicos, opcional en Habituales; mal formado se rechaza', () => {
+  const config = tcfg({});
+  assert.equal(codeOf(() => buy(activate(fresh()), config, 'mecanicos', '')), 'TICKET_REQUIRED');
+  assert.equal(S(buy(fresh(), config, 'habituales', ''), 'habituales').stamps, 1, 'opcional: sin ticket suma');
+  assert.equal(codeOf(() => buy(fresh(), config, 'habituales', 'no vale!')), 'BAD_TICKET');
+  assert.equal(codeOf(() => buy(fresh(), tcfg({ habituales: 'required' }), 'habituales', '')), 'TICKET_REQUIRED');
+  const off = tcfg({ mecanicos: 'off' });
+  let c = buy(activate(fresh()), off, 'mecanicos', '');
+  c = buy(c, off, 'mecanicos', '');
+  assert.equal(S(c, 'mecanicos').stamps, 2, 'sin comprobantes no se bloquea nada');
+  assert.equal(c.events.at(-1).ticket, undefined);
+});
+
+test('comprobante: el mismo número en los dos clubes de la tarjeta sí es válido (una compra puede sumar en ambos)', () => {
+  const config = tcfg({});
+  let c = buy(activate(fresh()), config, 'habituales', '777');
+  c = buy(c, config, 'mecanicos', '777');
+  assert.deepEqual([S(c, 'habituales').stamps, S(c, 'mecanicos').stamps], [1, 1]);
+  assert.equal(codeOf(() => buy(c, config, 'habituales', '777')), 'DUPLICATE_TICKET');
+});
+
+test('comprobante: con serie o caja, el número solo es único dentro de su serie', () => {
+  const config = tcfg({ series: true });
+  let c = buy(fresh(), config, 'habituales', '50', { series: ' a ' });
+  c = buy(c, config, 'habituales', '50', { series: 'B' });
+  assert.equal(S(c, 'habituales').stamps, 2);
+  assert.equal(c.events[0].series, 'A');
+  assert.equal(codeOf(() => buy(c, config, 'habituales', '50', { series: 'a' })), 'DUPLICATE_TICKET');
+  assert.equal(codeOf(() => buy(c, config, 'habituales', '51', { series: '' })), 'SERIES_REQUIRED');
+  assert.equal(codeOf(() => buy(c, config, 'habituales', '51', { series: '??' })), 'BAD_SERIES');
+  assert.equal(S(buy(c, config, 'habituales', '', { series: '' }), 'habituales').stamps, 3, 'opcional y vacío: no pide serie');
+});
+
+test('comprobante: anular libera el ticket para registrarlo bien', () => {
+  const config = tcfg({});
+  let c = buy(fresh(), config, 'habituales', '900');
+  c = applyEvent(c, config, { now: 5, program: 'habituales', type: 'void', id: 'v1' });
+  assert.equal(S(c, 'habituales').stamps, 0);
+  c = buy(c, config, 'habituales', '900');
+  assert.equal(S(c, 'habituales').stamps, 1);
+});
+
+test('comprobante: repetir el ticket del canje no entrega otro premio ni suma al ciclo siguiente', () => {
+  const config = tcfg({});
+  let c = activate(fresh());
+  for (let i = 1; i <= 5; i++) c = buy(c, config, 'mecanicos', `T${i}`);
+  c = applyEvent(c, config, { now: 50, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', ticket: 'T6', id: 'r1' });
+  assert.deepEqual([S(c, 'mecanicos').stamps, S(c, 'mecanicos').redemptions], [0, 1]);
+  assert.equal(c.events.at(-1).ticket, 'T6');
+  // el ticket del canje, como compra nueva: no suma el sello 1 del ciclo siguiente
+  assert.equal(codeOf(() => buy(c, config, 'mecanicos', 't6')), 'DUPLICATE_TICKET');
+  assert.equal(S(c, 'mecanicos').stamps, 0);
+  // ni como segundo canje cuando la tarjeta vuelve a estar completa
+  for (let i = 7; i <= 11; i++) c = buy(c, config, 'mecanicos', `T${i}`);
+  assert.equal(codeOf(() => applyEvent(c, config, { now: 90, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', ticket: 'T6', id: 'r2' })), 'DUPLICATE_TICKET');
+  assert.equal(S(c, 'mecanicos').redemptions, 1);
+  // un canje sin ticket (obligatorio) tampoco pasa
+  assert.equal(codeOf(() => applyEvent(c, config, { now: 91, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', id: 'r3' })), 'TICKET_REQUIRED');
+  // con un ticket nuevo sí se entrega, y el ciclo vuelve a cero
+  c = applyEvent(c, config, { now: 92, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', ticket: 'T12', id: 'r4' });
+  assert.deepEqual([S(c, 'mecanicos').stamps, S(c, 'mecanicos').redemptions], [0, 2]);
+});
+
+test('comprobante: el café de Habituales no gasta comprobante; anular el canje libera su ticket', () => {
+  const config = tcfg({});
+  let c = fresh();
+  for (let i = 1; i <= 10; i++) c = buy(c, config, 'habituales', `H${i}`);
+  c = applyEvent(c, config, { now: 70, program: 'habituales', type: 'redeem', id: 'cafe1', ticket: 'H1' }); // se ignora: no es una compra
+  assert.equal(c.events.at(-1).ticket, undefined);
+  assert.equal(S(c, 'habituales').stamps, 0);
+  let m = activate(fresh());
+  for (let i = 1; i <= 5; i++) m = buy(m, config, 'mecanicos', `M${i}`);
+  m = applyEvent(m, config, { now: 80, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', ticket: 'M6', id: 'rr1' });
+  m = applyEvent(m, config, { now: 81, program: 'mecanicos', type: 'void', id: 'vv1' });
+  assert.equal(S(m, 'mecanicos').stamps, 5);
+  m = applyEvent(m, config, { now: 82, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-02', ticket: 'M6', id: 'rr2' });
+  assert.equal(S(m, 'mecanicos').redemptions, 1);
+});
+
+test('comprobante: validateConfig revisa los modos y la serie', () => {
+  const ok = { ...DEFAULT_CONFIG, mecanicos: { ...DEFAULT_CONFIG.mecanicos } };
+  assert.deepEqual(validateConfig(ok), {});
+  const bad = validateConfig({ ...ok, tickets: { habituales: 'siempre', mecanicos: 'off', series: 'si' } });
+  assert.deepEqual(Object.keys(bad).sort(), ['tickets.habituales', 'tickets.series']);
 });

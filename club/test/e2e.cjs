@@ -41,7 +41,8 @@ const ok = (m) => console.log('  ✓', m);
       console.error('DIAGNÓSTICO esperando', program, n, JSON.stringify(d)); throw e;
     }
   };
-  const buyMec = async () => { await settle(); await staff.check('#valid-mec'); await press('mecanicos', 'purchase'); };
+  let mecN = 0;                                  // Mecánicos pide el comprobante de cada compra
+  const buyMec = async () => { await settle(); await staff.check('#valid-mec'); await staff.fill('#f-ticket', `M-${++mecN}`); await press('mecanicos', 'purchase'); };
   const openCustomer = async (code) => { await staff.fill('#f-code', code); await staff.click('#lookup button[type=submit]'); await staff.waitForSelector('.client'); };
   const phoneShows = async () => { await phone.bringToFront(); await phone.waitForSelector('.placa'); };
 
@@ -96,14 +97,23 @@ const ok = (m) => console.log('  ✓', m);
   assert.equal(await staff.locator('.prog.mecanicos [data-act=redeem]').isDisabled(), true, 'el canje exige confirmar que es compra válida');
   await staff.check('#valid-mec');
   await staff.selectOption('#gift-ref', 'EJEMPLO-1');
+  assert.equal(await staff.locator('.prog.mecanicos [data-act=redeem]').isDisabled(), true, 'sin comprobante no se entrega');
+  await staff.fill('#f-ticket', 'REDIM-6');
   await press('mecanicos', 'redeem'); await waitOn('mecanicos', 0);
   assert.match(await staff.textContent('.prog.mecanicos'), /Entrega de 5 empacaduras · EJEMPLO-1/);
   assert.equal(await on('mecanicos'), 0, 'ciclo nuevo en cero: la sexta compra no suma');
   await phoneShows(); await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 0, null, { timeout: 5000 });
   assert.match(await phone.textContent('.reward'), /Premios recibidos: 1/);
   await shot(phone, '06-mecanicos-reiniciada');
-  await staff.bringToFront(); await buyMec(); await waitOn('mecanicos', 1);   // la séptima es el primer sello del ciclo nuevo
-  ok('canje en la sexta compra; tarjeta en cero; la séptima compra es el sello 1');
+  // repetir el comprobante del canje no suma un sello al ciclo siguiente
+  await staff.bringToFront(); await settle();
+  await staff.check('#valid-mec'); await staff.fill('#f-ticket', 'redim-6'); await press('mecanicos', 'purchase');
+  await staff.waitForSelector('.toast');
+  assert.match(await staff.textContent('.toast'), /ya se registró/);
+  assert.equal(await on('mecanicos'), 0, 'el comprobante del canje no suma al ciclo nuevo');
+  assert.equal(await staff.inputValue('#f-ticket'), 'redim-6', 'lo escrito no se pierde tras el rechazo');
+  await buyMec(); await waitOn('mecanicos', 1);   // la séptima compra (con otro comprobante) es el primer sello del ciclo nuevo
+  ok('canje en la sexta compra; tarjeta en cero; el comprobante del canje no se reutiliza; la séptima compra es el sello 1');
 
   console.log('6. Habituales: diez sellos y café en la décima');
   for (let i = 1; i <= 9; i++) { await press('habituales', 'purchase'); await waitOn('habituales', i); }

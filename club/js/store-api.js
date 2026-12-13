@@ -11,7 +11,7 @@
 
 import { CONFIG } from './config.js';
 import { makeBox } from './box.js';
-import { validateConfig, validateSignup, summarize } from './core.js';
+import { validateConfig, validateSignup, summarize, ticketRules } from './core.js';
 
 const local = makeBox('localStorage');
 export const persistent = local.persistent;
@@ -50,9 +50,10 @@ const role = () => (view === 'personal' ? 'personal' : 'cliente');
 function toError(e) {
   const msg = String(e?.message ?? '');
   if (/^[A-Z][A-Z_]+$/.test(msg)) {
-    let errors; // los avisos por campo llegan como JSON en `details`
+    let errors, info; // los avisos por campo (y quién registró antes un comprobante) llegan como JSON en `details`
     if (msg === 'INVALID') { try { errors = JSON.parse(e.details); } catch { /* sin detalle */ } }
-    return err(msg, e.hint || msg, errors ? { errors } : {});
+    if (msg === 'DUPLICATE_TICKET') { try { info = JSON.parse(e.details); } catch { /* sin detalle */ } }
+    return err(msg, e.hint || msg, { ...(errors ? { errors } : {}), ...(info ? { info } : {}) });
   }
   if (e?.code === '42501' || e?.status === 401) return err('NOT_STAFF', 'No tienes permiso para esto.');
   return err('NETWORK', msg || 'Sin conexión con el servidor.');
@@ -127,6 +128,7 @@ export const store = {
         giftQty: Number(config.mecanicos.giftQty),
         refs: config.mecanicos.refs.map((r) => ({ ref: String(r.ref).trim(), label: String(r.label ?? '').trim() })),
       },
+      tickets: ticketRules(config),
     };
     const errors = validateConfig(next);
     if (Object.keys(errors).length) throw err('INVALID', 'Ajustes no válidos', { errors });
@@ -149,10 +151,11 @@ export const store = {
   },
   async findCustomers(query) { return rpc('club_find_customers', { p_query: query ?? '' }); },
 
-  async addEvent(code, { opId, program, type, note = '', valid = false, giftRef = '', active = null }) {
+  async addEvent(code, { opId, program, type, note = '', valid = false, giftRef = '', active = null, ticket = '', series = '' }) {
     return rpc('club_add_event', {
       p_code: code, p_op: opId, p_program: program, p_type: type,
       p_note: note, p_valid: valid === true, p_gift_ref: giftRef, p_active: active,
+      p_ticket: ticket, p_series: series,
     });
   },
 

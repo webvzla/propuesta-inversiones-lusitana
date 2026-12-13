@@ -213,7 +213,27 @@ const BUSINESS_ERRORS = {
   NOT_FOUND: 'Esa tarjeta ya no existe.',
   NOT_STAFF: 'Tu sesión terminó o esta cuenta ya no tiene acceso. Vuelve a entrar.',
   NOT_ADMIN: 'Solo el administrador puede hacer este cambio.',
+  TICKET_REQUIRED: 'Escribe el número del comprobante de esta compra.',
+  BAD_TICKET: 'El comprobante solo puede llevar letras, números, punto, guion y barra (máx. 30).',
+  SERIES_REQUIRED: 'Indica la serie o caja del comprobante.',
+  BAD_SERIES: 'La serie o caja solo puede llevar letras, números, punto, guion y barra (máx. 12).',
 };
+const duplicateTicketMessage = (e) => {
+  const i = e.info;
+  const when = i?.ts ? ` (${fmtDate(i.ts)}${i.by ? `, ${i.by}` : ''})` : '';
+  return `Ese comprobante ya se registró en esta tarjeta${when}. No se suma otro sello ni otro premio.`;
+};
+const ticketLabel = (e) => (e.ticket ? ` · comprobante ${e.series ? `${e.series}-` : ''}${e.ticket}` : '');
+
+function ticketField(cfg) {
+  const t = cfg.tickets;
+  if (t.habituales === 'off' && t.mecanicos === 'off') return '';
+  const need = (m) => (m === 'required' ? 'obligatorio' : m === 'optional' ? 'opcional' : 'no se pide');
+  return `<div class="field"><label for="f-ticket">Comprobante de la compra (ticket, factura o nota)</label>
+      <div class="row">${t.series ? '<input id="f-series" class="mono" maxlength="12" placeholder="Serie o caja" autocomplete="off" autocapitalize="characters" aria-label="Serie o caja">' : ''}
+      <input id="f-ticket" class="mono" maxlength="30" placeholder="Número" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}. El mismo comprobante no suma dos veces en una tarjeta.</small></div>`;
+}
 
 async function renderResult(root, box, code, onChange) {
   const customer = await store.getCustomer(code);
@@ -231,7 +251,7 @@ async function renderResult(root, box, code, onChange) {
       ${slotsHtml(s, { small: true })}
       <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s, cfg))}</p>
       ${inner}
-      ${last.length ? `<ul class="mini-history">${last.map((e) => `<li class="${e.type}"><span>${esc(eventLabel(e))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`).join('')}</ul>` : ''}
+      ${last.length ? `<ul class="mini-history">${last.map((e) => `<li class="${e.type}"><span>${esc(eventLabel(e))}${esc(ticketLabel(e))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`).join('')}</ul>` : ''}
       ${s.lastEvent ? '<button type="button" class="link small" data-act="void">Anular el último movimiento</button>' : ''}
     </section>`;
   };
@@ -263,8 +283,9 @@ async function renderResult(root, box, code, onChange) {
     ${store.recoveryMode === 'phone'
       ? `<div class="recovery"><button type="button" class="link small" id="rec-open">Recuperar la tarjeta en otro teléfono…</button><div id="rec-box" hidden></div></div>`
       : `<a class="link small" href="${wa}" target="_blank" rel="noopener">Reenviar el código por WhatsApp al número registrado</a>`}
+    ${ticketField(cfg)}
     <div class="field"><label for="f-note">Nota de la compra (opcional)</label>
-      <input id="f-note" maxlength="${LIMITS.noteMax}" placeholder="Pieza, factura o comentario"></div>
+      <input id="f-note" maxlength="${LIMITS.noteMax}" placeholder="Pieza o comentario"></div>
     ${habitualesBlock}
     ${mecanicosBlock}
   </article>`;
@@ -273,11 +294,8 @@ async function renderResult(root, box, code, onChange) {
 
   const note = () => box.querySelector('#f-note').value;
   const validBox = box.querySelector('#valid-mec');
-  const gated = box.querySelector('.prog.mecanicos [data-act="purchase"], .prog.mecanicos [data-act="redeem"]');
-  if (validBox && gated) {
-    const sync = () => { gated.disabled = !validBox.checked || (gated.dataset.act === 'redeem' && !refs.length); };
-    validBox.addEventListener('change', sync); sync();
-  }
+  const ticketVal = () => box.querySelector('#f-ticket')?.value.trim() ?? '';
+  const seriesVal = () => box.querySelector('#f-series')?.value.trim() ?? '';
 
   // Una acción: bloquea, usa el identificador de la intención y muestra el resultado.
   async function run(key, params, message) {
@@ -286,12 +304,16 @@ async function renderResult(root, box, code, onChange) {
     document.body.classList.add('cooling');
     const opId = intents.get(key) ?? newOpId();
     intents.set(key, opId);
+    const typed = { ticket: ticketVal(), series: seriesVal(), note: note(), valid: validBox?.checked === true };
+    let failed = false;
     try {
       const { customer: updated, duplicate } = await store.addEvent(code, { ...params, opId });
       intents.delete(key);
       toast(duplicate ? 'Eso ya estaba registrado: no se repitió.' : message(updated), 'ok');
     } catch (e) {
-      if (BUSINESS_ERRORS[e.code]) { intents.delete(key); toast(BUSINESS_ERRORS[e.code], 'bad'); }
+      failed = true;
+      if (e.code === 'DUPLICATE_TICKET') { intents.delete(key); toast(duplicateTicketMessage(e), 'bad'); }
+      else if (BUSINESS_ERRORS[e.code]) { intents.delete(key); toast(BUSINESS_ERRORS[e.code], 'bad'); }
       else toast('No se pudo guardar. Vuelve a pulsar: no se duplicará.', 'bad');
       if (e.code === 'NOT_STAFF') {
         await store.staffLogout();
@@ -300,11 +322,33 @@ async function renderResult(root, box, code, onChange) {
       }
     }
     await renderResult(root, box, code, onChange);
+    if (failed) { // lo escrito no se pierde si el servidor rechazó la acción: se corrige y se vuelve a pulsar
+      const put = (sel, v) => { const el = box.querySelector(sel); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+      put('#f-ticket', typed.ticket); put('#f-series', typed.series); put('#f-note', typed.note);
+      const vb = box.querySelector('#valid-mec'); if (vb) { vb.checked = typed.valid; vb.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
     onChange();
     setTimeout(() => { locked = false; document.body.classList.remove('cooling'); }, COOLDOWN_MS);
   }
 
   const programOf = (el) => el.closest('[data-program]').dataset.program;
+
+  // Un botón se habilita solo si tiene lo que el servidor va a exigir: comprobante, compra válida y referencia.
+  const syncGates = () => {
+    box.querySelectorAll('.prog [data-act=purchase], .prog [data-act=redeem]').forEach((b) => {
+      const program = programOf(b);
+      const mode = cfg.tickets[program];
+      const usesTicket = mode !== 'off' && !(program === 'habituales' && b.dataset.act === 'redeem');
+      let ok = true;
+      if (usesTicket && mode === 'required' && !ticketVal()) ok = false;
+      if (usesTicket && ticketVal() && cfg.tickets.series && !seriesVal()) ok = false;
+      if (program === 'mecanicos') ok = ok && validBox?.checked === true && (b.dataset.act !== 'redeem' || refs.length > 0);
+      b.disabled = !ok;
+    });
+  };
+  box.querySelector('.client').addEventListener('input', syncGates);
+  validBox?.addEventListener('change', syncGates);
+  syncGates();
   const confirmRepeat = async (s) => {
     const ago = s.lastPurchaseAt ? (Date.now() - s.lastPurchaseAt) / 1000 : Infinity;
     if (ago >= CONFIG.duplicateWindowSec) return true;
@@ -327,7 +371,7 @@ async function renderResult(root, box, code, onChange) {
     if (act === 'purchase') {
       if (!(await confirmRepeat(s))) return;
       const valid = program === 'mecanicos' && validBox?.checked === true;
-      run(key, { program, type: 'purchase', note: note(), valid }, (u) => {
+      run(key, { program, type: 'purchase', note: note(), valid, ticket: ticketVal(), series: seriesVal() }, (u) => {
         const a = summarize(u, program, cfg);
         if (a.ready) return program === 'mecanicos' ? `${a.goal} de ${a.goal} · ${name} recibirá las empacaduras en su próxima compra` : `Sello ${a.goal} de ${a.goal} · café gratis habilitado para ${name}`;
         return `Sello registrado · ${PROGRAMS[program].short} · ${name} · ${a.filled} de ${a.goal}`;
@@ -343,7 +387,7 @@ async function renderResult(root, box, code, onChange) {
         text: `${cfg.mecanicos.giftQty} × ${giftRef}. Esta compra se usa para el premio y no suma sello. La tarjeta vuelve a cero.`,
         ok: 'Entregado',
       });
-      if (ok) run(key, { program, type: 'redeem', valid: true, giftRef, note: note() }, () => `Entrega registrada: ${cfg.mecanicos.giftQty} × ${giftRef} · la tarjeta de ${name} vuelve a cero`);
+      if (ok) run(key, { program, type: 'redeem', valid: true, giftRef, note: note(), ticket: ticketVal(), series: seriesVal() }, () => `Entrega registrada: ${cfg.mecanicos.giftQty} × ${giftRef} · la tarjeta de ${name} vuelve a cero`);
     } else if (act === 'activate') {
       const ok = await confirmDialog({ title: `Activar el Club Mecánicos a ${name}`, text: 'Solo para mecánicos autorizados por Lusitana. Su tarjeta aparecerá en su teléfono.', ok: 'Activar' });
       if (ok) run(key, { program: 'mecanicos', type: 'access', active: true }, () => `Club Mecánicos activado para ${name}`);
@@ -406,6 +450,9 @@ async function tabClientes(root, body) {
 
 /* ---------- Ajustes ---------- */
 
+const TICKET_OPTIONS = [['required', 'Obligatorio en cada compra'], ['optional', 'Opcional (si se escribe, no se repite)'], ['off', 'No se pide']];
+const ticketOptions = (current) => TICKET_OPTIONS.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${esc(l)}</option>`).join('');
+
 async function tabAjustes(root, body, errors = {}, draft = null) {
   const cfg = draft ?? await store.getConfig();
   const err = (k) => (errors[k] ? `<p class="err" id="e-${k.replace('.', '-')}">${esc(errors[k])}</p>` : '');
@@ -428,6 +475,15 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
     <div class="field${bad('mecanicos.refs')}"><label for="f-refs">Referencias de empacaduras autorizadas</label>
       <textarea id="f-refs" rows="5" spellcheck="false" placeholder="CÓDIGO | descripción">${esc(refsText)}</textarea>
       <small>Una por línea, con el formato <span class="mono">CÓDIGO | descripción</span>. Al entregar el regalo, el personal elige una de esta lista.</small>${err('mecanicos.refs')}</div>
+    <h2>Comprobantes de compra</h2>
+    <p class="aside left">Cada compra puede llevar el número de su comprobante (ticket, factura o nota). Un mismo comprobante <b>no puede sumar dos veces</b> en la misma tarjeta, ni siquiera si dos empleados lo registran a la vez. Al anular un movimiento, su comprobante queda libre.</p>
+    <div class="field${bad('tickets.mecanicos')}"><label for="f-tmec">Club Mecánicos</label>
+      <select id="f-tmec">${ticketOptions(cfg.tickets.mecanicos)}</select>${err('tickets.mecanicos')}</div>
+    <div class="field${bad('tickets.habituales')}"><label for="f-thab">Club Clientes Habituales</label>
+      <select id="f-thab">${ticketOptions(cfg.tickets.habituales)}</select>
+      <small>Las compras pequeñas pueden no tener comprobante: por eso puede ser opcional.</small>${err('tickets.habituales')}</div>
+    <div class="check-row"><input type="checkbox" id="f-tseries"${cfg.tickets.series ? ' checked' : ''}> <label for="f-tseries">Nuestros comprobantes se distinguen por serie o caja</label></div>
+    <small>Si lo activas, además del número se pide la serie o caja, y el número solo es único dentro de su serie.</small>${err('tickets.series')}
     <p class="aside left">El cambio se aplica a todas las tarjetas. Los premios ya entregados conservan la meta con la que se entregaron.</p>
     ${canEdit ? '<button class="btn block" type="submit">Guardar ajustes</button>' : ''}
   </form>
@@ -436,12 +492,13 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
     <div class="row wrap"><button type="button" class="btn ghost" id="seed">Cargar clientes de prueba</button>
     <button type="button" class="btn ghost danger-text" id="wipe">Borrar datos de la demo</button></div></section>` : ''}`;
 
-  if (!canEdit) body.querySelectorAll('#cfg input, #cfg textarea').forEach((x) => { x.disabled = true; });
+  if (!canEdit) body.querySelectorAll('#cfg input, #cfg textarea, #cfg select').forEach((x) => { x.disabled = true; });
   body.querySelector('#cfg').addEventListener('submit', async (e) => {
     e.preventDefault();
     const refsText = body.querySelector('#f-refs').value;
     const next = {
       habituales: { goal: Number(body.querySelector('#f-hgoal').value) },
+      tickets: { habituales: body.querySelector('#f-thab').value, mecanicos: body.querySelector('#f-tmec').value, series: body.querySelector('#f-tseries').checked },
       mecanicos: {
         goal: Number(body.querySelector('#f-mgoal').value),
         giftQty: Number(body.querySelector('#f-qty').value),

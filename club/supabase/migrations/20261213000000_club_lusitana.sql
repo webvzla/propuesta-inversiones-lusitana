@@ -70,6 +70,8 @@ create table club.events (
   gift_ref          text,
   gift_label        text,
   active            boolean,
+  ticket            text,                                                  -- comprobante normalizado (compras y canje con compra)
+  series            text not null default '',                              -- serie o caja, si Lusitana las usa
   primary key (code, id)
 );
 create index events_code_seq on club.events (code, seq);
@@ -80,6 +82,9 @@ create table club.config (
   habituales_goal integer not null default 10 check (habituales_goal between 2 and 20),
   mecanicos_goal  integer not null default 5  check (mecanicos_goal between 2 and 20),
   gift_qty        integer not null default 5  check (gift_qty between 1 and 50),
+  ticket_habituales text not null default 'optional' check (ticket_habituales in ('off', 'optional', 'required')),
+  ticket_mecanicos  text not null default 'required' check (ticket_mecanicos in ('off', 'optional', 'required')),
+  use_series      boolean not null default false,                          -- los comprobantes se distinguen por serie o caja
   updated_at      timestamptz not null default now(),
   updated_by      uuid
 );
@@ -91,6 +96,19 @@ create table club.authorized_refs (
   label text not null default '' check (char_length(label) <= 60)
 );
 create unique index authorized_refs_ref on club.authorized_refs (lower(ref));
+
+-- Un comprobante (ticket, factura o nota) solo puede sumar UNA vez por club y tarjeta, aunque lo registren
+-- dos empleados a la vez con identificadores de acción distintos. La clave primaria es lo que lo garantiza.
+-- Al anular un movimiento, su comprobante se libera (se puede registrar bien).
+create table club.tickets (
+  code     text not null,
+  program  text not null check (program in ('habituales', 'mecanicos')),
+  series   text not null default '',
+  ticket   text not null,
+  event_id text not null,
+  primary key (code, program, series, ticket),
+  foreign key (code, event_id) references club.events (code, id) on delete cascade
+);
 
 -- Código de recuperación de un solo uso, emitido por el personal y enviado al teléfono registrado.
 create table club.recovery_codes (
@@ -118,6 +136,7 @@ alter table club.events         enable row level security;
 alter table club.config         enable row level security;
 alter table club.authorized_refs enable row level security;
 alter table club.recovery_codes enable row level security;
+alter table club.tickets        enable row level security;
 alter table club.audit          enable row level security;
 revoke all on all tables in schema club from public;
 do $$ begin
@@ -216,6 +235,14 @@ begin
   return 'LUS-' || substr(out, 1, 4) || '-' || substr(out, 5, 4);
 end $$;
 
+/* Comprobante normalizado: sin espacios, en mayúsculas y sin ceros a la izquierda si es solo número
+   («000123», «123» y « 123 » son el mismo). Igual que normalizeTicket() en js/core.js. */
+create function club.norm_ticket(p text) returns text
+language sql immutable set search_path = '' as $$
+  select case when t ~ '^[0-9]+$' then coalesce(nullif(ltrim(t, '0'), ''), '0') else t end
+  from (select upper(regexp_replace(btrim(coalesce(p, '')), '\s+', '', 'g')) as t) x;
+$$;
+
 /* Sellos vigentes de un club: los del último movimiento no anulado. */
 create function club.stamps_of(p_code text, p_program text) returns integer
 language sql stable set search_path = '' as $$
@@ -230,6 +257,7 @@ create function club.config_json(p_with_refs boolean) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object(
     'habituales', jsonb_build_object('goal', c.habituales_goal),
+    'tickets', jsonb_build_object('habituales', c.ticket_habituales, 'mecanicos', c.ticket_mecanicos, 'series', c.use_series),
     'mecanicos', jsonb_build_object(
       'goal', c.mecanicos_goal,
       'giftQty', c.gift_qty,
@@ -257,6 +285,8 @@ language sql stable set search_path = '' as $$
         'valid', e.valid,
         'after', case when e.after_stamps is not null then jsonb_build_object('stamps', e.after_stamps) end,
         'ref', e.voids, 'goal', e.goal,
+        'ticket', case when p_for_staff then e.ticket end,
+        'series', case when p_for_staff and e.ticket is not null then nullif(e.series, '') end,
         'consumedPurchase', case when e.consumed_purchase then true end,
         'giftQty', e.gift_qty, 'giftRef', e.gift_ref, 'giftLabel', e.gift_label,
         'active', e.active)) order by e.seq)
@@ -294,6 +324,16 @@ $$;
 revoke all on function club.add_staff(text, text, text) from public;
 revoke all on function club.deactivate_staff(text) from public;
 
+/* Reserva el comprobante. Si otro movimiento lo tomó entre tanto, la clave primaria lo impide y todo se deshace. */
+create function club.claim_ticket(p_code text, p_program text, p_series text, p_ticket text, p_event text) returns void
+language plpgsql volatile set search_path = '' as $$
+begin
+  if p_ticket is null then return; end if;
+  insert into club.tickets (code, program, series, ticket, event_id) values (p_code, p_program, p_series, p_ticket, p_event);
+exception when unique_violation then
+  perform club.fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.');
+end $$;
+
 /* ------------------------------------------------- API pública (public.club_*) */
 
 create function public.club_get_config() returns jsonb
@@ -317,6 +357,10 @@ declare
   mg text := p_config #>> '{mecanicos,goal}';
   gq text := p_config #>> '{mecanicos,giftQty}';
   refs jsonb := coalesce(p_config #> '{mecanicos,refs}', '[]'::jsonb);
+  th text := coalesce(p_config #>> '{tickets,habituales}', (select ticket_habituales from club.config));
+  tm text := coalesce(p_config #>> '{tickets,mecanicos}', (select ticket_mecanicos from club.config));
+  ts_raw text := p_config #>> '{tickets,series}';
+  ts boolean;
   r jsonb; seen text[] := '{}'; n int := 0; rf text; lb text;
 begin
   perform club.require_admin();
@@ -326,6 +370,10 @@ begin
     errs := errs || jsonb_build_object('mecanicos.goal', 'La meta debe ser un número entero entre 2 y 20.'); end if;
   if not coalesce(case when gq ~ '^\d{1,3}$' then gq::int between 1 and 50 end, false) then
     errs := errs || jsonb_build_object('mecanicos.giftQty', 'La cantidad debe ser un entero entre 1 y 50.'); end if;
+  if th not in ('off', 'optional', 'required') then errs := errs || jsonb_build_object('tickets.habituales', 'Elige si se pide el comprobante.'); end if;
+  if tm not in ('off', 'optional', 'required') then errs := errs || jsonb_build_object('tickets.mecanicos', 'Elige si se pide el comprobante.'); end if;
+  if ts_raw is not null and ts_raw not in ('true', 'false') then errs := errs || jsonb_build_object('tickets.series', 'Indica si los comprobantes tienen serie o caja.'); end if;
+  ts := coalesce(case when ts_raw in ('true', 'false') then ts_raw::boolean end, (select use_series from club.config));
   if jsonb_typeof(refs) <> 'array' then refs := '[]'::jsonb; end if;
   if jsonb_array_length(refs) > 20 then errs := errs || jsonb_build_object('mecanicos.refs', 'Máximo 20 referencias.'); end if;
   for r in select * from jsonb_array_elements(refs) loop
@@ -341,6 +389,7 @@ begin
   if errs <> '{}'::jsonb then perform club.fail('INVALID', 'Ajustes no válidos', errs::text); end if;
 
   update club.config set habituales_goal = hg::int, mecanicos_goal = mg::int, gift_qty = gq::int,
+    ticket_habituales = th, ticket_mecanicos = tm, use_series = ts,
     updated_at = now(), updated_by = auth.uid();
   delete from club.authorized_refs;
   for r in select * from jsonb_array_elements(refs) loop
@@ -447,7 +496,8 @@ end $$;
 /* Sumar sello, canjear, anular, activar o desactivar al mecánico. Solo personal con sesión. */
 create function public.club_add_event(
   p_code text, p_op text, p_program text, p_type text,
-  p_note text default '', p_valid boolean default false, p_gift_ref text default '', p_active boolean default null
+  p_note text default '', p_valid boolean default false, p_gift_ref text default '', p_active boolean default null,
+  p_ticket text default '', p_series text default ''
 ) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -456,7 +506,8 @@ declare
   v_staff club.staff%rowtype;
   v_goal int; v_stamps int; v_note text; v_last text; v_ref club.authorized_refs%rowtype;
   v_needs_access boolean; v_valid_required boolean; v_redeem_uses_purchase boolean;
-  v_dup boolean := false;
+  v_tmode text; v_ticket text; v_series text := ''; v_uses_purchase boolean;
+  v_prev record;
 begin
   perform club.require_staff();
   select * into v_staff from club.staff s where s.uid = auth.uid();
@@ -500,6 +551,7 @@ begin
     if v_last is null then perform club.fail('NOTHING_TO_VOID', 'No hay movimientos que anular.'); end if;
     insert into club.events (code, id, program, type, note, staff_uid, staff_name, voids)
     values (p_code, p_op, p_program, 'void', v_note, auth.uid(), v_staff.name, v_last);
+    delete from club.tickets t where t.code = p_code and t.event_id = v_last;   -- el comprobante anulado se libera
     return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', false);
   end if;
 
@@ -507,12 +559,41 @@ begin
   if v_needs_access and not c.mechanic_active then perform club.fail('NO_ACCESS', 'Este cliente no tiene activada la tarjeta.'); end if;
   v_stamps := club.stamps_of(p_code, p_program);
 
+  -- Comprobante: lo llevan las compras y el canje que se hace en una compra (Mecánicos).
+  -- Se valida ANTES de mirar sellos, para que repetir el comprobante de un canje no pueda ni entregar otro premio
+  -- ni sumar un sello al ciclo siguiente.
+  v_uses_purchase := p_type = 'purchase' or (p_type = 'redeem' and v_redeem_uses_purchase);
+  v_tmode := case p_program when 'habituales' then cfg.ticket_habituales else cfg.ticket_mecanicos end;
+  if v_uses_purchase and v_tmode <> 'off' then
+    v_ticket := club.norm_ticket(p_ticket);
+    if v_ticket = '' then
+      if v_tmode = 'required' then perform club.fail('TICKET_REQUIRED', 'Escribe el número del comprobante de esta compra.'); end if;
+      v_ticket := null;
+    else
+      if v_ticket !~ '^[A-Z0-9][A-Z0-9./-]{0,29}$' then
+        perform club.fail('BAD_TICKET', 'El comprobante solo puede llevar letras, números, punto, guion y barra (máx. 30).'); end if;
+      if cfg.use_series then
+        v_series := upper(regexp_replace(btrim(coalesce(p_series, '')), '\s+', '', 'g'));
+        if v_series = '' then perform club.fail('SERIES_REQUIRED', 'Indica la serie o caja del comprobante.'); end if;
+        if v_series !~ '^[A-Z0-9][A-Z0-9./-]{0,11}$' then perform club.fail('BAD_SERIES', 'La serie o caja solo puede llevar letras, números, punto, guion y barra (máx. 12).'); end if;
+      end if;
+      select e.ts, e.staff_name, e.type into v_prev
+        from club.tickets t join club.events e on e.code = t.code and e.id = t.event_id
+       where t.code = p_code and t.program = p_program and t.series = v_series and t.ticket = v_ticket;
+      if found then
+        perform club.fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.',
+          jsonb_build_object('ts', (extract(epoch from v_prev.ts) * 1000)::bigint, 'by', v_prev.staff_name, 'type', v_prev.type)::text);
+      end if;
+    end if;
+  end if;
+
   if p_type = 'purchase' then
     if v_valid_required and p_valid is not true then
       perform club.fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.'); end if;
     if v_stamps >= v_goal then perform club.fail('REWARD_READY', 'La tarjeta está completa: primero se entrega el premio.'); end if;
-    insert into club.events (code, id, program, type, note, staff_uid, staff_name, valid, after_stamps)
-    values (p_code, p_op, p_program, 'purchase', v_note, auth.uid(), v_staff.name, p_valid is true, v_stamps + 1);
+    insert into club.events (code, id, program, type, note, staff_uid, staff_name, valid, after_stamps, ticket, series)
+    values (p_code, p_op, p_program, 'purchase', v_note, auth.uid(), v_staff.name, p_valid is true, v_stamps + 1, v_ticket, v_series);
+    perform club.claim_ticket(p_code, p_program, v_series, v_ticket, p_op);
     return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', false);
   end if;
 
@@ -523,9 +604,10 @@ begin
     select * into v_ref from club.authorized_refs r where lower(r.ref) = lower(btrim(coalesce(p_gift_ref, '')));
     if not found then perform club.fail('BAD_REF', 'Elige una referencia de empacadura autorizada.'); end if;
     insert into club.events (code, id, program, type, note, staff_uid, staff_name, valid, after_stamps, goal,
-                             consumed_purchase, gift_qty, gift_ref, gift_label)
+                             consumed_purchase, gift_qty, gift_ref, gift_label, ticket, series)
     values (p_code, p_op, p_program, 'redeem', v_note, auth.uid(), v_staff.name, true, 0, v_goal,
-            true, cfg.gift_qty, v_ref.ref, v_ref.label);
+            true, cfg.gift_qty, v_ref.ref, v_ref.label, v_ticket, v_series);
+    perform club.claim_ticket(p_code, p_program, v_series, v_ticket, p_op);
   else
     insert into club.events (code, id, program, type, note, staff_uid, staff_name, after_stamps, goal)
     values (p_code, p_op, p_program, 'redeem', v_note, auth.uid(), v_staff.name, 0, v_goal);
@@ -619,7 +701,7 @@ begin
       public.club_signup(text, text, text, boolean), public.club_my_cards(),
       public.club_get_card(text), public.club_unlink_device(text), public.club_recover(text, text),
       public.club_find_customers(text), public.club_recent_events(integer),
-      public.club_add_event(text, text, text, text, text, boolean, text, boolean),
+      public.club_add_event(text, text, text, text, text, boolean, text, boolean, text, text),
       public.club_issue_recovery(text, boolean), public.club_save_config(jsonb),
       public.club_admin_delete_customer(text)
     to authenticated;

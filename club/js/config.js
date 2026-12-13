@@ -27,6 +27,9 @@ export const CONFIG = {
       giftQty: 5,
       refs: [{ ref: 'EJEMPLO-1', label: 'Empacadura de portafiltro (ejemplo: Lusitana define las reales)' }],
     },
+    // Comprobante de cada compra (ticket, factura o nota). Un comprobante solo suma una vez por club y tarjeta.
+    // Lusitana todavía no ha dicho si distingue sus comprobantes por serie o caja: `series: false` hasta saberlo.
+    tickets: { habituales: 'optional', mecanicos: 'required', series: false },
   },
 
   // Solo para la demo. El panel real debe autenticarse en el servidor.

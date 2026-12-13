@@ -8,7 +8,7 @@
 //   createCustomer({name, business, phone}) → tarjeta | lanza PHONE_EXISTS
 //   getCustomer(code) → tarjeta | null
 //   findCustomers(query) → tarjetas
-//   addEvent(code, {program, type, opId, note, valid, giftRef, active})
+//   addEvent(code, {program, type, opId, note, valid, giftRef, active, ticket, series})
 //        → { customer, duplicate } | lanza NOT_FOUND y los códigos de core.applyEvent
 //        `opId` identifica la acción: repetirla no duplica nada (duplicate = true).
 //   recentEvents(limit) → [{customer, event}]
@@ -18,7 +18,7 @@
 
 import {
   generateCode, makeCustomer, applyEvent, matchesQuery, validateConfig, validateSignup, normalizePhone,
-  summarize, migrateDb, DEFAULT_CONFIG,
+  summarize, migrateDb, DEFAULT_CONFIG, ticketRules,
 } from './core.js';
 import { CONFIG } from './config.js';
 import { makeBox } from './box.js';
@@ -50,7 +50,7 @@ const writeDb = (db) => local.set(KEY_DB, JSON.stringify(db));
 const err = (code, msg) => Object.assign(new Error(msg), { code });
 
 export const store = {
-  async getConfig() { return clone(readDb().config); },
+  async getConfig() { const c = clone(readDb().config); c.tickets = ticketRules(c); return c; },
 
   async saveConfig(config) {
     const next = {
@@ -60,6 +60,7 @@ export const store = {
         giftQty: Number(config.mecanicos.giftQty),
         refs: config.mecanicos.refs.map((r) => ({ ref: String(r.ref).trim(), label: String(r.label ?? '').trim() })),
       },
+      tickets: ticketRules(config),
     };
     const errors = validateConfig(next);
     if (Object.keys(errors).length) throw Object.assign(err('INVALID', 'Ajustes no válidos'), { errors });
@@ -155,13 +156,14 @@ export const store = {
       ['José Da Silva', 'Servicio Técnico Da Silva', '0412-555-0103', 10, true, 5, 'Bomba rotativa'],
       ['Ana Gómez', 'Panadería Santa Rosa', '0416-555-0104', 0, false, 0, ''],
     ];
+    let seq = 0;
     for (const [name, business, phone, h, mechanic, m, note] of people) {
       if (Object.values(db.customers).some((c) => c.phone === normalizePhone(phone))) continue;
       let code;
       do { code = generateCode(); } while (db.customers[code]);
       let c = makeCustomer({ name, business, phone }, code, now - 30 * day);
       let t = now - 40 * day;
-      const step = (args) => { t += day; c = applyEvent(c, db.config, { now: t, staff: 'demo', ...args }); };
+      const step = (args) => { t += day; c = applyEvent(c, db.config, { now: t, staff: 'demo', ticket: `D${++seq}`, ...args }); };
       if (mechanic) step({ program: 'mecanicos', type: 'access', active: true });
       for (let i = 0; i < h; i++) step({ program: 'habituales', type: 'purchase', note: i === h - 1 ? note : '' });
       for (let i = 0; i < m; i++) step({ program: 'mecanicos', type: 'purchase', valid: true, note: i === m - 1 ? note : '' });

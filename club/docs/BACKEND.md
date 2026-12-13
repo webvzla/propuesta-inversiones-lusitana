@@ -13,7 +13,7 @@ Qué hay en el repositorio:
 | Almacenamiento de la interfaz contra el servidor | `js/store-api.js` (mismo contrato que `js/store-local.js`) |
 | Elige local o servidor | `js/store.js` + `storage` en `js/config.js` |
 | Carpeta publicable, con la clave pública | `tools/build-site.mjs` |
-| Pruebas de la base de datos | `test/db/db.test.mjs` (30) |
+| Pruebas de la base de datos | `test/db/db.test.mjs` (40) |
 | Prueba de extremo a extremo con dos navegadores | `test/e2e-api.cjs` |
 
 ## Cómo está construido
@@ -54,6 +54,33 @@ primaria: **la base de datos** rechaza repetirlo, y la función responde `duplic
 se bloquea la fila del cliente mientras se atiende una acción, así que dos pulsaciones simultáneas con
 identificadores distintos se resuelven una tras otra (la segunda recibe `REWARD_READY` o `NOT_READY`).
 Probado en base de datos (8 canjes a la vez → 1) y en navegador (respuesta de red perdida + reintento → 1 sello).
+
+## Comprobantes: un ticket solo suma una vez
+
+Antes la base de datos solo impedía repetir **la misma acción** (mismo identificador). Dos empleados podían registrar el
+mismo ticket con identificadores distintos y sumar dos sellos (comprobado). Ahora cada compra lleva el número de su
+comprobante y `club.tickets` tiene clave primaria `(tarjeta, club, serie, número)`: la base de datos rechaza repetirlo
+(`DUPLICATE_TICKET`), también cuando llega desde dos cajas a la vez (se atienden una tras otra por el bloqueo de la
+tarjeta, y la clave primaria lo garantiza aunque algo se saltara la función).
+
+- El número se normaliza: sin espacios, en mayúsculas y sin ceros a la izquierda (`000123`, `123` y ` 123 ` son el mismo).
+- **Serie o caja:** si Lusitana distingue sus comprobantes así, se activa en Ajustes y entonces el número solo es único
+  dentro de su serie (`A-50` y `B-50` son distintos). Apagado por defecto: no sabemos si Lusitana la usa.
+- **Modo por club** (Ajustes, solo administrador): obligatorio, opcional o no se pide. Por defecto Mecánicos
+  **obligatorio** y Habituales **opcional** (una compra de chucherías puede no tener comprobante; sin comprobante no hay
+  nada con lo que detectar el duplicado). Es una decisión pendiente de acordar con Lusitana.
+- **Canje:** el canje de Mecánicos se hace en una compra y lleva su comprobante. Se comprueba antes que los sellos, así
+  que repetir el ticket del canje **no** suma el sello 1 del ciclo siguiente ni entrega un segundo premio. El café de
+  Habituales no es una compra y no gasta comprobante.
+- **Anular** un movimiento libera su comprobante (para registrarlo bien). Anular un canje devuelve el premio.
+- La misma compra puede sumar en Habituales **y** en Mecánicos de la misma tarjeta (cada club tiene su propio
+  registro); el mismo comprobante en dos tarjetas distintas **no** se bloquea. Si Lusitana quiere que un comprobante
+  solo valga para un cliente, hay que decidirlo y añadir una restricción global.
+- El cliente no ve los comprobantes; el personal sí, en el historial de la ficha.
+
+Probado: 600 operaciones al azar (con comprobantes repetidos, anulaciones y canjes) dan el mismo resultado en el
+servidor y en `js/core.js`; 12 envíos simultáneos del mismo ticket desde dos cuentas → uno; y, en navegador, dos
+cajas pulsando a la vez → un sello, y la otra ve el aviso con quién y cuándo lo registró.
 
 ## Recuperar la tarjeta en otro teléfono
 

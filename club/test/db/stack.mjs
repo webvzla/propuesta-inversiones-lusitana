@@ -30,6 +30,7 @@ const readBody = (req) => new Promise((r) => { const c = []; req.on('data', (d) 
 export const ACCOUNTS = {
   admin: { email: 'jefa@lusitana.test', password: 'clave-jefa-1234', name: 'Jefa', role: 'admin' },
   staff: { email: 'caja@lusitana.test', password: 'clave-caja-1234', name: 'Caja Uno', role: 'staff' },
+  staff2: { email: 'caja2@lusitana.test', password: 'clave-caja2-1234', name: 'Caja Dos', role: 'staff' },
   retired: { email: 'ex@lusitana.test', password: 'clave-ex-1234', name: 'Ex Empleado', role: 'staff', retired: true },
   stranger: { email: 'intruso@ejemplo.test', password: 'clave-intruso-1234' }, // cuenta válida, pero no es personal
 };

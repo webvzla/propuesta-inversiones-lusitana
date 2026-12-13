@@ -24,10 +24,28 @@ export const PROGRAMS = {
 };
 export const PROGRAM_IDS = Object.keys(PROGRAMS);
 
+/**
+ * Comprobante de la compra (ticket, factura o nota): solo puede sumar una vez por club y tarjeta.
+ *   off       no se pide ni se guarda
+ *   optional  si se escribe, se guarda y no se puede repetir
+ *   required  hay que escribirlo en cada compra (y en el canje de Mecánicos, que se hace en una compra)
+ * `series`: Lusitana distingue sus comprobantes por serie o caja, y el número solo es único dentro de ella.
+ */
+export const TICKET_MODES = ['off', 'optional', 'required'];
+export const DEFAULT_TICKETS = { habituales: 'optional', mecanicos: 'required', series: false };
+
 export const DEFAULT_CONFIG = {
   habituales: { goal: 10 },
   mecanicos: { goal: 5, giftQty: 5, refs: [] },
+  tickets: { ...DEFAULT_TICKETS },
 };
+
+/** Sin espacios, en mayúsculas y sin ceros a la izquierda si es solo número. Igual que club.norm_ticket() en el servidor. */
+export function normalizeTicket(raw) {
+  const t = String(raw ?? '').replace(/\s+/g, '').toUpperCase();
+  return /^[0-9]+$/.test(t) ? (t.replace(/^0+/, '') || '0') : t;
+}
+export const ticketRules = (config) => ({ ...DEFAULT_TICKETS, ...(config?.tickets ?? {}) });
 
 const fail = (code, msg) => Object.assign(new Error(msg), { code });
 
@@ -119,6 +137,11 @@ export function validateConfig(config) {
   if (!isInt(Number(m.giftQty), LIMITS.giftQtyMin, LIMITS.giftQtyMax)) {
     errors['mecanicos.giftQty'] = `La cantidad debe ser un entero entre ${LIMITS.giftQtyMin} y ${LIMITS.giftQtyMax}.`;
   }
+  const t = config?.tickets;
+  if (t) {
+    for (const k of ['habituales', 'mecanicos']) if (!TICKET_MODES.includes(t[k])) errors[`tickets.${k}`] = 'Elige si se pide el comprobante.';
+    if (typeof t.series !== 'boolean') errors['tickets.series'] = 'Indica si los comprobantes tienen serie o caja.';
+  }
   const refs = Array.isArray(m.refs) ? m.refs : [];
   const seen = new Set();
   for (const r of refs) {
@@ -192,7 +215,7 @@ export function summarize(customer, program, config) {
  * Lanza `Error` con `code`: BAD_PROGRAM, BAD_TYPE, NO_ACCESS, INVALID_PURCHASE,
  * REWARD_READY, NOT_READY, BAD_REF, NOTHING_TO_VOID.
  */
-export function applyEvent(customer, config, { program, type, id, note = '', now = Date.now(), staff = '', valid = false, giftRef = '', active } = {}) {
+export function applyEvent(customer, config, { program, type, id, note = '', now = Date.now(), staff = '', valid = false, giftRef = '', active, ticket: rawTicket = '', series: rawSeries = '' } = {}) {
   const rule = PROGRAMS[program];
   if (!rule) throw fail('BAD_PROGRAM', `Club desconocido: ${program}`);
   const eventId = id || `e${now.toString(36)}${customer.events.length.toString(36)}`;
@@ -221,10 +244,33 @@ export function applyEvent(customer, config, { program, type, id, note = '', now
   const state = summarize(customer, program, config);
   const goal = config[program].goal;
 
+  // Comprobante: lo llevan las compras y el canje que se hace en una compra (Mecánicos). Se comprueba antes que los sellos:
+  // repetir el comprobante de un canje no puede ni entregar otro premio ni sumar un sello al ciclo siguiente.
+  const rules = ticketRules(config);
+  const mode = rules[program];
+  let ticket = null, series = '';
+  if ((type === 'purchase' || rule.redeemUsesPurchase) && mode !== 'off') {
+    const t = normalizeTicket(rawTicket);
+    if (!t) {
+      if (mode === 'required') throw fail('TICKET_REQUIRED', 'Escribe el número del comprobante de esta compra.');
+    } else {
+      if (!/^[A-Z0-9][A-Z0-9./-]{0,29}$/.test(t)) throw fail('BAD_TICKET', 'El comprobante solo puede llevar letras, números, punto, guion y barra (máx. 30).');
+      if (rules.series) {
+        series = String(rawSeries ?? '').replace(/\s+/g, '').toUpperCase();
+        if (!series) throw fail('SERIES_REQUIRED', 'Indica la serie o caja del comprobante.');
+        if (!/^[A-Z0-9][A-Z0-9./-]{0,11}$/.test(series)) throw fail('BAD_SERIES', 'La serie o caja solo puede llevar letras, números, punto, guion y barra (máx. 12).');
+      }
+      const prev = activeOf(customer, program).find((e) => e.ticket === t && (e.series ?? '') === series);
+      if (prev) throw Object.assign(fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.'), { info: { ts: prev.ts, by: prev.staff, type: prev.type } });
+      ticket = t;
+    }
+  }
+  const tk = ticket ? { ticket, ...(series ? { series } : {}) } : {};
+
   if (type === 'purchase') {
     if (rule.validPurchaseRequired && valid !== true) throw fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.');
     if (state.ready) throw fail('REWARD_READY', 'La tarjeta está completa: primero se entrega el premio.');
-    return add({ ...base, valid: valid === true, after: { stamps: state.stamps + 1 } });
+    return add({ ...base, valid: valid === true, after: { stamps: state.stamps + 1 }, ...tk });
   }
 
   // redeem
@@ -234,7 +280,7 @@ export function applyEvent(customer, config, { program, type, id, note = '', now
     if (valid !== true) throw fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.');
     const found = (config[program].refs ?? []).find((r) => r.ref.toLowerCase() === String(giftRef).trim().toLowerCase());
     if (!found) throw fail('BAD_REF', 'Elige una referencia de empacadura autorizada.');
-    Object.assign(event, { valid: true, consumedPurchase: true, giftQty: config[program].giftQty, giftRef: found.ref, giftLabel: found.label });
+    Object.assign(event, { valid: true, consumedPurchase: true, giftQty: config[program].giftQty, giftRef: found.ref, giftLabel: found.label, ...tk });
   }
   return add(event);
 }
