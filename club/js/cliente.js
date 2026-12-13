@@ -1,9 +1,10 @@
-// Vista del cliente: alta, tarjeta personal y recuperación con el código.
+// Vista del cliente: alta, sus tarjetas (Habituales siempre; Mecánicos solo si el personal la activó)
+// y recuperación con el código.
 
 import { CONFIG } from './config.js';
 import { store } from './store-local.js';
-import { summarize, historyOf, validateSignup, extractCode } from './core.js';
-import { esc, icons, fmtDate, slotsHtml, statusText, toast, confirmDialog, copyText } from './ui.js';
+import { PROGRAMS, summarize, historyOf, validateSignup, extractCode } from './core.js';
+import { esc, icons, fmtDate, slotsHtml, statusText, rewardCopy, eventLabel, toast, confirmDialog, copyText } from './ui.js';
 import { qrSvg } from './qr.js';
 
 const waLink = (text) => `https://wa.me/${CONFIG.contact.whatsappNumber}?text=${encodeURIComponent(text)}`;
@@ -31,7 +32,7 @@ export async function renderCliente(root) {
 
 /* ---------- Alta ---------- */
 
-async function renderSignup(root, { values = {}, errors = {}, notice = '' } = {}) {
+async function renderSignup(root, { values = {}, errors = {} } = {}) {
   const cfg = await store.getConfig();
   const field = (id, label, attrs = '', hint = '') => `
     <div class="field${errors[id] ? ' bad' : ''}">
@@ -43,10 +44,10 @@ async function renderSignup(root, { values = {}, errors = {}, notice = '' } = {}
   root.innerHTML = `${header()}
   <section class="intro">
     <h1>Únete al ${esc(CONFIG.programName)}</h1>
-    <p>Cada compra de repuestos Faema, Astoria y Rancilio suma un sello en tu tarjeta. Al completar <b>${cfg.goal} compras</b> te toca:</p>
-    <p class="reward-line">${esc(cfg.reward)}</p>
+    <p>Cada visita con compra en la tienda suma un sello en tu tarjeta. Con <b>${cfg.habituales.goal} sellos</b>, te toca:</p>
+    <p class="reward-line">Un café gratis</p>
+    <p class="mech-hint">¿Eres mecánico? Pide en el mostrador que activen tu tarjeta del Club Mecánicos.</p>
   </section>
-  ${notice ? `<p class="notice" role="alert">${notice}</p>` : ''}
   <form id="signup" class="card-form" novalidate>
     ${field('name', 'Tu nombre', 'autocomplete="name" required')}
     ${field('business', 'Taller, cafetería o negocio', 'autocomplete="organization" required')}
@@ -62,8 +63,10 @@ async function renderSignup(root, { values = {}, errors = {}, notice = '' } = {}
   ${contactFooter()}`;
 
   const form = root.querySelector('#signup');
+  let sending = false; // una doble pulsación no crea dos tarjetas
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (sending) return;
     const data = Object.fromEntries(new FormData(form));
     data.consent = form.elements.consent.checked;
     const found = validateSignup(data);
@@ -72,6 +75,7 @@ async function renderSignup(root, { values = {}, errors = {}, notice = '' } = {}
       root.querySelector('.bad input')?.focus();
       return;
     }
+    sending = true;
     const button = form.querySelector('button[type=submit]');
     button.disabled = true;
     try {
@@ -80,9 +84,9 @@ async function renderSignup(root, { values = {}, errors = {}, notice = '' } = {}
       await renderCard(root, customer, store.myCard());
       window.scrollTo(0, 0);
     } catch (err) {
-      button.disabled = false;
+      sending = false; button.disabled = false;
       if (err.code === 'PHONE_EXISTS') {
-        await renderRestore(root, 'Ya hay una tarjeta con ese teléfono. Escribe tu código para recuperarla. Si no lo tienes, pídelo en el mostrador.');
+        await renderRestore(root, 'Ya hay una tarjeta con ese teléfono. Escribe tu código para recuperarla. Si no lo tienes, pídele al personal que te lo reenvíe por WhatsApp.');
       } else if (err.errors) {
         await renderSignup(root, { values: data, errors: err.errors });
       } else {
@@ -93,12 +97,12 @@ async function renderSignup(root, { values = {}, errors = {}, notice = '' } = {}
   root.querySelector('#restore').addEventListener('click', () => renderRestore(root));
 }
 
-/* ---------- Recuperar con código ---------- */
+/* ---------- Recuperar con código (cambio de teléfono) ---------- */
 
 async function renderRestore(root, notice = '', error = '') {
   root.innerHTML = `${header()}
   <section class="intro"><h1>Recupera tu tarjeta</h1>
-    <p>Escribe el código que aparece debajo del QR de tu tarjeta.</p></section>
+    <p>Escribe el código que aparece debajo del QR de tu tarjeta. Tus sellos y premios siguen guardados.</p></section>
   ${notice ? `<p class="notice" role="alert">${esc(notice)}</p>` : ''}
   <form id="restore-form" class="card-form" novalidate>
     <div class="field${error ? ' bad' : ''}">
@@ -108,6 +112,7 @@ async function renderRestore(root, notice = '', error = '') {
     </div>
     <button class="btn block" type="submit">Ver mi tarjeta</button>
   </form>
+  <section class="howto open"><p><b>¿No tienes tu código?</b> Pídele al personal que lo busque por tu nombre o teléfono y te lo reenvíe por WhatsApp al número con el que te registraste.</p></section>
   <p class="aside"><button type="button" class="link" id="back">Volver al alta</button></p>
   ${contactFooter()}`;
   const input = root.querySelector('#f-code');
@@ -125,58 +130,76 @@ async function renderRestore(root, notice = '', error = '') {
   root.querySelector('#back').addEventListener('click', () => renderSignup(root));
 }
 
-/* ---------- Tarjeta ---------- */
+/* ---------- Tarjetas ---------- */
 
-function eventLine(e) {
-  const label = e.type === 'redeem' ? 'Canje de beneficio' : 'Compra';
-  return `<li class="${e.type}"><span>${label}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`;
+const eventLine = (e) =>
+  `<li class="${e.type}"><span>${esc(eventLabel(e))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`;
+
+function pickProgram(summaries) {
+  const saved = store.lastTab();
+  if (saved && summaries[saved]?.access) return saved;
+  return summaries.mecanicos.access ? 'mecanicos' : 'habituales';
 }
 
-async function renderCard(root, customer, me) {
+async function renderCard(root, customer, me, chosen) {
   const cfg = await store.getConfig();
-  const s = summarize(customer, cfg);
-  const newFrom = me && s.filled > me.seen ? me.seen : Infinity;
-  store.markSeen(s.filled);
-  const history = historyOf(customer, 8);
-  root.dataset.sig = `${customer.events.length}:${JSON.stringify(cfg)}`;
+  const summaries = { habituales: summarize(customer, 'habituales', cfg), mecanicos: summarize(customer, 'mecanicos', cfg) };
+  const program = chosen && summaries[chosen].access ? chosen : pickProgram(summaries);
+  const s = summaries[program];
+  const meta = PROGRAMS[program];
+  const seen = me?.seen?.[program];
+  const newFrom = seen !== undefined && s.filled > seen ? seen : Infinity;
+  store.markSeen(program, s.filled);
+  const history = historyOf(customer, program, 8);
+  const reward = rewardCopy(s, cfg);
+  root.dataset.sig = sigOf(customer, cfg);
 
-  root.innerHTML = `${header()}
-  <article class="placa" aria-label="Tu tarjeta del ${esc(CONFIG.programName)}">
+  const tabs = summaries.mecanicos.access ? `
+    <div class="tabs two" role="tablist" aria-label="Tus tarjetas">
+      ${['habituales', 'mecanicos'].map((id) => `<button role="tab" type="button" data-program="${id}" aria-selected="${program === id}">${esc(PROGRAMS[id].short)}${summaries[id].ready ? '<i class="dot" aria-label="premio listo"></i>' : ''}</button>`).join('')}
+    </div>` : '';
+
+  root.innerHTML = `${header()}${tabs}
+  <article class="placa ${program === 'mecanicos' ? 'mec' : ''}" aria-label="Tu tarjeta del ${esc(meta.name)}">
     <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
-    <div class="placa-head"><img class="seal" src="assets/sello.webp" alt="" width="40" height="40"><div><b>${esc(CONFIG.programName)}</b><span>Tarjeta de socio</span></div></div>
+    <div class="placa-head"><img class="seal" src="assets/sello.webp" alt="" width="40" height="40"><div><b>${esc(meta.name)}</b><span>${program === 'mecanicos' ? 'Mecánico autorizado' : 'Tarjeta de socio'}</span></div></div>
     <div class="titular"><h1>${esc(customer.name)}</h1><p>${esc(customer.business)}</p></div>
     ${slotsHtml(s, { newFrom })}
-    <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s))}</p>
+    <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s, cfg))}</p>
     <div class="qrbox">
       <div class="qr">${qrSvg(customer.code, { alt: `Código QR de la tarjeta ${customer.code}` })}</div>
       <div class="qr-text"><code id="code">${esc(customer.code)}</code><span>Muestra este QR o este código en el mostrador cada vez que compres.</span></div>
     </div>
   </article>
 
-  <section class="reward${s.ready ? ' ready' : ''}" aria-label="Beneficio">
-    <h2>${s.ready ? 'Tu beneficio está listo' : 'Tu beneficio'}</h2>
-    <p>${esc(cfg.reward)}</p>
-    ${s.ready ? '<p class="how">Pídelo en el mostrador. El personal lo registra con tu código.</p>' : ''}
-    ${s.redemptions ? `<p class="how">Beneficios canjeados: ${s.redemptions}</p>` : ''}
+  <section class="reward${s.ready ? ' ready' : ''}" aria-label="Premio">
+    <h2>${esc(reward.title)}</h2>
+    <p>${esc(reward.text)}</p>
+    ${reward.how ? `<p class="how">${esc(reward.how)}</p>` : ''}
+    ${s.redemptions ? `<p class="how">Premios recibidos: ${s.redemptions}</p>` : ''}
   </section>
 
   <section class="history"><h2>Movimientos</h2>
     ${history.length ? `<ul>${history.map(eventLine).join('')}</ul>` : '<p class="empty">Aquí aparecerán tus compras cuando el personal las registre.</p>'}
   </section>
 
-  <div class="actions">
-    <button class="btn ghost" type="button" id="copy">Copiar mi código</button>
-  </div>
+  <div class="actions"><button class="btn ghost" type="button" id="copy">Copiar mi código</button></div>
 
   <details class="howto"><summary>Guardar la tarjeta en mi teléfono</summary>
     <p><b>iPhone (Safari):</b> toca Compartir y luego «Añadir a pantalla de inicio».</p>
     <p><b>Android (Chrome):</b> toca el menú ⋮ y luego «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
-    <p>Si cambias de teléfono, entra otra vez a esta página y escribe tu código.</p>
+    <p>Si cambias de teléfono, entra otra vez a esta página y escribe tu código: tus sellos y premios siguen ahí.</p>
   </details>
 
   <p class="aside"><button type="button" class="link" id="other">Esta no es mi tarjeta</button></p>
   ${contactFooter()}`;
 
+  root.querySelector('.tabs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-program]');
+    if (!b || b.dataset.program === program) return;
+    store.saveTab(b.dataset.program);
+    renderCard(root, customer, store.myCard(), b.dataset.program);
+  });
   root.querySelector('#copy').addEventListener('click', async (e) => {
     const ok = await copyText(customer.code);
     toast(ok ? 'Código copiado.' : `No se pudo copiar. Tu código es ${customer.code}.`, ok ? 'ok' : 'bad');
@@ -196,14 +219,14 @@ async function renderCard(root, customer, me) {
   });
 }
 
+const sigOf = (customer, cfg) => `${customer.events.length}:${customer.mechanic?.active ? 1 : 0}:${JSON.stringify(cfg)}`;
+
 /** Se llama cuando cambian los datos (otra pestaña o actualización periódica). */
 export async function refreshCard(root) {
   const me = store.myCard();
-  if (!me) return;
+  if (!me || !root.querySelector('.placa')) return;
   const customer = await store.getCustomer(me.code);
   if (!customer) return;
-  const sig = `${customer.events.length}:${JSON.stringify(await store.getConfig())}`;
-  if (root.dataset.sig === sig) return;
-  root.dataset.sig = sig;
-  if (root.querySelector('.placa')) await renderCard(root, customer, me);
+  if (root.dataset.sig === sigOf(customer, await store.getConfig())) return;
+  await renderCard(root, customer, me);
 }

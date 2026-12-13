@@ -4,24 +4,28 @@
 // archivo por store-api.js (mismo contrato; ver docs/BACKEND.md).
 //
 // Contrato (todas las funciones devuelven promesas):
-//   getConfig() / saveConfig({goal, reward})
+//   getConfig() / saveConfig(config)
 //   createCustomer({name, business, phone}) → tarjeta | lanza PHONE_EXISTS
 //   getCustomer(code) → tarjeta | null
 //   findCustomers(query) → tarjetas
-//   addEvent(code, {type, note}) → tarjeta | lanza NOT_READY, NOTHING_TO_VOID, NOT_FOUND
+//   addEvent(code, {program, type, opId, note, valid, giftRef, active})
+//        → { customer, duplicate } | lanza NOT_FOUND y los códigos de core.applyEvent
+//        `opId` identifica la acción: repetirla no duplica nada (duplicate = true).
 //   recentEvents(limit) → [{customer, event}]
 //   staffLogin(pin) / staffLogout() / isStaff()
-//   rememberCard(code) / myCardCode() / forgetCard()   ← memoria del teléfono del cliente
-//   seedDemo() / resetDemo()                           ← solo en demo
+//   rememberCard(code) / myCard() / markSeen(program, n) / forgetCard()   ← memoria del teléfono del cliente
+//   seedDemo() / resetDemo()                                              ← solo en demo
 
 import {
-  generateCode, makeCustomer, applyEvent, matchesQuery, validateConfig, validateSignup, normalizePhone, summarize,
+  generateCode, makeCustomer, applyEvent, matchesQuery, validateConfig, validateSignup, normalizePhone,
+  summarize, migrateDb, DEFAULT_CONFIG,
 } from './core.js';
 import { CONFIG } from './config.js';
 
-const KEY_DB = 'lusitana-club:v1:db';
+const KEY_DB = 'lusitana-club:v1:db'; // misma clave que la versión anterior: los datos viejos se migran
 const KEY_ME = 'lusitana-club:v1:mi-tarjeta';
 const KEY_SESSION = 'lusitana-club:v1:sesion';
+const KEY_TAB = 'lusitana-club:v1:pestana';
 
 function makeBox(kind) {
   try {
@@ -36,33 +40,43 @@ function makeBox(kind) {
 
 const local = makeBox('localStorage');
 const session = makeBox('sessionStorage');
-
 export const persistent = local.persistent;
+
+const clone = (x) => structuredClone(x);
+const initial = () => ({ v: 2, config: clone(CONFIG.defaults ?? DEFAULT_CONFIG), customers: {} });
 
 function readDb() {
   try {
-    const db = JSON.parse(local.get(KEY_DB) || 'null');
-    if (db && db.v === 1) return db;
+    const raw = JSON.parse(local.get(KEY_DB) || 'null');
+    if (raw && (raw.v === 1 || raw.v === 2)) {
+      const db = migrateDb(raw, CONFIG.defaults ?? DEFAULT_CONFIG);
+      if (db !== raw) writeDb(db); // guarda la versión migrada
+      return db;
+    }
   } catch { /* datos dañados: se empieza de cero */ }
-  return { v: 1, config: { ...CONFIG.defaults }, customers: {} };
+  return initial();
 }
 const writeDb = (db) => local.set(KEY_DB, JSON.stringify(db));
 const err = (code, msg) => Object.assign(new Error(msg), { code });
 
 export const store = {
-  async getConfig() {
-    const { config } = readDb();
-    return { goal: config.goal, reward: config.reward };
-  },
+  async getConfig() { return clone(readDb().config); },
 
-  async saveConfig(patch) {
-    const db = readDb();
-    const next = { goal: Number(patch.goal), reward: String(patch.reward ?? '').trim() };
+  async saveConfig(config) {
+    const next = {
+      habituales: { goal: Number(config.habituales.goal) },
+      mecanicos: {
+        goal: Number(config.mecanicos.goal),
+        giftQty: Number(config.mecanicos.giftQty),
+        refs: config.mecanicos.refs.map((r) => ({ ref: String(r.ref).trim(), label: String(r.label ?? '').trim() })),
+      },
+    };
     const errors = validateConfig(next);
     if (Object.keys(errors).length) throw Object.assign(err('INVALID', 'Ajustes no válidos'), { errors });
+    const db = readDb();
     db.config = next;
     writeDb(db);
-    return next;
+    return clone(next);
   },
 
   async createCustomer(data) {
@@ -81,9 +95,7 @@ export const store = {
     return customer;
   },
 
-  async getCustomer(code) {
-    return readDb().customers[code] ?? null;
-  },
+  async getCustomer(code) { return readDb().customers[code] ?? null; },
 
   async findCustomers(query) {
     return Object.values(readDb().customers)
@@ -91,13 +103,14 @@ export const store = {
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   },
 
-  async addEvent(code, { type, note }) {
+  async addEvent(code, { opId, ...params }) {
     const db = readDb();
     const customer = db.customers[code];
     if (!customer) throw err('NOT_FOUND', 'No existe esa tarjeta.');
-    db.customers[code] = applyEvent(customer, db.config, { type, note, staff: 'panel' });
-    writeDb(db);
-    return db.customers[code];
+    const next = applyEvent(customer, db.config, { ...params, id: opId, staff: 'panel' });
+    const duplicate = next === customer; // misma acción repetida, o activación que ya estaba así
+    if (!duplicate) { db.customers[code] = next; writeDb(db); }
+    return { customer: next, duplicate };
   },
 
   async recentEvents(limit = 8) {
@@ -118,42 +131,51 @@ export const store = {
   isStaff() { return session.get(KEY_SESSION) === '1'; },
 
   // --- Memoria del teléfono del cliente
-  rememberCard(code) { local.set(KEY_ME, JSON.stringify({ code, seen: 0 })); },
-  myCard() { try { return JSON.parse(local.get(KEY_ME) || 'null'); } catch { return null; } },
-  markSeen(count) {
+  rememberCard(code) { local.set(KEY_ME, JSON.stringify({ code, seen: {} })); },
+  myCard() {
+    try {
+      const me = JSON.parse(local.get(KEY_ME) || 'null');
+      if (me && (typeof me.seen !== 'object' || me.seen === null)) me.seen = {}; // formato anterior
+      return me;
+    } catch { return null; }
+  },
+  markSeen(program, count) {
     const me = this.myCard();
-    if (me) local.set(KEY_ME, JSON.stringify({ ...me, seen: count }));
+    if (me) local.set(KEY_ME, JSON.stringify({ ...me, seen: { ...me.seen, [program]: count } }));
   },
   forgetCard() { local.del(KEY_ME); },
+  lastTab() { return local.get(KEY_TAB); },
+  saveTab(program) { local.set(KEY_TAB, program); },
 
   // --- Datos de prueba (solo demo)
   async seedDemo() {
     const db = readDb();
     const day = 86400000;
     const now = Date.now();
+    // [nombre, negocio, teléfono, sellos habituales, mecánico activo, sellos mecánicos, nota]
     const people = [
-      ['Carlos Rivas', 'Taller Rivas Espresso', '0414-555-0101', 3, 'Portafiltro Faema E61'],
-      ['Marisol Pérez', 'Café La Esquina', '0424-555-0102', 7, 'Junta de grupo Rancilio'],
-      ['José Da Silva', 'Servicio Técnico Da Silva', '0412-555-0103', 8, 'Bomba rotativa'],
-      ['Ana Gómez', 'Panadería Santa Rosa', '0416-555-0104', 0, ''],
+      ['Carlos Rivas', 'Taller Rivas Espresso', '0414-555-0101', 4, true, 3, 'Portafiltro Faema E61'],
+      ['Marisol Pérez', 'Café La Esquina', '0424-555-0102', 9, false, 0, 'Refresco y chucherías'],
+      ['José Da Silva', 'Servicio Técnico Da Silva', '0412-555-0103', 10, true, 5, 'Bomba rotativa'],
+      ['Ana Gómez', 'Panadería Santa Rosa', '0416-555-0104', 0, false, 0, ''],
     ];
-    for (const [name, business, phone, n, note] of people) {
+    for (const [name, business, phone, h, mechanic, m, note] of people) {
       if (Object.values(db.customers).some((c) => c.phone === normalizePhone(phone))) continue;
       let code;
       do { code = generateCode(); } while (db.customers[code]);
       let c = makeCustomer({ name, business, phone }, code, now - 30 * day);
-      for (let i = 0; i < n; i++) {
-        c = applyEvent(c, db.config, { type: 'purchase', now: now - (n - i) * 3 * day, note: i === n - 1 ? note : '', staff: 'demo' });
-      }
+      let t = now - 40 * day;
+      const step = (args) => { t += day; c = applyEvent(c, db.config, { now: t, staff: 'demo', ...args }); };
+      if (mechanic) step({ program: 'mecanicos', type: 'access', active: true });
+      for (let i = 0; i < h; i++) step({ program: 'habituales', type: 'purchase', note: i === h - 1 ? note : '' });
+      for (let i = 0; i < m; i++) step({ program: 'mecanicos', type: 'purchase', valid: true, note: i === m - 1 ? note : '' });
       db.customers[code] = c;
     }
     writeDb(db);
     return Object.values(db.customers);
   },
 
-  async resetDemo() {
-    local.del(KEY_DB); local.del(KEY_ME);
-  },
+  async resetDemo() { local.del(KEY_DB); local.del(KEY_ME); local.del(KEY_TAB); },
 
   persistent,
   summarize,

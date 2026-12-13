@@ -1,68 +1,94 @@
 # Club de Talleres Lusitana
 
-Tarjeta digital de fidelización para técnicos, talleres y cafeterías que compran repuestos
-Faema, Astoria y Rancilio. Página móvil independiente, sin app: el cliente escanea un QR,
-obtiene su tarjeta y la vuelve a ver desde el teléfono. El personal registra compras y
-canjes desde un panel con PIN.
+Dos tarjetas digitales para el móvil, sin app. Un solo QR fijo en el mostrador abre la página del
+Club; el cliente obtiene su tarjeta y la vuelve a ver cuando quiera. Solo el personal suma sellos y
+entrega premios, desde un panel con PIN.
 
-**Estado: demostración.** Los datos de prueba se guardan solo en el navegador de quien la
-usa. Sirve para enseñar el flujo y acordar meta y beneficio. **Todavía no sirve para el
-mostrador**, porque el móvil del cliente y el panel del personal no comparten datos. Lo que
-falta está en [`docs/BACKEND.md`](docs/BACKEND.md).
+| Tarjeta | Quién | Cómo suma | Premio |
+| --- | --- | --- | --- |
+| **Club Clientes Habituales** | Cualquier cliente | Cada visita con compra en la tienda (chucherías, refrescos, ferretería u otros): 1 sello. **10 espacios** | Al registrar la décima compra, **café gratis** al instante. Si queda pendiente, el premio se conserva (y no se suman más sellos) hasta que el personal confirme la entrega. Entonces la tarjeta vuelve a cero |
+| **Club Mecánicos** | Solo mecánicos que el personal activó | Cada compra con repuestos de máquinas de café o rebanadoras: 1 sello. **5 espacios** | Con los cinco sellos la tarjeta dice «En tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro». En la **sexta compra válida** el personal registra la entrega; esa compra se gasta en el premio y **no suma** al ciclo nuevo, que empieza en cero |
+
+Los descuentos habituales en repuestos y el café de cortesía de los mecánicos se siguen manejando
+aparte: no pasan por esta página.
+
+**Estado: demostración.** Los datos se guardan solo en el navegador de quien la usa, así que el móvil
+del cliente y el panel del mostrador **todavía no comparten el progreso**. Lo que falta para el local
+está en [`docs/BACKEND.md`](docs/BACKEND.md).
 
 ## Probar la demo
 
-1. Escanea el QR de prueba (`qr/prueba/cartel.png`) con la cámara del teléfono.
-2. Rellena el alta. Obtienes la tarjeta con su QR y su código `LUS-XXXX-XXXX`.
-3. Toca **Abrir el panel del personal** (barra superior), entra con el PIN `1234`,
-   escribe el código y pulsa **Registrar compra**.
-4. Vuelve a **Ver la tarjeta del cliente**: el sello aparece. Al llegar a la meta
-   aparece **Canjear beneficio** en el panel.
-5. En **Ajustes** cambias la meta y el beneficio; en **Clientes** hay un botón para cargar
-   clientes de prueba.
+1. Escanea el QR de prueba (`qr/prueba/cartel.png`) o abre la vista previa. Haz el alta: obtienes la
+   tarjeta Habituales con su QR y su código `LUS-XXXX-XXXX`.
+2. Toca **Abrir el panel del personal** (barra superior), PIN `1234`, y busca el código.
+3. **Habituales:** pulsa *Sumar sello* diez veces. En la décima aparece *Confirmar entrega del café*;
+   la tarjeta del cliente ya muestra «Café gratis disponible». Al confirmar, vuelve a cero.
+4. **Mecánicos:** pulsa *Activar tarjeta Club Mecánicos*. En el teléfono aparece la pestaña
+   *Mecánicos*. Marca «incluye repuestos de máquinas de café o rebanadoras» y suma cinco sellos. En la
+   sexta compra, el panel ofrece *Entregar 5 empacaduras*: elige la referencia y confirma.
+5. *Clientes → Cargar clientes de prueba* crea cuatro clientes en distintas etapas. En *Ajustes* se
+   cambian las metas, la cantidad de empacaduras y las **referencias autorizadas**.
 
-Dónde probar cada cosa: alta, tarjeta, panel, compras, canje, anulación y ajustes funcionan en
-el visor de la vista previa. La **cámara del panel no funciona allí** (el visor la bloquea): usa
-el código escrito o **Foto del QR**. En un sitio web normal con HTTPS debería funcionar (Chrome en Android
-y Safari en iPhone), pero está pendiente de probar en teléfonos reales.
+La **cámara del panel no funciona en la vista previa** (el visor la bloquea): allí usa el código
+escrito o *Foto del QR*. En un sitio web normal con HTTPS debería funcionar, pero está pendiente de
+probar en teléfonos reales.
+
+## Cómo está resuelto
+
+- **Un código por cliente**, compartido por sus dos tarjetas. El QR de la tarjeta solo contiene ese código.
+- **Acceso de mecánico:** lo activa y desactiva el personal (queda anotado). Sin activación, el cliente
+  no ve la tarjeta de Mecánicos. Al desactivar, los sellos se conservan por si se reactiva.
+- **Doble pulsación y reintentos:** cada acción lleva su identificador. Repetirla no duplica sellos ni
+  canjes; además el panel se bloquea 0,8 s tras cada acción. La misma regla tiene que cumplirla el
+  servidor real (`docs/BACKEND.md`).
+- **Anular** el último movimiento de un club (también un canje) deja rastro en el historial.
+- **Cambio de teléfono:** el cliente entra al QR del mostrador, pulsa «Escribe tu código» y recupera
+  tarjetas y progreso. Si perdió el código, el personal lo busca por nombre o teléfono y lo reenvía por
+  WhatsApp al número registrado (botón en la ficha). Con almacenamiento local esto solo se puede
+  *simular*; con servidor funciona entre teléfonos.
+- **Datos de la versión anterior** (una sola tarjeta) se migran solos a Habituales.
 
 ## Qué hay aquí
 
 | Ruta | Qué es |
 | --- | --- |
-| `index.html` | Única página: tarjeta del cliente (`/`) y panel del personal (`#personal`) |
-| `js/core.js` | Reglas: códigos, progreso, canje, anulación. Con pruebas en `test/` |
+| `index.html` | Única página: tarjetas del cliente (`/`) y panel del personal (`#personal`) |
+| `js/core.js` | Reglas de los dos clubes. 40 pruebas en `test/core.test.js` |
 | `js/store-local.js` | Almacenamiento de demostración. Se sustituye por `store-api.js` en el piloto |
-| `js/config.js` | Nombre, meta y beneficio iniciales, PIN de demo, contacto, `demo: true/false` |
+| `js/config.js` | Nombre, metas iniciales, PIN de demo, contacto, `demo: true/false` |
 | `tools/make-qr.mjs` | Genera el QR fijo y el cartel imprimible |
-| `qr/prueba/` | QR y cartel de prueba (apuntan a la vista previa privada) |
+| `qr/prueba/` | QR y cartel de prueba (no se han tocado: siguen apuntando a la misma vista previa) |
 | `docs/BACKEND.md` | Qué falta para guardar compras reales de forma segura |
 | `docs/WALLET.md` | Requisitos para Apple Wallet y Google Wallet |
 
-No toca `index.html` de la raíz, la cafetera 3D, el catálogo ni las fotos del cliente.
-Cuando se quiera, basta con añadir un enlace a `club/` en el pie de la web.
+No toca la web principal, la cafetera 3D ni el catálogo.
 
 ## Comandos
 
 ```bash
-node --test club/test/core.test.js            # pruebas de las reglas (18)
-node club/test/e2e.cjs                        # flujo completo en un navegador (necesita Playwright y la demo en local)
-python3 -m http.server -d club 8000           # verla en local: http://localhost:8000
+node --test club/test/core.test.js     # reglas (40 pruebas)
+python3 -m http.server -d club 8765 &  # la demo en local
+node club/test/e2e.cjs                 # flujo completo en móvil (necesita Playwright)
 
-# QR fijo y cartel (A4, A5 y PNG si hay Playwright instalado)
-node club/tools/make-qr.mjs --url https://club.ejemplo.com/ --prueba     # de prueba, con banda roja
-node club/tools/make-qr.mjs --url https://club.ejemplo.com/              # definitivo
+# QR fijo y cartel (A4, A5 y PNG si hay Playwright)
+node club/tools/make-qr.mjs --url https://club.ejemplo.com/ --prueba   # de prueba, con banda roja
+node club/tools/make-qr.mjs --url https://club.ejemplo.com/            # definitivo
 ```
 
-La herramienta rechaza URLs `http://` y, en modo definitivo, direcciones provisionales.
-El QR usa corrección de errores nivel Q. Para imprimir: mínimo 3 × 3 cm de QR, tinta oscura
-sobre fondo claro, sin recortar el margen blanco.
+## Decisiones tomadas (revisables)
 
-## Decisiones pendientes con Lusitana
+- Un cliente nunca recibe la tarjeta de Mecánicos sin que el personal la active.
+- El personal suma la compra en cada club por separado: una compra de repuestos de un mecánico puede
+  sumar en Mecánicos, en Habituales, en ambos o en ninguno.
+- Con el café pendiente (10 de 10) no se suman más sellos hasta confirmar la entrega.
+- Para entregar las empacaduras hay que elegir una referencia de la lista autorizada. La demo trae
+  una de ejemplo (`EJEMPLO-1`); **Lusitana debe cargar las reales** en Ajustes.
+- Meta, cantidad de empacaduras y referencias se cambian desde Ajustes sin tocar código.
 
-- Nombre definitivo del programa (hoy «Club de Talleres Lusitana»).
-- Meta (hoy 8 compras) y beneficio (hoy un texto de prueba). Se cambian desde **Ajustes**.
-- Qué cuenta como compra: hoy, un sello por compra, sin importe mínimo.
-- Dominio estable para el QR (ver `docs/BACKEND.md`) y quién administra el hosting.
-- Quién del personal usará el panel y cómo se dan de alta o baja esas personas.
-- Texto de privacidad: qué datos se guardan, cuánto tiempo y cómo se borran.
+## Pendiente antes de usarlo en el local
+
+1. Servidor y base de datos para que el móvil del cliente y el panel compartan el progreso, y acceso
+   real del personal en lugar del PIN de demo (`docs/BACKEND.md`).
+2. Dominio estable para el QR impreso y generar el definitivo con `tools/make-qr.mjs`.
+3. Referencias reales de empacaduras y quién del personal puede activar mecánicos.
+4. Aviso de privacidad y probar la cámara en iPhone y Android reales.

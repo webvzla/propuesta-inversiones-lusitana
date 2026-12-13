@@ -201,3 +201,45 @@ li.void span{color:var(--muted);text-decoration:line-through}
   .slot.nuevo,.toast{animation:none}
   .btn{transition:none}
 }
+
+/* ---- Dos tarjetas ---- */
+.tabs.two{grid-template-columns:repeat(2,1fr);margin-bottom:1rem}
+.tabs .dot{display:inline-block;width:9px;height:9px;margin-left:.45rem;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(244,185,40,.25);vertical-align:middle}
+.tabs button[aria-selected=true] .dot{background:#17120a;box-shadow:0 0 0 3px rgba(23,18,10,.25)}
+.mech-hint{margin-top:.9rem;font-size:.9rem;color:var(--muted)}
+
+/* Placa de mecánicos: acero oscuro con grabado claro */
+.placa.mec{color:#eef0f2;text-shadow:0 -1px 0 rgba(0,0,0,.6);
+  background:
+    linear-gradient(112deg,rgba(255,255,255,.16),rgba(255,255,255,0) 32%,rgba(255,255,255,.07) 58%,rgba(255,255,255,0) 78%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,rgba(0,0,0,.07) 1px 3px),
+    linear-gradient(180deg,#484e55,#23272b);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.4),0 0 0 1px rgba(0,0,0,.7),0 30px 50px -28px rgba(0,0,0,.9)}
+.placa.mec .placa-head span,.placa.mec .titular p,.placa.mec .qr-text span{color:#b4bbc2}
+.placa.mec .titular,.placa.mec .qrbox{border-top-color:rgba(0,0,0,.45);box-shadow:0 -1px 0 rgba(255,255,255,.12)}
+.placa.mec .placa-head .seal{box-shadow:0 0 0 2px rgba(244,185,40,.6)}
+.placa.mec .slot{background:linear-gradient(150deg,#15171a,#2c3035);box-shadow:inset 0 2px 5px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.13);color:#6d757d;text-shadow:none}
+.placa.mec .slot.on{background:radial-gradient(circle at 34% 28%,#ffe39a,var(--gold) 52%,#b9830f);color:#2a1d05;box-shadow:inset 0 -2px 3px rgba(120,80,0,.45),inset 0 1px 1px rgba(255,255,255,.7),0 2px 4px rgba(0,0,0,.5)}
+.placa.mec .status.ready{color:var(--gold)}
+.placa .slots[style*="--cols:5"] .slot{font-size:1rem}
+.placa .qr-text code{overflow-wrap:anywhere}
+.howto.open{padding:.9rem 1.2rem}
+.howto.open p{padding:0}
+
+/* ---- Panel: una sección por club ---- */
+.prog{display:grid;gap:.8rem;padding:1rem;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.prog h3{font:800 1.05rem 'Bricolage Grotesque'}
+.prog.ready{border-color:var(--gold);background:rgba(244,185,40,.06)}
+.prog.off{border-style:dashed}
+.prog .status{padding:0}
+.prog .field{margin:0}
+.prog select{width:100%;min-height:50px;padding:.7rem .9rem;border-radius:10px;background:var(--g1);border:1px solid rgba(225,230,236,.22);font-size:1rem;color:var(--ink)}
+.pending{font-size:.88rem;color:#f3dfa5;background:rgba(244,185,40,.1);padding:.6rem .8rem;border-radius:8px}
+.warn{color:var(--bad)!important}
+.check-row{display:grid;grid-template-columns:auto 1fr;gap:.7rem;align-items:start;font-size:.95rem;padding:.7rem .8rem;border-radius:10px;border:1px solid rgba(225,230,236,.22);cursor:pointer}
+.check-row input{width:24px;height:24px;accent-color:var(--gold);margin-top:.05rem}
+body.cooling [data-act]{pointer-events:none;opacity:.55}
+.crow .mini{display:grid;gap:.1rem;justify-items:end;font-size:.85rem;font-weight:600}
+.crow .mini .ready{color:var(--gold)}
+.crow .mini small{font-weight:400}
+.mini-history{border-top:1px solid var(--line);padding-top:.3rem}

@@ -45,6 +45,12 @@ Hace falta:
 5. Para actualizar el progreso: llamar a la API para modificar el objeto del cliente.
 6. Un teléfono Android para probar.
 
+## Con dos tarjetas
+
+Serían dos pases distintos por cliente: uno de Habituales (10 sellos) y, solo si el personal activó
+el acceso, uno de Mecánicos (5 sellos). Cada uno necesita su propia clase de pase en Apple y en
+Google. Desactivar el acceso de mecánico tendría que retirar o invalidar ese pase.
+
 ## Qué decidir y qué pedir
 
 | Pendiente | Quién |

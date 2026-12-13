@@ -13,8 +13,8 @@ export const icons = {
 
 /** Sellos de la tarjeta. `newFrom` marca los sellos recién ganados para animarlos. */
 export function slotsHtml(summary, { newFrom = Infinity, small = false } = {}) {
-  const cols = summary.goal <= 8 ? 4 : summary.goal <= 15 ? 5 : 5;
-  let out = `<ol class="slots${small ? ' small' : ''}" style="--cols:${cols}" aria-label="${summary.filled} de ${summary.goal} compras">`;
+  const cols = summary.goal <= 5 ? summary.goal : summary.goal <= 8 ? 4 : 5;
+  let out = `<ol class="slots${small ? ' small' : ''}" style="--cols:${cols}" aria-label="${summary.filled} de ${summary.goal} sellos">`;
   for (let i = 0; i < summary.goal; i++) {
     const filled = i < summary.filled;
     const fresh = filled && i >= newFrom;
@@ -23,12 +23,53 @@ export function slotsHtml(summary, { newFrom = Infinity, small = false } = {}) {
   return out + '</ol>';
 }
 
-export function statusText(s) {
-  if (s.ready) return s.extra
-    ? `Meta cumplida, con ${s.extra} ${s.extra === 1 ? 'compra' : 'compras'} de más para el siguiente ciclo.`
-    : 'Meta cumplida. El beneficio está listo para canjear.';
-  if (s.filled === 0) return `Sin compras todavía. Faltan ${s.goal} para el beneficio.`;
-  return `${s.filled} de ${s.goal} compras. ${s.remaining === 1 ? 'Falta 1 compra' : `Faltan ${s.remaining} compras`} para el beneficio.`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** Mensaje que muestra el premio de Mecánicos al completar los sellos (texto acordado). */
+export const mechanicGiftText = (config) =>
+  `En tu próxima compra de repuestos te regalamos ${config.mecanicos.giftQty} empacaduras de portafiltro`;
+
+/** Línea de estado de una tarjeta. `s` viene de core.summarize. */
+export function statusText(s, config) {
+  if (s.program === 'mecanicos') {
+    if (s.ready) return mechanicGiftText(config);
+    if (s.filled === 0) return `Sin sellos todavía. Cada compra con repuestos de máquinas de café o rebanadoras suma uno.`;
+    return `${s.filled} de ${s.goal} sellos. ${s.remaining === 1 ? 'Falta 1 compra' : `Faltan ${s.remaining} compras`} con repuestos de café o rebanadoras.`;
+  }
+  if (s.ready) return 'Café gratis disponible. Pídelo ahora en el mostrador.';
+  if (s.filled === 0) return `Sin sellos todavía. Cada visita con compra suma uno: faltan ${s.goal}.`;
+  return `${s.filled} de ${s.goal} sellos. ${s.remaining === 1 ? 'Falta 1 visita' : `Faltan ${s.remaining} visitas`} para tu café gratis.`;
+}
+
+/** Tarjeta de beneficio debajo de la placa: título, texto y aclaración. */
+export function rewardCopy(s, config) {
+  if (s.program === 'mecanicos') {
+    return s.ready
+      ? { title: 'Tu premio está listo', text: mechanicGiftText(config), how: 'En esa compra el personal registra la entrega y tu tarjeta vuelve a cero. Esa compra se usa para el premio y no suma sello.' }
+      : { title: 'Tu premio', text: `Con ${s.goal} sellos, ${config.mecanicos.giftQty} empacaduras de portafiltro de regalo en tu siguiente compra de repuestos.`, how: '' };
+  }
+  return s.ready
+    ? { title: 'Tu café gratis está listo', text: 'Pídelo en el mostrador. Lo conservamos hasta que lo recibas.', how: 'Mientras esté pendiente no se suman más sellos. Al entregarlo, la tarjeta vuelve a cero.' }
+    : { title: 'Tu premio', text: `Con ${s.goal} compras en la tienda, un café gratis.`, how: 'Sirve cualquier compra del local: chucherías, refrescos, ferretería y más.' };
+}
+
+/** Texto de un movimiento para listas. */
+export function eventLabel(e) {
+  if (e.type === 'redeem') {
+    return e.program === 'mecanicos'
+      ? `Entrega de ${e.giftQty} empacaduras${e.giftRef ? ` · ${e.giftRef}` : ''}`
+      : 'Café entregado';
+  }
+  return 'Compra';
+}
+
+export const newOpId = () =>
+  globalThis.crypto?.randomUUID?.() ?? `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/** Número para wa.me: los teléfonos venezolanos que empiezan por 0 pasan a +58. */
+export function waPhone(phone) {
+  const digits = String(phone).replace(/\D/g, '');
+  return digits.startsWith('0') ? `58${digits.slice(1)}` : digits;
 }
 
 export function toast(message, kind = 'ok') {

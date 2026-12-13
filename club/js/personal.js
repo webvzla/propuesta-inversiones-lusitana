@@ -1,10 +1,12 @@
-// Panel del personal: buscar tarjeta, registrar compra y canje, ajustar meta y beneficio.
+// Panel del personal: buscar tarjeta, activar mecánicos, sumar sellos, entregar premios y ajustar el programa.
 // En esta demo el acceso es un PIN comparado en el navegador (no protege nada de verdad).
 
 import { CONFIG } from './config.js';
 import { store } from './store-local.js';
-import { summarize, historyOf, extractCode, validateConfig, LIMITS } from './core.js';
-import { esc, fmtDate, slotsHtml, statusText, toast, confirmDialog } from './ui.js';
+import { PROGRAMS, summarize, historyOf, extractCode, validateConfig, parseRefs, formatRefs, LIMITS } from './core.js';
+import {
+  esc, fmtDate, slotsHtml, statusText, eventLabel, toast, confirmDialog, newOpId, waPhone, mechanicGiftText,
+} from './ui.js';
 import { startCamera, decodeFile, cameraErrorMessage } from './scanner.js';
 
 const state = { tab: 'registrar', code: null, camera: null, query: '' };
@@ -81,10 +83,10 @@ async function tabRegistrar(root, body) {
       <button class="btn" type="submit">Buscar</button></div>
       <p class="err" id="e-code"></p></div>
     <div class="row wrap">
-      <button type="button" class="btn ghost" id="scan">Escanear con la cámara</button>
-      <label class="btn ghost filebtn">Foto del QR<input type="file" accept="image/*" id="photo" hidden></label>
+      <button type="button" class="btn ghost grow" id="scan">Escanear con la cámara</button>
+      <label class="btn ghost grow filebtn">Foto del QR<input type="file" accept="image/*" id="photo" hidden></label>
     </div>
-    <div class="cam" id="cam" hidden><video id="video" playsinline muted></video><div class="aim"></div>
+    <div class="cam" id="cam" hidden><video id="video" playsinline muted></video>
       <button type="button" class="btn ghost" id="stop">Cerrar cámara</button></div>
   </form>
   <div id="result" aria-live="polite"></div>
@@ -93,7 +95,6 @@ async function tabRegistrar(root, body) {
   const input = body.querySelector('#f-code');
   const err = body.querySelector('#e-code');
   const result = body.querySelector('#result');
-
   const showError = (m) => { err.textContent = m; input.closest('.field').classList.toggle('bad', !!m); };
 
   async function open(code) {
@@ -155,96 +156,178 @@ async function tabRegistrar(root, body) {
   else state.code = null;
 }
 
+function progressTag(s, label) {
+  return `<span class="${s.ready ? 'ready' : ''}">${label} ${s.ready ? 'premio listo' : `${s.filled}/${s.goal}`}</span>`;
+}
+
 function customerRow(c, cfg) {
-  const s = summarize(c, cfg);
+  const h = summarize(c, 'habituales', cfg);
+  const m = summarize(c, 'mecanicos', cfg);
   return `<button type="button" class="crow" data-code="${esc(c.code)}">
     <span><b>${esc(c.name)}</b><small>${esc(c.business)}</small></span>
-    <span class="mini ${s.ready ? 'ready' : ''}">${s.ready ? 'Beneficio listo' : `${s.filled}/${s.goal}`}<small class="mono">${esc(c.code)}</small></span></button>`;
+    <span class="mini">${progressTag(h, 'Habituales')}${m.access ? progressTag(m, 'Mecánicos') : ''}<small class="mono">${esc(c.code)}</small></span></button>`;
 }
 
 async function loadRecent(body) {
   const box = body.querySelector('#recent');
   if (!box) return;
   const items = await store.recentEvents(8);
-  const label = { purchase: 'Compra', redeem: 'Canje', void: 'Anulación' };
+  const verb = (e) => (e.type === 'access' ? (e.active ? 'Mecánico activado' : 'Mecánico desactivado') : e.type === 'void' ? 'Anulación' : eventLabel(e));
   box.innerHTML = items.length
-    ? `<ul>${items.map(({ customer, event }) => `<li class="${event.type}"><span>${label[event.type]} · ${esc(customer.name)}</span><time>${esc(fmtDate(event.ts))}</time></li>`).join('')}</ul>`
+    ? `<ul>${items.map(({ customer, event }) => `<li class="${event.type}"><span>${esc(PROGRAMS[event.program].short)} · ${esc(verb(event))} · ${esc(customer.name)}</span><time>${esc(fmtDate(event.ts))}</time></li>`).join('')}</ul>`
     : '<p class="empty">Todavía no hay movimientos.</p>';
 }
+
+/* ---------- Ficha del cliente y acciones ---------- */
+
+// Una acción a la vez, y una pausa corta después: una doble pulsación no registra dos veces.
+// Cada acción lleva su propio identificador (opId). Si falla por un error de conexión, el
+// reintento reutiliza el mismo identificador y el almacenamiento ignora el repetido.
+let locked = false;
+const intents = new Map();
+const COOLDOWN_MS = 800;
+const BUSINESS_ERRORS = {
+  NOT_READY: 'Todavía no alcanza la meta.',
+  REWARD_READY: 'La tarjeta está completa: primero entrega el premio.',
+  INVALID_PURCHASE: 'Marca que la compra incluye repuestos de máquinas de café o rebanadoras.',
+  NO_ACCESS: 'Este cliente no tiene activado el Club Mecánicos.',
+  BAD_REF: 'Elige una referencia de empacadura autorizada.',
+  NOTHING_TO_VOID: 'No hay nada que anular.',
+  NOT_FOUND: 'Esa tarjeta ya no existe.',
+};
 
 async function renderResult(root, box, code, onChange) {
   const customer = await store.getCustomer(code);
   if (!customer) { box.innerHTML = ''; return; }
   const cfg = await store.getConfig();
-  const s = summarize(customer, cfg);
-  const last = historyOf(customer, 3);
-  box.innerHTML = `<article class="client${s.ready ? ' ready' : ''}">
+  const sH = summarize(customer, 'habituales', cfg);
+  const sM = summarize(customer, 'mecanicos', cfg);
+  const refs = cfg.mecanicos.refs;
+
+  const section = (s, inner) => {
+    const meta = PROGRAMS[s.program];
+    const last = historyOf(customer, s.program, 2);
+    return `<section class="prog ${s.program}${s.ready ? ' ready' : ''}" data-program="${s.program}" aria-label="${esc(meta.name)}">
+      <h3>${esc(meta.name)}</h3>
+      ${slotsHtml(s, { small: true })}
+      <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s, cfg))}</p>
+      ${inner}
+      ${last.length ? `<ul class="mini-history">${last.map((e) => `<li class="${e.type}"><span>${esc(eventLabel(e))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`).join('')}</ul>` : ''}
+      ${s.lastEvent ? '<button type="button" class="link small" data-act="void">Anular el último movimiento</button>' : ''}
+    </section>`;
+  };
+
+  const habitualesBlock = section(sH, sH.ready
+    ? `<p class="pending">El café sigue pendiente hasta que confirmes la entrega. Mientras tanto no se suman sellos.</p>
+       <button type="button" class="btn gold block" data-act="redeem">Confirmar entrega del café</button>`
+    : '<button type="button" class="btn block" data-act="purchase">Sumar sello</button>');
+
+  const validRow = '<label class="check-row"><input type="checkbox" id="valid-mec"> <span>Esta compra incluye repuestos de máquinas de café o rebanadoras</span></label>';
+  const mecanicosBlock = sM.access
+    ? section(sM, (sM.ready
+      ? `${validRow}
+         <div class="field"><label for="gift-ref">Empacaduras que se entregan (${cfg.mecanicos.giftQty})</label>
+           <select id="gift-ref"${refs.length ? '' : ' disabled'}>${refs.length ? refs.map((r) => `<option value="${esc(r.ref)}">${esc(r.ref)}${r.label ? ` · ${esc(r.label)}` : ''}</option>`).join('') : '<option>Sin referencias autorizadas</option>'}</select>
+           ${refs.length ? '' : '<small class="warn">Agrega las referencias autorizadas en Ajustes para poder entregar el regalo.</small>'}</div>
+         <p class="pending">Esta es la compra del premio: se registra la entrega, la tarjeta vuelve a cero y esta compra no suma sello.</p>
+         <button type="button" class="btn gold block" data-act="redeem" disabled>Entregar ${cfg.mecanicos.giftQty} empacaduras</button>`
+      : `${validRow}<button type="button" class="btn block" data-act="purchase" disabled>Sumar sello</button>`)
+      + '<button type="button" class="link small" data-act="deactivate">Desactivar Club Mecánicos para este cliente</button>')
+    : `<section class="prog mecanicos off" data-program="mecanicos"><h3>${esc(PROGRAMS.mecanicos.name)}</h3>
+         <p class="status">Este cliente no tiene la tarjeta de mecánico.</p>
+         <button type="button" class="btn ghost block" data-act="activate">Activar tarjeta Club Mecánicos</button></section>`;
+
+  const wa = `https://wa.me/${waPhone(customer.phone)}?text=${encodeURIComponent(`Hola ${customer.name}, tu código del ${CONFIG.programName} es ${customer.code}. Guárdalo: lo necesitas para recuperar tu tarjeta si cambias de teléfono.`)}`;
+
+  box.innerHTML = `<article class="client${sH.ready || sM.ready ? ' ready' : ''}">
     <header><div><h2>${esc(customer.name)}</h2><p>${esc(customer.business)} · ${esc(customer.phone)}</p></div><code>${esc(customer.code)}</code></header>
-    ${slotsHtml(s, { small: true })}
-    <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s))}</p>
-    ${s.ready ? `<p class="reward-line">${esc(cfg.reward)}</p>` : ''}
+    <a class="link small" href="${wa}" target="_blank" rel="noopener">Reenviar el código por WhatsApp al número registrado</a>
     <div class="field"><label for="f-note">Nota de la compra (opcional)</label>
       <input id="f-note" maxlength="${LIMITS.noteMax}" placeholder="Pieza, factura o comentario"></div>
-    <div class="row wrap">
-      <button type="button" class="btn grow" id="buy">Registrar compra</button>
-      ${s.ready ? '<button type="button" class="btn gold grow" id="redeem">Canjear beneficio</button>' : ''}
-    </div>
-    <button type="button" class="link small" id="void">Anular el último movimiento</button>
-    ${last.length ? `<ul class="mini-history">${last.map((e) => `<li class="${e.type}"><span>${e.type === 'redeem' ? 'Canje' : 'Compra'}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`).join('')}</ul>` : ''}
+    ${habitualesBlock}
+    ${mecanicosBlock}
   </article>`;
 
   const note = () => box.querySelector('#f-note').value;
-  const act = async (type, okMsg) => {
+  const validBox = box.querySelector('#valid-mec');
+  const gated = box.querySelector('.prog.mecanicos [data-act="purchase"], .prog.mecanicos [data-act="redeem"]');
+  if (validBox && gated) {
+    const sync = () => { gated.disabled = !validBox.checked || (gated.dataset.act === 'redeem' && !refs.length); };
+    validBox.addEventListener('change', sync); sync();
+  }
+
+  // Una acción: bloquea, usa el identificador de la intención y muestra el resultado.
+  async function run(key, params, message) {
+    if (locked) return;
+    locked = true;
+    document.body.classList.add('cooling');
+    const opId = intents.get(key) ?? newOpId();
+    intents.set(key, opId);
     try {
-      const updated = await store.addEvent(code, { type, note: type === 'void' ? '' : note() });
-      const after = summarize(updated, cfg);
-      toast(okMsg(after, updated), 'ok');
+      const { customer: updated, duplicate } = await store.addEvent(code, { ...params, opId });
+      intents.delete(key);
+      toast(duplicate ? 'Eso ya estaba registrado: no se repitió.' : message(updated), 'ok');
     } catch (e) {
-      toast(e.code === 'NOT_READY' ? 'Todavía no alcanza la meta.' : e.code === 'NOTHING_TO_VOID' ? 'No hay nada que anular.' : 'No se pudo guardar. Inténtalo otra vez.', 'bad');
+      if (BUSINESS_ERRORS[e.code]) { intents.delete(key); toast(BUSINESS_ERRORS[e.code], 'bad'); }
+      else toast('No se pudo guardar. Vuelve a pulsar: no se duplicará.', 'bad');
     }
     await renderResult(root, box, code, onChange);
     onChange();
+    setTimeout(() => { locked = false; document.body.classList.remove('cooling'); }, COOLDOWN_MS);
+  }
+
+  const programOf = (el) => el.closest('[data-program]').dataset.program;
+  const confirmRepeat = async (s) => {
+    const ago = s.lastPurchaseAt ? (Date.now() - s.lastPurchaseAt) / 1000 : Infinity;
+    if (ago >= CONFIG.duplicateWindowSec) return true;
+    return confirmDialog({
+      title: '¿Compra repetida?',
+      text: `A ${customer.name} se le registró algo en este club hace ${ago < 60 ? 'menos de un minuto' : `${Math.round(ago / 60)} min`}. ¿Registrar otro movimiento?`,
+      ok: 'Registrar otro',
+    });
   };
 
-  box.querySelector('#buy').addEventListener('click', async () => {
-    const ago = s.lastPurchaseAt ? (Date.now() - s.lastPurchaseAt) / 1000 : Infinity;
-    if (ago < CONFIG.duplicateWindowSec) {
-      const ok = await confirmDialog({
-        title: '¿Compra repetida?',
-        text: `A ${customer.name} se le registró una compra hace ${ago < 60 ? 'menos de un minuto' : `${Math.round(ago / 60)} min`}. ¿Registrar otra?`,
-        ok: 'Registrar otra',
+  box.querySelector('.client').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn || btn.disabled || locked) return;
+    const program = programOf(btn);
+    const s = program === 'mecanicos' ? sM : sH;
+    const act = btn.dataset.act;
+    const name = customer.name;
+    const key = `${code}:${program}:${act}`;
+
+    if (act === 'purchase') {
+      if (!(await confirmRepeat(s))) return;
+      const valid = program === 'mecanicos' && validBox?.checked === true;
+      run(key, { program, type: 'purchase', note: note(), valid }, (u) => {
+        const a = summarize(u, program, cfg);
+        if (a.ready) return program === 'mecanicos' ? `${a.goal} de ${a.goal} · ${name} recibirá las empacaduras en su próxima compra` : `Sello ${a.goal} de ${a.goal} · café gratis habilitado para ${name}`;
+        return `Sello registrado · ${PROGRAMS[program].short} · ${name} · ${a.filled} de ${a.goal}`;
       });
-      if (!ok) return;
-    } else if (s.ready) {
+    } else if (act === 'redeem' && program === 'habituales') {
+      const ok = await confirmDialog({ title: `Confirmar el café de ${name}`, text: 'Confirma que ya se lo entregaste. La tarjeta vuelve a cero.', ok: 'Café entregado' });
+      if (ok) run(key, { program, type: 'redeem', note: note() }, () => `Café entregado · la tarjeta de ${name} vuelve a cero`);
+    } else if (act === 'redeem') {
+      if (!(await confirmRepeat(s))) return;
+      const giftRef = box.querySelector('#gift-ref').value;
       const ok = await confirmDialog({
-        title: 'Esta tarjeta ya tiene el beneficio listo',
-        text: 'La compra se guardará y contará para el siguiente ciclo. Si el cliente quiere su beneficio, usa «Canjear beneficio».',
-        ok: 'Registrar compra',
+        title: `Entregar las empacaduras a ${name}`,
+        text: `${cfg.mecanicos.giftQty} × ${giftRef}. Esta compra se usa para el premio y no suma sello. La tarjeta vuelve a cero.`,
+        ok: 'Entregado',
       });
-      if (!ok) return;
+      if (ok) run(key, { program, type: 'redeem', valid: true, giftRef, note: note() }, () => `Entrega registrada: ${cfg.mecanicos.giftQty} × ${giftRef} · la tarjeta de ${name} vuelve a cero`);
+    } else if (act === 'activate') {
+      const ok = await confirmDialog({ title: `Activar el Club Mecánicos a ${name}`, text: 'Solo para mecánicos autorizados por Lusitana. Su tarjeta aparecerá en su teléfono.', ok: 'Activar' });
+      if (ok) run(key, { program: 'mecanicos', type: 'access', active: true }, () => `Club Mecánicos activado para ${name}`);
+    } else if (act === 'deactivate') {
+      const ok = await confirmDialog({ title: `Desactivar el Club Mecánicos a ${name}`, text: 'Su tarjeta de mecánico dejará de verse. Los sellos se conservan si se vuelve a activar.', ok: 'Desactivar', danger: true });
+      if (ok) run(key, { program: 'mecanicos', type: 'access', active: false }, () => `Club Mecánicos desactivado para ${name}`);
+    } else if (act === 'void') {
+      const last = s.lastEvent;
+      const what = last.type === 'redeem' ? 'la entrega del premio' : 'el sello';
+      const ok = await confirmDialog({ title: 'Anular el último movimiento', text: `Se anulará ${what} del ${fmtDate(last.ts)} en ${PROGRAMS[program].short}. Queda anotado en el historial.`, ok: 'Anular', danger: true });
+      if (ok) run(key, { program, type: 'void' }, () => 'Movimiento anulado');
     }
-    act('purchase', (a, u) => `Compra registrada · ${u.name} · ${a.ready ? 'meta cumplida' : `${a.filled} de ${a.goal}`}`);
-  });
-
-  box.querySelector('#redeem')?.addEventListener('click', async () => {
-    const ok = await confirmDialog({
-      title: `Canjear el beneficio de ${customer.name}`,
-      text: `${cfg.reward}. La tarjeta vuelve a empezar y esto queda anotado.`,
-      ok: 'Canjear',
-    });
-    if (ok) act('redeem', (a, u) => `Canje registrado · ${u.name}`);
-  });
-
-  box.querySelector('#void').addEventListener('click', async () => {
-    const lastEvent = s.lastEvent;
-    if (!lastEvent) return toast('No hay nada que anular.', 'bad');
-    const what = lastEvent.type === 'redeem' ? 'el canje' : 'la compra';
-    const ok = await confirmDialog({
-      title: 'Anular el último movimiento',
-      text: `Se anulará ${what} del ${fmtDate(lastEvent.ts)}. Queda anotado en el historial.`,
-      ok: 'Anular', danger: true,
-    });
-    if (ok) act('void', (a, u) => `Movimiento anulado · ${u.name}`);
   });
 }
 
@@ -273,17 +356,27 @@ async function tabClientes(root, body) {
 
 /* ---------- Ajustes ---------- */
 
-async function tabAjustes(root, body, errors = {}) {
-  const cfg = await store.getConfig();
+async function tabAjustes(root, body, errors = {}, draft = null) {
+  const cfg = draft ?? await store.getConfig();
+  const err = (k) => (errors[k] ? `<p class="err" id="e-${k.replace('.', '-')}">${esc(errors[k])}</p>` : '');
+  const bad = (k) => (errors[k] ? ' bad' : '');
+  const refsText = typeof cfg.mecanicos.refsText === 'string' ? cfg.mecanicos.refsText : formatRefs(cfg.mecanicos.refs);
   body.innerHTML = `<form id="cfg" class="card-form" novalidate>
-    <h2>Meta y beneficio</h2>
-    <div class="field${errors.goal ? ' bad' : ''}"><label for="f-goal">Compras para ganar el beneficio</label>
-      <input id="f-goal" name="goal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.goal)}" aria-describedby="e-goal">
-      <small>Entre ${LIMITS.goalMin} y ${LIMITS.goalMax}. Cada compra suma un sello.</small><p class="err" id="e-goal">${esc(errors.goal ?? '')}</p></div>
-    <div class="field${errors.reward ? ' bad' : ''}"><label for="f-reward">Beneficio</label>
-      <textarea id="f-reward" name="reward" rows="3" maxlength="${LIMITS.rewardMax}" aria-describedby="e-reward">${esc(cfg.reward)}</textarea>
-      <small>Se muestra al cliente en su tarjeta. Máximo ${LIMITS.rewardMax} caracteres.</small><p class="err" id="e-reward">${esc(errors.reward ?? '')}</p></div>
-    <p class="aside left">El cambio se aplica a todas las tarjetas. Los canjes ya hechos conservan la meta con la que se hicieron.</p>
+    <h2>${esc(PROGRAMS.habituales.name)}</h2>
+    <div class="field${bad('habituales.goal')}"><label for="f-hgoal">Sellos para el café gratis</label>
+      <input id="f-hgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.habituales.goal)}">
+      <small>Cada visita con compra suma un sello. Al llegar a la meta el café queda disponible en ese momento.</small>${err('habituales.goal')}</div>
+    <h2>${esc(PROGRAMS.mecanicos.name)}</h2>
+    <div class="field${bad('mecanicos.goal')}"><label for="f-mgoal">Sellos para el premio</label>
+      <input id="f-mgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.mecanicos.goal)}">
+      <small>Cuenta una compra con repuestos de máquinas de café o rebanadoras. La compra siguiente se usa para entregar el premio.</small>${err('mecanicos.goal')}</div>
+    <div class="field${bad('mecanicos.giftQty')}"><label for="f-qty">Empacaduras de regalo</label>
+      <input id="f-qty" type="number" inputmode="numeric" min="${LIMITS.giftQtyMin}" max="${LIMITS.giftQtyMax}" step="1" value="${esc(cfg.mecanicos.giftQty)}">
+      <small>Mensaje en la tarjeta: «${esc(mechanicGiftText({ mecanicos: { giftQty: cfg.mecanicos.giftQty } }))}».</small>${err('mecanicos.giftQty')}</div>
+    <div class="field${bad('mecanicos.refs')}"><label for="f-refs">Referencias de empacaduras autorizadas</label>
+      <textarea id="f-refs" rows="5" spellcheck="false" placeholder="CÓDIGO | descripción">${esc(refsText)}</textarea>
+      <small>Una por línea, con el formato <span class="mono">CÓDIGO | descripción</span>. Al entregar el regalo, el personal elige una de esta lista.</small>${err('mecanicos.refs')}</div>
+    <p class="aside left">El cambio se aplica a todas las tarjetas. Los premios ya entregados conservan la meta con la que se entregaron.</p>
     <button class="btn block" type="submit">Guardar ajustes</button>
   </form>
   ${CONFIG.demo ? `<section class="card-form demo-tools"><h2>Herramientas de la demostración</h2>
@@ -293,10 +386,18 @@ async function tabAjustes(root, body, errors = {}) {
 
   body.querySelector('#cfg').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const data = { goal: body.querySelector('#f-goal').value, reward: body.querySelector('#f-reward').value };
-    const found = validateConfig(data);
-    if (Object.keys(found).length) return tabAjustes(root, body, found);
-    await store.saveConfig(data);
+    const refsText = body.querySelector('#f-refs').value;
+    const next = {
+      habituales: { goal: Number(body.querySelector('#f-hgoal').value) },
+      mecanicos: {
+        goal: Number(body.querySelector('#f-mgoal').value),
+        giftQty: Number(body.querySelector('#f-qty').value),
+        refs: parseRefs(refsText),
+      },
+    };
+    const found = validateConfig(next);
+    if (Object.keys(found).length) return tabAjustes(root, body, found, { ...next, mecanicos: { ...next.mecanicos, refsText } });
+    await store.saveConfig(next);
     toast('Ajustes guardados.');
     tabAjustes(root, body);
   });

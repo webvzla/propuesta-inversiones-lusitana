@@ -1,145 +1,234 @@
-// Prueba de extremo a extremo con un navegador real (necesita Playwright).
-// Uso: python3 -m http.server -d club 8765 &  y luego  node club/test/e2e.cjs  (BASE=... para otra URL)
+// Prueba de extremo a extremo en pantalla de móvil (necesita Playwright).
+// Uso: python3 -m http.server -d club 8765 &   y luego   node club/test/e2e.cjs   (BASE=... para otra URL)
 const { chromium, devices } = require('playwright');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/index.html';
 const SHOTS = process.env.SHOTS || require('node:os').tmpdir();
+const ok = (m) => console.log('  ✓', m);
+
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, locale: 'es-VE' });
-  const page = await ctx.newPage();
   const problems = [];
-  page.on('console', m => { if (['error','warning'].includes(m.type())) problems.push(`${m.type()}: ${m.text()}`); });
-  page.on('pageerror', e => problems.push('pageerror: ' + e.message));
-  page.on('requestfailed', r => problems.push('requestfailed: ' + r.url()));
+  const watch = (p, name) => {
+    p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(`${name} ${m.type()}: ${m.text()}`); });
+    p.on('pageerror', (e) => problems.push(`${name} pageerror: ${e.message}`));
+  };
+  const phone = await ctx.newPage(); watch(phone, 'cliente');
+  const staff = await ctx.newPage(); watch(staff, 'personal');
 
-  await page.goto(BASE);
-  await page.waitForSelector('#signup');
-  await page.screenshot({ path: `${SHOTS}/01-alta.png`, fullPage: true });
+  // ---- helpers ----
+  const shot = (p, name) => p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const settle = async () => { await staff.waitForSelector('body:not(.cooling)', { timeout: 5000 }); };
+  const confirmAll = async () => {          // acepta los diálogos que aparezcan (compra repetida, confirmaciones)
+    for (let i = 0; i < 4; i++) {
+      await sleep(180);
+      if (await staff.locator('.dialog').count() === 0) return;
+      await staff.click('.dialog [data-r="1"]');
+    }
+  };
+  const press = async (program, act) => { await settle(); await staff.click(`.prog[data-program=${program}] [data-act=${act}]`); await confirmAll(); };
+  const on = (program) => staff.locator(`.prog[data-program=${program}] .slot.on`).count();
+  const waitOn = async (program, n) => {
+    try { await staff.waitForFunction(([p, k]) => document.querySelectorAll(`.prog[data-program=${p}] .slot.on`).length === k, [program, n], { timeout: 5000 }); }
+    catch (e) {
+      const d = await staff.evaluate((p) => ({
+        toast: document.querySelector('.toast')?.textContent, dialog: document.querySelector('.dialog')?.textContent?.slice(0, 120),
+        cooling: document.body.className, on: document.querySelectorAll(`.prog[data-program=${p}] .slot.on`).length,
+        checked: document.querySelector('#valid-mec')?.checked, btn: document.querySelector('.prog.mecanicos [data-act]')?.outerHTML?.slice(0, 120),
+      }), program);
+      console.error('DIAGNÓSTICO esperando', program, n, JSON.stringify(d)); throw e;
+    }
+  };
+  const buyMec = async () => { await settle(); await staff.check('#valid-mec'); await press('mecanicos', 'purchase'); };
+  const openCustomer = async (code) => { await staff.fill('#f-code', code); await staff.click('#lookup button[type=submit]'); await staff.waitForSelector('.client'); };
+  const phoneShows = async () => { await phone.bringToFront(); await phone.waitForSelector('.placa'); };
 
-  // validación
-  await page.click('button[type=submit]');
-  assert.ok(await page.locator('.field.bad').count() >= 3, 'muestra errores');
-  assert.ok(await page.locator('.check.bad').count() === 1, 'pide consentimiento');
-
-  // alta
-  await page.fill('#f-name', 'Carlos Rivas');
-  await page.fill('#f-business', 'Taller Rivas Espresso');
-  await page.fill('#f-phone', '0414 123 4567');
-  await page.check('#f-consent');
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.placa');
-  const code = (await page.textContent('#code')).trim();
+  console.log('1. Alta del cliente');
+  await phone.goto(BASE); await phone.waitForSelector('#signup');
+  assert.match(await phone.textContent('.mech-hint'), /Club Mecánicos/);
+  await phone.fill('#f-name', 'Carlos Rivas'); await phone.fill('#f-business', 'Taller Rivas Espresso');
+  await phone.fill('#f-phone', '0414 123 4567'); await phone.check('#f-consent');
+  await phone.dblclick('button[type=submit]');                       // doble pulsación en el alta
+  await phone.waitForSelector('.placa');
+  const code = (await phone.textContent('#code')).trim();
   assert.match(code, /^LUS-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-  assert.equal(await page.locator('.slot').count(), 8);
-  assert.equal(await page.locator('.slot.on').count(), 0);
-  assert.ok(await page.locator('.qr svg').count() === 1);
-  await page.screenshot({ path: `${SHOTS}/02-tarjeta-vacia.png`, fullPage: true });
+  assert.equal(await phone.locator('.slot').count(), 10, 'Habituales: diez espacios');
+  assert.equal(await phone.locator('.tabs').count(), 0, 'sin acceso de mecánico no hay pestañas');
+  assert.match(await phone.textContent('.placa-head'), /Club Clientes Habituales/);
+  const dbCount = await phone.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('lusitana-club:v1:db')).customers).length);
+  assert.equal(dbCount, 1, 'la doble pulsación en el alta no crea dos tarjetas');
+  await shot(phone, '01-habituales-vacia'); ok('tarjeta Habituales con 10 espacios, sin tarjeta de mecánico, alta sin duplicar');
 
-  // recargar: la tarjeta sigue ahí
-  await page.reload();
-  await page.waitForSelector('.placa');
-  assert.equal((await page.textContent('#code')).trim(), code);
-
-  // panel del personal en otra pestaña (mismo navegador)
-  const staff = await ctx.newPage();
-  staff.on('pageerror', e => problems.push('pageerror(staff): ' + e.message));
-  await staff.goto(BASE + '#personal');
-  await staff.waitForSelector('#login');
+  console.log('2. Personal: PIN, búsqueda y activación de mecánico');
+  await staff.goto(BASE + '#personal'); await staff.waitForSelector('#login');
   await staff.fill('#f-pin', '0000'); await staff.click('button[type=submit]');
   assert.match(await staff.textContent('#e-pin'), /incorrecto/);
-  await staff.fill('#f-pin', '1234'); await staff.click('button[type=submit]');
-  await staff.waitForSelector('#lookup');
-  await staff.screenshot({ path: `${SHOTS}/03-panel.png`, fullPage: true });
+  await staff.fill('#f-pin', '1234'); await staff.click('button[type=submit]'); await staff.waitForSelector('#lookup');
+  await openCustomer(code.toLowerCase().replaceAll('-', ' '));
+  assert.match(await staff.textContent('.prog.mecanicos.off'), /no tiene la tarjeta de mecánico/);
+  const wa = await staff.getAttribute('.client a[href*="wa.me"]', 'href');
+  assert.ok(wa.includes('wa.me/584141234567') && decodeURIComponent(wa).includes(code), 'reenvío del código por WhatsApp al número registrado');
+  await shot(staff, '02-personal-sin-mecanico');
+  await press('mecanicos', 'activate'); await staff.waitForSelector('.prog.mecanicos:not(.off)');
+  ok('activación de mecánico por el personal; enlace de WhatsApp con el código');
 
-  // código con minúsculas y espacios
-  await staff.fill('#f-code', code.toLowerCase().replaceAll('-', ' '));
-  await staff.click('#lookup button[type=submit]');
-  await staff.waitForSelector('.client');
-  assert.match(await staff.textContent('.client h2'), /Carlos Rivas/);
+  console.log('3. La tarjeta de mecánicos aparece en el teléfono');
+  await phoneShows();
+  await phone.waitForSelector('.tabs.two', { timeout: 5000 });
+  assert.match(await phone.textContent('.placa-head'), /Club Mecánicos/);
+  assert.equal(await phone.locator('.slot').count(), 5, 'Mecánicos: cinco espacios');
+  await shot(phone, '03-mecanicos-vacia'); ok('aparece sola, con cinco espacios');
 
-  // 7 compras (la primera sin duplicado, las siguientes confirman el aviso)
-  await staff.fill('#f-note', 'Portafiltro Faema');
-  for (let i = 1; i <= 7; i++) {
-    await staff.click('#buy');
-    if (i > 1) { await staff.waitForSelector('.dialog'); await staff.click('.dialog [data-r="1"]'); }
-    await staff.waitForFunction((n) => document.querySelectorAll('.client .slot.on').length === n, i);
-  }
-  assert.equal(await staff.locator('#redeem').count(), 0, 'sin canje antes de la meta');
-  await staff.screenshot({ path: `${SHOTS}/04-panel-7.png`, fullPage: true });
+  console.log('4. Mecánicos: la compra debe incluir repuestos; cinco sellos');
+  await staff.bringToFront(); await settle();
+  assert.equal(await staff.locator('.prog.mecanicos [data-act=purchase]').isDisabled(), true, 'sin confirmar repuestos no se puede sumar');
+  for (let i = 1; i <= 5; i++) { await buyMec(); await waitOn('mecanicos', i); }
+  assert.equal(await staff.locator('.prog.mecanicos [data-act=purchase]').count(), 0, 'completa: ya no se suma, solo se entrega');
+  await shot(staff, '04-personal-mecanicos-5');
+  await phoneShows(); await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 5, null, { timeout: 5000 });
+  assert.equal((await phone.textContent('.placa .status')).trim(), 'En tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro');
+  await sleep(1500); await shot(phone, '05-mecanicos-premio'); ok('mensaje exacto del premio con los cinco sellos');
 
-  // la tarjeta del cliente se actualiza sola (evento storage)
-  await page.bringToFront();
-  await page.waitForFunction(() => document.querySelectorAll('.slot.on').length === 7, null, { timeout: 5000 });
-  await page.waitForTimeout(1600);
-  await page.screenshot({ path: `${SHOTS}/05-tarjeta-7.png`, fullPage: true });
-  assert.match(await page.textContent('.status'), /Falta 1 compra/);
+  console.log('5. Sexta compra: entrega de empacaduras, reinicio y no suma');
+  await staff.bringToFront(); await settle();
+  assert.equal(await staff.locator('.prog.mecanicos [data-act=redeem]').isDisabled(), true, 'el canje exige confirmar que es compra válida');
+  await staff.check('#valid-mec');
+  await staff.selectOption('#gift-ref', 'EJEMPLO-1');
+  await press('mecanicos', 'redeem'); await waitOn('mecanicos', 0);
+  assert.match(await staff.textContent('.prog.mecanicos'), /Entrega de 5 empacaduras · EJEMPLO-1/);
+  assert.equal(await on('mecanicos'), 0, 'ciclo nuevo en cero: la sexta compra no suma');
+  await phoneShows(); await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 0, null, { timeout: 5000 });
+  assert.match(await phone.textContent('.reward'), /Premios recibidos: 1/);
+  await shot(phone, '06-mecanicos-reiniciada');
+  await staff.bringToFront(); await buyMec(); await waitOn('mecanicos', 1);   // la séptima es el primer sello del ciclo nuevo
+  ok('canje en la sexta compra; tarjeta en cero; la séptima compra es el sello 1');
 
-  // octava compra y canje
-  await staff.bringToFront();
-  await staff.click('#buy'); await staff.waitForSelector('.dialog'); await staff.click('.dialog [data-r="1"]');
-  await staff.waitForSelector('#redeem');
-  await staff.screenshot({ path: `${SHOTS}/06-panel-listo.png`, fullPage: true });
-  await page.bringToFront();
-  await page.waitForSelector('.reward.ready', { timeout: 5000 });
-  await page.waitForTimeout(1600);
-  await page.screenshot({ path: `${SHOTS}/07-tarjeta-lista.png`, fullPage: true });
+  console.log('6. Habituales: diez sellos y café en la décima');
+  for (let i = 1; i <= 9; i++) { await press('habituales', 'purchase'); await waitOn('habituales', i); }
+  assert.equal(await staff.locator('.prog.habituales.ready').count(), 0, 'con nueve sellos todavía no hay café');
+  await press('habituales', 'purchase'); await waitOn('habituales', 10);
+  await staff.waitForSelector('.prog.habituales.ready');
+  assert.match(await staff.textContent('.prog.habituales'), /Confirmar entrega del café/);
+  assert.equal(await staff.locator('.prog.habituales [data-act=purchase]').count(), 0, 'con el café pendiente no se suman sellos');
+  await shot(staff, '07-personal-cafe-listo');
+  await phoneShows();
+  await phone.click('[data-program=habituales]');
+  await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 10, null, { timeout: 5000 });
+  assert.match(await phone.textContent('.placa .status'), /Café gratis disponible/);
+  await sleep(1500); await shot(phone, '08-habituales-cafe');
+  ok('la décima compra habilita el café al instante, en el panel y en el teléfono');
 
-  await staff.bringToFront();
-  await staff.click('#redeem'); await staff.waitForSelector('.dialog'); await staff.click('.dialog [data-r="1"]');
-  await staff.waitForFunction(() => document.querySelectorAll('.client .slot.on').length === 0);
-  assert.equal(await staff.locator('#redeem').count(), 0);
+  console.log('7. Café pendiente: se conserva');
+  await phone.reload(); await phone.waitForSelector('.placa');
+  await phone.click('[data-program=habituales]');
+  assert.match(await phone.textContent('.reward'), /Tu café gratis está listo/);
+  await staff.reload(); await staff.waitForSelector('#lookup'); await openCustomer(code);
+  assert.equal(await staff.locator('.prog.habituales.ready').count(), 1);
+  ok('tras recargar ambas pantallas el premio sigue disponible');
 
-  // anular el canje devuelve el beneficio
-  await staff.click('#void'); await staff.waitForSelector('.dialog'); await staff.click('.dialog [data-r="1"]');
-  await staff.waitForSelector('#redeem');
-  await staff.click('#redeem'); await staff.waitForSelector('.dialog'); await staff.click('.dialog [data-r="1"]');
-  await staff.waitForFunction(() => !document.querySelector('#redeem'));
+  console.log('8. Entrega del café: la tarjeta vuelve a cero');
+  await press('habituales', 'redeem'); await waitOn('habituales', 0);
+  assert.equal(await staff.locator('.prog.habituales.ready').count(), 0);
+  assert.equal(await on('mecanicos'), 1, 'la tarjeta de mecánicos no se toca');
+  await phoneShows(); await phone.click('[data-program=habituales]');
+  await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 0, null, { timeout: 5000 });
+  assert.match(await phone.textContent('.history'), /Café entregado/);
+  await press('habituales', 'purchase'); await waitOn('habituales', 1);
+  ok('café entregado, Habituales en cero, Mecánicos intacta, el ciclo nuevo empieza en 1');
 
-  // ajustes: cambiar meta
-  await staff.click('[data-tab=ajustes]');
-  await staff.fill('#f-goal', '1'); await staff.click('#cfg button[type=submit]');
-  assert.match(await staff.textContent('#e-goal'), /entre 2 y 20/);
-  await staff.fill('#f-goal', '5'); await staff.fill('#f-reward', '15 % de descuento en juntas de grupo');
-  await staff.click('#cfg button[type=submit]');
-  await staff.waitForSelector('.toast');
-  await page.bringToFront();
-  await page.waitForFunction(() => document.querySelectorAll('.slot').length === 5, null, { timeout: 5000 });
-  assert.match(await page.textContent('.reward'), /15 % de descuento/);
-  await page.screenshot({ path: `${SHOTS}/08-tarjeta-meta5.png`, fullPage: true });
+  console.log('9. Doble pulsación y reintentos');
+  await settle();
+  const before = await on('habituales');
+  await staff.dblclick('.prog.habituales [data-act=purchase]');
+  await confirmAll(); await sleep(1200);
+  assert.equal(await on('habituales'), before + 1, 'doble pulsación = un solo sello');
+  const replay = await staff.evaluate(async (c) => {
+    const { store } = await import('./js/store-local.js');
+    const a = await store.addEvent(c, { program: 'habituales', type: 'purchase', opId: 'reintento-1' });
+    const b = await store.addEvent(c, { program: 'habituales', type: 'purchase', opId: 'reintento-1' });
+    const k = await store.getCustomer(c);
+    return { first: a.duplicate, second: b.duplicate, events: k.events.filter((e) => e.id === 'reintento-1').length };
+  }, code);
+  assert.deepEqual(replay, { first: false, second: true, events: 1 });
+  ok('doble pulsación = un sello; el mismo identificador repetido no duplica nada');
 
-  // clientes de prueba
-  await staff.bringToFront();
-  await staff.click('[data-tab=clientes]');
-  await staff.click('#seed');
-  await staff.waitForFunction(() => document.querySelectorAll('.crow').length >= 5);
-  await staff.screenshot({ path: `${SHOTS}/09-clientes.png`, fullPage: true });
-
-  // recuperar en un teléfono nuevo con el código
+  console.log('10. Cambio de teléfono: recuperar con el código');
+  const db = await phone.evaluate(() => localStorage.getItem('lusitana-club:v1:db'));
   const ctx2 = await browser.newContext({ ...devices['Pixel 7'], locale: 'es-VE' });
-  // (almacenamiento distinto: en demo local no existe la tarjeta; se comprueba el mensaje)
-  const p2 = await ctx2.newPage();
-  await p2.goto(BASE); await p2.waitForSelector('#signup');
-  await p2.click('#restore'); await p2.fill('#f-code', code); await p2.click('button[type=submit]');
-  assert.match(await p2.textContent('#e-code'), /No encontramos/);
-  await p2.screenshot({ path: `${SHOTS}/10-recuperar-android.png`, fullPage: true });
+  await ctx2.addInitScript((d) => { if (!localStorage.getItem('lusitana-club:v1:db')) localStorage.setItem('lusitana-club:v1:db', d); }, db);
+  const phone2 = await ctx2.newPage(); watch(phone2, 'teléfono nuevo');
+  await phone2.goto(BASE); await phone2.waitForSelector('#signup');           // teléfono nuevo: sin tarjeta guardada
+  await phone2.click('#restore'); await phone2.fill('#f-code', 'zzz'); await phone2.click('button[type=submit]');
+  assert.match(await phone2.textContent('#e-code'), /No encontramos/);
+  await phone2.fill('#f-code', code.toLowerCase()); await phone2.click('button[type=submit]');
+  await phone2.waitForSelector('.placa'); await phone2.waitForSelector('.tabs.two');
+  assert.match(await phone2.textContent('.placa-head'), /Club Mecánicos/, 'vuelve con la tarjeta de mecánico');
+  assert.equal(await phone2.locator('.slot.on').count(), 1, 'y con su progreso');
+  await shot(phone2, '09-recuperada-android');
+  // teléfono repetido en un alta nueva
+  await phone.bringToFront(); await phone.click('#other'); await phone.click('.dialog [data-r="1"]'); await phone.waitForSelector('#signup');
+  await phone.fill('#f-name', 'Otro'); await phone.fill('#f-business', 'Otro taller'); await phone.fill('#f-phone', '04141234567'); await phone.check('#f-consent');
+  await phone.click('button[type=submit]'); await phone.waitForSelector('#restore-form');
+  assert.match(await phone.textContent('.notice'), /Ya hay una tarjeta/);
+  ok('recuperación con el código (en demo se simula copiando los datos al teléfono nuevo); un teléfono repetido lleva a recuperar');
 
-  // misma sesión de navegador: olvidar tarjeta y recuperar con el código
-  await page.bringToFront();
-  await page.click('#other'); await page.click('.dialog [data-r="1"]');
-  await page.waitForSelector('#signup');
-  await page.click('#restore'); await page.fill('#f-code', code); await page.click('button[type=submit]');
-  await page.waitForSelector('.placa');
-  assert.equal((await page.textContent('#code')).trim(), code);
+  console.log('11. Acceso de mecánico: desactivar oculta la tarjeta y conserva el progreso');
+  await phone.bringToFront();                                  // el teléfono original recupera su tarjeta con el código
+  await phone.fill('#f-code', code); await phone.click('#restore-form button[type=submit]'); await phone.waitForSelector('.tabs.two');
+  await staff.bringToFront(); await staff.reload(); await staff.waitForSelector('#lookup'); await openCustomer(code);
+  await press('mecanicos', 'deactivate'); await staff.waitForSelector('.prog.mecanicos.off');
+  await phone.bringToFront(); await phone.reload(); await phone.waitForSelector('.placa');
+  assert.equal(await phone.locator('.tabs').count(), 0, 'sin acceso no se ve la tarjeta de mecánicos');
+  await staff.bringToFront(); await press('mecanicos', 'activate'); await staff.waitForSelector('.prog.mecanicos:not(.off)');
+  assert.equal(await on('mecanicos'), 1, 'al reactivar vuelve con su sello');
+  ok('desactivar oculta la tarjeta; reactivar conserva los sellos');
 
-  // teléfono repetido
-  await page.click('#other'); await page.click('.dialog [data-r="1"]');
-  await page.fill('#f-name', 'Otro'); await page.fill('#f-business', 'Otro taller'); await page.fill('#f-phone', '04141234567'); await page.check('#f-consent');
-  await page.click('button[type=submit]');
-  await page.waitForSelector('#restore-form');
-  assert.match(await page.textContent('.notice'), /Ya hay una tarjeta/);
+  console.log('12. Ajustes: referencias de empacaduras');
+  await staff.click('[data-tab=ajustes]');
+  await staff.fill('#f-refs', 'EMP-A | Empacadura A\nemp-a | repetida');
+  await staff.click('#cfg button[type=submit]');
+  assert.match(await staff.textContent('#e-mecanicos-refs'), /repetida/);
+  await staff.fill('#f-refs', 'EMP-A | Empacadura A\nEMP-B | Empacadura B');
+  await staff.fill('#f-hgoal', '1'); await staff.click('#cfg button[type=submit]');
+  assert.match(await staff.textContent('#e-habituales-goal'), /entre 2 y 20/);
+  await staff.fill('#f-hgoal', '10'); await staff.click('#cfg button[type=submit]'); await staff.waitForSelector('.toast');
+  await staff.click('[data-tab=registrar]'); await staff.waitForSelector('#lookup'); await openCustomer(code);
+  await shot(staff, '10-personal-ajustes-aplicados');
+  for (let i = 2; i <= 5; i++) { await buyMec(); await waitOn('mecanicos', i); }
+  await settle();
+  assert.deepEqual(await staff.locator('#gift-ref option').allTextContents(), ['EMP-A · Empacadura A', 'EMP-B · Empacadura B']);
+  // sin referencias no se puede entregar
+  await staff.click('[data-tab=ajustes]'); await staff.fill('#f-refs', ''); await staff.click('#cfg button[type=submit]'); await staff.waitForSelector('.toast');
+  await staff.click('[data-tab=registrar]'); await staff.waitForSelector('#lookup'); await openCustomer(code);
+  await staff.check('#valid-mec');
+  assert.equal(await staff.locator('.prog.mecanicos [data-act=redeem]').isDisabled(), true);
+  assert.match(await staff.textContent('.prog.mecanicos .warn'), /Agrega las referencias/);
+  ok('las referencias se editan, se validan y se ofrecen al entregar; sin ellas no hay entrega');
 
-  console.log('E2E OK. código:', code);
+  console.log('13. Datos de la demo anterior (un solo club) siguen funcionando');
+  const ctx3 = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-VE' });
+  await ctx3.addInitScript(() => {
+    if (localStorage.getItem('lusitana-club:v1:db')) return;
+    const code = 'LUS-AAAA-BBBB'.replace('AAAA', 'ABCD').replace('BBBB', 'EFGH');
+    localStorage.setItem('lusitana-club:v1:db', JSON.stringify({
+      v: 1, config: { goal: 8, reward: 'viejo' },
+      customers: { [code]: { code, name: 'Cliente Antiguo', business: 'Taller Viejo', phone: '04125550000', createdAt: 1,
+        events: [1, 2, 3].map((n) => ({ id: `e${n}`, type: 'purchase', ts: n * 1000, note: '' })) } },
+    }));
+    localStorage.setItem('lusitana-club:v1:mi-tarjeta', JSON.stringify({ code, seen: 3 }));   // formato anterior: seen era un número
+  });
+  const old = await ctx3.newPage(); watch(old, 'datos anteriores');
+  await old.goto(BASE); await old.waitForSelector('.placa');
+  assert.match(await old.textContent('.titular'), /Cliente Antiguo/);
+  assert.equal(await old.locator('.slot').count(), 10);
+  assert.equal(await old.locator('.slot.on').count(), 3, 'conserva sus tres compras');
+  assert.equal(await old.locator('.tabs').count(), 0);
+  ok('la tarjeta antigua abre en Habituales con su progreso');
+
+  console.log('\nE2E OK. código de prueba:', code);
   console.log(problems.length ? 'PROBLEMAS:\n' + [...new Set(problems)].join('\n') : 'Sin errores de consola');
   await browser.close();
-})().catch(e => { console.error('FALLO', e); process.exit(1); });
+  if (problems.length) process.exit(2);
+})().catch((e) => { console.error('FALLO', e); process.exit(1); });

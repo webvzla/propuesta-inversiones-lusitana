@@ -14,10 +14,16 @@ export const CONFIG = {
   programName: 'Club de Talleres Lusitana',
   businessName: 'Inversiones Lusitana',
 
-  // Valores iniciales, sin acordar con el cliente. Se editan en el panel.
+  // Valores iniciales (se editan en el panel, pestaña Ajustes).
+  // Las referencias de empacaduras autorizadas para el regalo las define Lusitana:
+  // la de ejemplo solo existe en la demostración.
   defaults: {
-    goal: 8,
-    reward: 'Beneficio de prueba: 10 % de descuento en tu próxima compra de repuestos',
+    habituales: { goal: 10 },
+    mecanicos: {
+      goal: 5,
+      giftQty: 5,
+      refs: [{ ref: 'EJEMPLO-1', label: 'Empacadura de portafiltro (ejemplo: Lusitana define las reales)' }],
+    },
   },
 
   // Solo para la demo. El panel real debe autenticarse en el servidor.

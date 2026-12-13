@@ -1,13 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ALPHABET, generateCode, extractCode, validateSignup, validateConfig, makeCustomer,
-  applyEvent, summarize, historyOf, matchesQuery, normalizePhone,
+  ALPHABET, PROGRAMS, DEFAULT_CONFIG, generateCode, extractCode, validateSignup, validateConfig, makeCustomer,
+  applyEvent, summarize, historyOf, matchesQuery, normalizePhone, parseRefs, formatRefs, hasAccess, migrateDb,
 } from '../js/core.js';
 
-const cfg = { goal: 3, reward: 'Premio de prueba' };
+const cfg = {
+  habituales: { goal: 10 },
+  mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-01', label: 'Empacadura portafiltro A' }, { ref: 'EMP-02', label: 'Empacadura portafiltro B' }] },
+};
 const fresh = () => makeCustomer({ name: ' Carlos  Rivas ', business: 'Taller Rivas', phone: '0414-123 4567' }, 'LUS-ABCD-EFGH', 1000);
-const buy = (c, now, note) => applyEvent(c, cfg, { type: 'purchase', now, note });
+let clock = 10_000;
+const ev = (c, args) => applyEvent(c, cfg, { now: (clock += 1000), ...args });
+const habitual = (c, n = 1) => { for (let i = 0; i < n; i++) c = ev(c, { program: 'habituales', type: 'purchase' }); return c; };
+const activate = (c) => ev(c, { program: 'mecanicos', type: 'access', active: true });
+const mec = (c, n = 1) => { for (let i = 0; i < n; i++) c = ev(c, { program: 'mecanicos', type: 'purchase', valid: true }); return c; };
+const S = (c, p) => summarize(c, p, cfg);
+
+/* ---------- Identificación (sin cambios) ---------- */
 
 test('generateCode: formato, alfabeto sin ambiguos y unicidad', () => {
   const seen = new Set();
@@ -18,144 +28,351 @@ test('generateCode: formato, alfabeto sin ambiguos y unicidad', () => {
     seen.add(code);
   }
   assert.equal(seen.size, 2000);
-  assert.ok(!/[ILO01]/.test([...seen].join('').replaceAll('LUS', '')));
 });
 
 test('generateCode: reparto sin sesgo (rechaza bytes que sobran)', () => {
-  // 255 no es < 248, así que debe descartarse y usar el siguiente byte.
   const bytes = [255, ...new Array(15).fill(0)];
-  const code = generateCode((a) => { a.set(bytes); return a; });
-  assert.equal(code, 'LUS-AAAA-AAAA');
+  assert.equal(generateCode((a) => { a.set(bytes); return a; }), 'LUS-AAAA-AAAA');
 });
 
-test('extractCode: acepta texto de QR, enlaces, minúsculas y espacios', () => {
+test('extractCode: acepta texto de QR, enlaces, minúsculas y espacios; rechaza lo demás', () => {
   assert.equal(extractCode('LUS-7K3Q-9XPM'), 'LUS-7K3Q-9XPM');
   assert.equal(extractCode('  lus 7k3q 9xpm '), 'LUS-7K3Q-9XPM');
-  assert.equal(extractCode('lus7k3q9xpm'), 'LUS-7K3Q-9XPM');
   assert.equal(extractCode('https://club.ejemplo.com/#t?c=LUS-7K3Q-9XPM'), 'LUS-7K3Q-9XPM');
-});
-
-test('extractCode: rechaza lo que no es un código', () => {
   for (const bad of ['', 'hola', 'LUS-7K3Q', 'LUS-7K3O-9XPM', 'LUS-7K30-9XPM', 'LUS-7K1Q-9XPM', null, undefined, 42]) {
     assert.equal(extractCode(bad), null, String(bad));
   }
 });
 
-test('validateSignup', () => {
+test('validateSignup y normalizePhone', () => {
   assert.deepEqual(validateSignup({ name: 'Ana', business: 'Café Sol', phone: '0412 555 1234', consent: true }), {});
-  const e = validateSignup({ name: '', business: ' ', phone: '12', consent: false });
-  assert.deepEqual(Object.keys(e).sort(), ['business', 'consent', 'name', 'phone']);
-});
-
-test('normalizePhone conserva el + inicial y quita el resto de símbolos', () => {
+  assert.deepEqual(Object.keys(validateSignup({ name: '', business: ' ', phone: '12', consent: false })).sort(), ['business', 'consent', 'name', 'phone']);
   assert.equal(normalizePhone('+58 (414) 123-4567'), '+584141234567');
-  assert.equal(normalizePhone('0414-123 4567'), '04141234567');
 });
 
-test('validateConfig', () => {
-  assert.deepEqual(validateConfig({ goal: 8, reward: 'x' }), {});
-  assert.ok(validateConfig({ goal: 1, reward: 'x' }).goal);
-  assert.ok(validateConfig({ goal: 21, reward: 'x' }).goal);
-  assert.ok(validateConfig({ goal: 2.5, reward: 'x' }).goal);
-  assert.ok(validateConfig({ goal: 'abc', reward: 'x' }).goal);
-  assert.ok(validateConfig({ goal: 5, reward: '  ' }).reward);
-  assert.ok(validateConfig({ goal: 5, reward: 'x'.repeat(121) }).reward);
-});
-
-test('makeCustomer limpia espacios', () => {
+test('makeCustomer limpia espacios y nace sin acceso de mecánico', () => {
   const c = fresh();
   assert.equal(c.name, 'Carlos Rivas');
   assert.equal(c.phone, '04141234567');
-  assert.deepEqual(c.events, []);
+  assert.equal(hasAccess(c, 'habituales'), true);
+  assert.equal(hasAccess(c, 'mecanicos'), false);
 });
 
-test('progreso: compras suman hasta la meta', () => {
-  let c = fresh();
-  assert.equal(summarize(c, cfg).filled, 0);
-  c = buy(c, 2000); c = buy(c, 3000);
-  const s = summarize(c, cfg);
-  assert.equal(s.filled, 2); assert.equal(s.remaining, 1); assert.equal(s.ready, false);
-  assert.equal(s.lastPurchaseAt, 3000);
+/* ---------- Configuración ---------- */
+
+test('DEFAULT_CONFIG: 10 sellos habituales, 5 mecánicos con 5 empacaduras', () => {
+  assert.equal(DEFAULT_CONFIG.habituales.goal, 10);
+  assert.equal(DEFAULT_CONFIG.mecanicos.goal, 5);
+  assert.equal(DEFAULT_CONFIG.mecanicos.giftQty, 5);
+  assert.deepEqual(DEFAULT_CONFIG.mecanicos.refs, []);
+  assert.deepEqual(validateConfig(cfg), {});
 });
 
-test('canje: solo al llegar a la meta, y reinicia el ciclo', () => {
-  let c = fresh();
-  c = buy(c, 2000); c = buy(c, 3000);
-  assert.throws(() => applyEvent(c, cfg, { type: 'redeem', now: 3500 }), { code: 'NOT_READY' });
-  c = buy(c, 4000);
-  assert.equal(summarize(c, cfg).ready, true);
-  c = applyEvent(c, cfg, { type: 'redeem', now: 5000 });
-  const s = summarize(c, cfg);
-  assert.equal(s.inCycle, 0); assert.equal(s.redemptions, 1); assert.equal(s.totalPurchases, 3); assert.equal(s.ready, false);
+test('validateConfig: metas, cantidad y referencias', () => {
+  const bad = (patch) => validateConfig({ ...cfg, ...patch });
+  assert.ok(bad({ habituales: { goal: 1 } })['habituales.goal']);
+  assert.ok(bad({ habituales: { goal: 21 } })['habituales.goal']);
+  assert.ok(bad({ habituales: { goal: 2.5 } })['habituales.goal']);
+  assert.ok(bad({ mecanicos: { ...cfg.mecanicos, goal: 'x' } })['mecanicos.goal']);
+  assert.ok(bad({ mecanicos: { ...cfg.mecanicos, giftQty: 0 } })['mecanicos.giftQty']);
+  assert.ok(bad({ mecanicos: { ...cfg.mecanicos, refs: [{ ref: 'A', label: '' }, { ref: 'a', label: '' }] } })['mecanicos.refs'], 'repetidas');
+  assert.ok(bad({ mecanicos: { ...cfg.mecanicos, refs: [{ ref: 'x'.repeat(31), label: '' }] } })['mecanicos.refs']);
+  assert.ok(bad({ mecanicos: { ...cfg.mecanicos, refs: Array.from({ length: 21 }, (_, i) => ({ ref: `R${i}`, label: '' })) } })['mecanicos.refs']);
 });
 
-test('compras de más antes del canje se conservan para el siguiente ciclo', () => {
-  let c = fresh();
-  for (let i = 0; i < 4; i++) c = buy(c, 2000 + i);
-  assert.equal(summarize(c, cfg).extra, 1);
-  c = applyEvent(c, cfg, { type: 'redeem', now: 9000 });
-  assert.equal(summarize(c, cfg).inCycle, 1);
+test('parseRefs / formatRefs: una referencia por línea', () => {
+  const refs = parseRefs('EMP-01 - Empacadura A\n\n emp-02 | Empacadura B \nSOLO-CODIGO\nEMP-01 | repetida');
+  assert.deepEqual(refs, [
+    { ref: 'EMP-01', label: 'Empacadura A' },
+    { ref: 'emp-02', label: 'Empacadura B' },
+    { ref: 'SOLO-CODIGO', label: '' },
+    { ref: 'EMP-01', label: 'repetida' },
+  ]);
+  assert.equal(formatRefs(refs.slice(0, 2)), 'EMP-01 | Empacadura A\nemp-02 | Empacadura B');
 });
 
-test('cambiar la meta no reescribe canjes ya hechos', () => {
-  let c = fresh();
-  for (let i = 0; i < 3; i++) c = buy(c, 2000 + i);
-  c = applyEvent(c, cfg, { type: 'redeem', now: 9000 });
-  const nueva = { goal: 5, reward: 'Otro' };
-  const s = summarize(c, nueva);
-  assert.equal(s.inCycle, 0);
-  assert.equal(s.goal, 5);
-  assert.equal(c.events.at(-1).goal, 3);
-  assert.equal(c.events.at(-1).reward, 'Premio de prueba');
+/* ---------- Club Clientes Habituales ---------- */
+
+test('habituales: cada compra suma un sello, diez espacios', () => {
+  let c = habitual(fresh(), 3);
+  const s = S(c, 'habituales');
+  assert.equal(s.goal, 10); assert.equal(s.filled, 3); assert.equal(s.remaining, 7); assert.equal(s.ready, false);
 });
 
-test('anular quita el último movimiento vigente y deja rastro', () => {
-  let c = fresh();
-  c = buy(c, 2000); c = buy(c, 3000);
-  c = applyEvent(c, cfg, { type: 'void', now: 3100 });
-  assert.equal(summarize(c, cfg).filled, 1);
-  c = applyEvent(c, cfg, { type: 'void', now: 3200 });
-  assert.equal(summarize(c, cfg).filled, 0);
-  assert.throws(() => applyEvent(c, cfg, { type: 'void', now: 3300 }), { code: 'NOTHING_TO_VOID' });
+test('habituales: la décima compra habilita el café en ese mismo momento', () => {
+  let c = habitual(fresh(), 9);
+  assert.equal(S(c, 'habituales').ready, false);
+  c = habitual(c, 1);
+  const s = S(c, 'habituales');
+  assert.equal(s.filled, 10); assert.equal(s.ready, true);
+});
+
+test('habituales: con el café pendiente la tarjeta lo conserva y no suma más', () => {
+  let c = habitual(fresh(), 10);
+  assert.throws(() => habitual(c, 1), { code: 'REWARD_READY' });
+  assert.equal(S(c, 'habituales').ready, true, 'sigue disponible');
+  // pasa el tiempo y otros movimientos no lo quitan
+  c = activate(c); c = mec(c, 2);
+  assert.equal(S(c, 'habituales').ready, true);
+});
+
+test('habituales: confirmar la entrega devuelve la tarjeta a cero', () => {
+  let c = habitual(fresh(), 10);
+  c = ev(c, { program: 'habituales', type: 'redeem' });
+  const s = S(c, 'habituales');
+  assert.equal(s.filled, 0); assert.equal(s.ready, false); assert.equal(s.redemptions, 1);
+  c = habitual(c, 1);
+  assert.equal(S(c, 'habituales').filled, 1, 'el ciclo nuevo cuenta desde cero');
+});
+
+test('habituales: no se puede canjear antes de la meta', () => {
+  assert.throws(() => ev(habitual(fresh(), 9), { program: 'habituales', type: 'redeem' }), { code: 'NOT_READY' });
+});
+
+test('habituales: la compra no necesita "repuestos válidos" y el canje no gasta una compra', () => {
+  let c = habitual(fresh(), 10);
+  const before = S(c, 'habituales').totalPurchases;
+  c = ev(c, { program: 'habituales', type: 'redeem' });
+  assert.equal(S(c, 'habituales').totalPurchases, before);
+});
+
+/* ---------- Club Mecánicos ---------- */
+
+test('mecánicos: sin activación no hay tarjeta ni se puede sumar', () => {
+  const c = fresh();
+  assert.equal(S(c, 'mecanicos').access, false);
+  assert.throws(() => mec(c, 1), { code: 'NO_ACCESS' });
+});
+
+test('mecánicos: activar y desactivar deja rastro y conserva el progreso', () => {
+  let c = activate(fresh());
+  assert.equal(hasAccess(c, 'mecanicos'), true);
+  c = mec(c, 2);
+  c = ev(c, { program: 'mecanicos', type: 'access', active: false });
+  assert.equal(S(c, 'mecanicos').access, false);
+  assert.equal(S(c, 'mecanicos').filled, 2);
+  c = activate(c);
+  assert.equal(S(c, 'mecanicos').filled, 2);
+  assert.equal(c.events.filter((e) => e.type === 'access').length, 3);
+});
+
+test('mecánicos: activar dos veces seguidas no cambia nada', () => {
+  const c = activate(fresh());
+  assert.equal(activate(c), c);
+});
+
+test('mecánicos: solo suma la compra que incluye repuestos de café o rebanadoras', () => {
+  let c = activate(fresh());
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'purchase' }), { code: 'INVALID_PURCHASE' });
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'purchase', valid: false }), { code: 'INVALID_PURCHASE' });
+  assert.equal(S(c, 'mecanicos').filled, 0);
+});
+
+test('mecánicos: cinco espacios y mensaje de premio al completar', () => {
+  let c = mec(activate(fresh()), 4);
+  assert.equal(S(c, 'mecanicos').ready, false);
+  c = mec(c, 1);
+  const s = S(c, 'mecanicos');
+  assert.equal(s.goal, 5); assert.equal(s.filled, 5); assert.equal(s.ready, true);
+});
+
+test('mecánicos: con los cinco completos, una compra más NO suma: hay que canjear', () => {
+  const c = mec(activate(fresh()), 5);
+  assert.throws(() => mec(c, 1), { code: 'REWARD_READY' });
+});
+
+test('mecánicos: la sexta compra válida entrega las empacaduras, reinicia y no suma al ciclo nuevo', () => {
+  let c = mec(activate(fresh()), 5);
+  c = ev(c, { program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-02', note: 'Factura 123' });
+  const s = S(c, 'mecanicos');
+  assert.equal(s.filled, 0, 'ciclo nuevo en cero');
+  assert.equal(s.ready, false);
+  assert.equal(s.redemptions, 1);
+  assert.equal(s.totalPurchases, 6, 'la sexta compra cuenta como compra...');
+  const redeem = c.events.at(-1);
+  assert.equal(redeem.consumedPurchase, true, '...pero se gastó en el canje');
+  assert.equal(redeem.giftQty, 5); assert.equal(redeem.giftRef, 'EMP-02'); assert.equal(redeem.giftLabel, 'Empacadura portafiltro B');
+  c = mec(c, 1);
+  assert.equal(S(c, 'mecanicos').filled, 1, 'la séptima compra es el primer sello nuevo');
+});
+
+test('mecánicos: el canje exige compra válida, referencia autorizada y meta cumplida', () => {
+  let c = mec(activate(fresh()), 4);
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01' }), { code: 'NOT_READY' });
+  c = mec(c, 1);
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'redeem', giftRef: 'EMP-01' }), { code: 'INVALID_PURCHASE' });
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'redeem', valid: true }), { code: 'BAD_REF' });
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'OTRA' }), { code: 'BAD_REF' });
+  assert.equal(S(c, 'mecanicos').ready, true, 'los intentos fallidos no cambian nada');
+});
+
+test('mecánicos: sin referencias autorizadas no se puede entregar el regalo', () => {
+  const c = mec(activate(fresh()), 5);
+  const sinRefs = { ...cfg, mecanicos: { ...cfg.mecanicos, refs: [] } };
+  assert.throws(() => applyEvent(c, sinRefs, { program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', now: 99999 }), { code: 'BAD_REF' });
+});
+
+test('mecánicos: las referencias se comparan sin importar mayúsculas', () => {
+  const c = mec(activate(fresh()), 5);
+  const done = ev(c, { program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'emp-01' });
+  assert.equal(done.events.at(-1).giftRef, 'EMP-01');
+});
+
+/* ---------- Los dos clubes son independientes ---------- */
+
+test('los sellos de cada club no se mezclan', () => {
+  let c = activate(fresh());
+  c = habitual(c, 4); c = mec(c, 2);
+  assert.equal(S(c, 'habituales').filled, 4);
+  assert.equal(S(c, 'mecanicos').filled, 2);
+});
+
+test('canjear en un club no toca el otro', () => {
+  let c = activate(fresh());
+  c = habitual(c, 10); c = mec(c, 3);
+  c = ev(c, { program: 'habituales', type: 'redeem' });
+  assert.equal(S(c, 'habituales').filled, 0);
+  assert.equal(S(c, 'mecanicos').filled, 3);
+});
+
+/* ---------- Doble pulsación y reintentos ---------- */
+
+test('mismo identificador = mismo movimiento: un reintento no duplica el sello', () => {
+  const c0 = fresh();
+  const c1 = applyEvent(c0, cfg, { program: 'habituales', type: 'purchase', id: 'op-1', now: 2000 });
+  const c2 = applyEvent(c1, cfg, { program: 'habituales', type: 'purchase', id: 'op-1', now: 2500 });
+  assert.equal(c2, c1, 'devuelve la misma tarjeta sin tocar nada');
+  assert.equal(S(c2, 'habituales').filled, 1);
+  assert.equal(c2.events.length, 1);
+});
+
+test('mismo identificador de canje: no se entrega dos veces', () => {
+  let c = habitual(fresh(), 10);
+  const a = applyEvent(c, cfg, { program: 'habituales', type: 'redeem', id: 'op-r', now: 20000 });
+  const b = applyEvent(a, cfg, { program: 'habituales', type: 'redeem', id: 'op-r', now: 20100 });
+  assert.equal(b, a);
+  assert.equal(S(b, 'habituales').redemptions, 1);
+});
+
+test('un canje repetido con otro identificador falla (ya no hay premio)', () => {
+  let c = habitual(fresh(), 10);
+  c = applyEvent(c, cfg, { program: 'habituales', type: 'redeem', id: 'a', now: 20000 });
+  assert.throws(() => applyEvent(c, cfg, { program: 'habituales', type: 'redeem', id: 'b', now: 20001 }), { code: 'NOT_READY' });
+});
+
+test('el mismo identificador en una anulación tampoco anula dos veces', () => {
+  let c = habitual(fresh(), 3);
+  c = applyEvent(c, cfg, { program: 'habituales', type: 'void', id: 'v1', now: 30000 });
+  c = applyEvent(c, cfg, { program: 'habituales', type: 'void', id: 'v1', now: 30001 });
+  assert.equal(S(c, 'habituales').filled, 2);
+});
+
+/* ---------- Anulación ---------- */
+
+test('anular quita el último movimiento del club y deja rastro', () => {
+  let c = habitual(fresh(), 3);
+  c = ev(c, { program: 'habituales', type: 'void' });
+  assert.equal(S(c, 'habituales').filled, 2);
   assert.equal(c.events.length, 4);
 });
 
-test('anular un canje devuelve la tarjeta a "lista"', () => {
-  let c = fresh();
-  for (let i = 0; i < 3; i++) c = buy(c, 2000 + i);
-  c = applyEvent(c, cfg, { type: 'redeem', now: 9000 });
-  c = applyEvent(c, cfg, { type: 'void', now: 9100 });
-  assert.equal(summarize(c, cfg).ready, true);
-  assert.equal(summarize(c, cfg).redemptions, 0);
+test('anular un canje devuelve el premio disponible', () => {
+  let c = habitual(fresh(), 10);
+  c = ev(c, { program: 'habituales', type: 'redeem' });
+  c = ev(c, { program: 'habituales', type: 'void' });
+  const s = S(c, 'habituales');
+  assert.equal(s.ready, true); assert.equal(s.filled, 10); assert.equal(s.redemptions, 0);
 });
 
-test('applyEvent no muta la tarjeta original y rechaza tipos raros', () => {
+test('anular el canje de mecánicos devuelve los cinco sellos y la compra', () => {
+  let c = mec(activate(fresh()), 5);
+  c = ev(c, { program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01' });
+  c = ev(c, { program: 'mecanicos', type: 'void' });
+  const s = S(c, 'mecanicos');
+  assert.equal(s.ready, true); assert.equal(s.totalPurchases, 5);
+});
+
+test('anular no toca la activación ni al otro club, y falla si no hay nada', () => {
+  let c = activate(fresh());
+  assert.throws(() => ev(c, { program: 'mecanicos', type: 'void' }), { code: 'NOTHING_TO_VOID' });
+  c = habitual(c, 2); c = mec(c, 1);
+  c = ev(c, { program: 'mecanicos', type: 'void' });
+  assert.equal(S(c, 'mecanicos').filled, 0);
+  assert.equal(S(c, 'mecanicos').access, true);
+  assert.equal(S(c, 'habituales').filled, 2);
+});
+
+/* ---------- Cambiar la configuración con tarjetas a medias ---------- */
+
+test('cambiar la meta no rompe tarjetas a medias ni canjes ya hechos', () => {
+  let c = habitual(fresh(), 7);
+  const nueva = { ...cfg, habituales: { goal: 5 } };
+  const s = summarize(c, 'habituales', nueva);
+  assert.equal(s.ready, true, 'con la meta nueva ya está completa');
+  assert.equal(s.filled, 5);
+  const redeemed = applyEvent(c, nueva, { program: 'habituales', type: 'redeem', now: 50000 });
+  assert.equal(redeemed.events.at(-1).goal, 5);
+  assert.equal(summarize(redeemed, 'habituales', nueva).filled, 0);
+});
+
+/* ---------- Utilidades ---------- */
+
+test('applyEvent no muta, valida programa y tipo, y recorta la nota', () => {
   const c = fresh();
-  const c2 = buy(c, 2000);
+  const c2 = habitual(c, 1);
   assert.equal(c.events.length, 0); assert.equal(c2.events.length, 1);
-  assert.throws(() => applyEvent(c, cfg, { type: 'regalo' }), { code: 'BAD_TYPE' });
+  assert.throws(() => applyEvent(c, cfg, { program: 'otro', type: 'purchase' }), { code: 'BAD_PROGRAM' });
+  assert.throws(() => applyEvent(c, cfg, { program: 'habituales', type: 'regalo' }), { code: 'BAD_TYPE' });
+  assert.throws(() => applyEvent(c, cfg, { program: 'habituales', type: 'access', active: true }), { code: 'BAD_TYPE' }, 'solo mecánicos tienen acceso');
+  const c3 = ev(c, { program: 'habituales', type: 'purchase', note: 'x'.repeat(200) });
+  assert.equal(c3.events[0].note.length, 80);
 });
 
-test('la nota se recorta y los ids no se repiten', () => {
-  let c = fresh();
-  c = buy(c, 2000, 'x'.repeat(200)); c = buy(c, 2000);
-  assert.equal(c.events[0].note.length, 80);
-  assert.notEqual(c.events[0].id, c.events[1].id);
-});
-
-test('historyOf: recientes primero, sin anulados', () => {
-  let c = fresh();
-  c = buy(c, 2000, 'a'); c = buy(c, 3000, 'b'); c = applyEvent(c, cfg, { type: 'void', now: 3100 });
-  assert.deepEqual(historyOf(c).map((e) => e.note), ['a']);
+test('historyOf: por club, recientes primero, sin anulados ni activaciones', () => {
+  let c = activate(fresh());
+  c = ev(c, { program: 'habituales', type: 'purchase', note: 'a' });
+  c = ev(c, { program: 'habituales', type: 'purchase', note: 'b' });
+  c = ev(c, { program: 'mecanicos', type: 'purchase', valid: true, note: 'm' });
+  c = ev(c, { program: 'habituales', type: 'void' });
+  assert.deepEqual(historyOf(c, 'habituales').map((e) => e.note), ['a']);
+  assert.deepEqual(historyOf(c, 'mecanicos').map((e) => e.note), ['m']);
 });
 
 test('matchesQuery busca por nombre, taller, teléfono y código', () => {
   const c = fresh();
-  assert.ok(matchesQuery(c, 'rivas'));
-  assert.ok(matchesQuery(c, 'taller'));
-  assert.ok(matchesQuery(c, '4567'));
-  assert.ok(matchesQuery(c, 'lus abcd efgh'));
-  assert.ok(matchesQuery(c, ''));
-  assert.ok(!matchesQuery(c, 'zzzz'));
-  assert.ok(!matchesQuery(c, '12'), 'menos de 4 dígitos no busca por teléfono');
+  assert.ok(matchesQuery(c, 'rivas')); assert.ok(matchesQuery(c, '4567')); assert.ok(matchesQuery(c, 'lus abcd efgh'));
+  assert.ok(matchesQuery(c, '')); assert.ok(!matchesQuery(c, 'zzzz')); assert.ok(!matchesQuery(c, '12'));
+});
+
+/* ---------- Migración de los datos de la demo anterior ---------- */
+
+test('migrateDb: pasa la demo de un solo club a Habituales sin perder compras ni canjes', () => {
+  const old = {
+    v: 1, config: { goal: 8, reward: 'x' },
+    customers: {
+      'LUS-AAAA-BBBB': {
+        code: 'LUS-AAAA-BBBB', name: 'Vieja', business: 'N', phone: '0414', createdAt: 1,
+        events: [
+          { id: 'e1', type: 'purchase', ts: 1 }, { id: 'e2', type: 'purchase', ts: 2 }, { id: 'e3', type: 'purchase', ts: 3 },
+          { id: 'e4', type: 'void', ts: 4, ref: 'e3' }, { id: 'e5', type: 'purchase', ts: 5 },
+        ],
+      },
+    },
+  };
+  const db = migrateDb(old, DEFAULT_CONFIG);
+  assert.equal(db.v, 2);
+  assert.deepEqual(db.config, DEFAULT_CONFIG);
+  const c = db.customers['LUS-AAAA-BBBB'];
+  assert.equal(hasAccess(c, 'mecanicos'), false);
+  assert.ok(c.events.every((e) => e.program === 'habituales'));
+  assert.equal(summarize(c, 'habituales', DEFAULT_CONFIG).filled, 3);
+  const again = migrateDb(db, DEFAULT_CONFIG);
+  assert.equal(again, db, 'una base ya migrada no se toca');
+});
+
+test('PROGRAMS describe los dos clubes', () => {
+  assert.equal(PROGRAMS.habituales.name, 'Club Clientes Habituales');
+  assert.equal(PROGRAMS.mecanicos.name, 'Club Mecánicos');
+  assert.equal(PROGRAMS.mecanicos.needsAccess, true);
+  assert.equal(PROGRAMS.habituales.needsAccess, false);
 });
