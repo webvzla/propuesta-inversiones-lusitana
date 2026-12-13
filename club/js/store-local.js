@@ -12,7 +12,7 @@
 //        → { customer, duplicate } | lanza NOT_FOUND y los códigos de core.applyEvent
 //        `opId` identifica la acción: repetirla no duplica nada (duplicate = true).
 //   recentEvents(limit) → [{customer, event}]
-//   staffLogin(pin) / staffLogout() / isStaff()
+//   staffLogin({pin | email, password}) / staffLogout() / isStaff() / isAdmin()
 //   rememberCard(code) / myCard() / markSeen(program, n) / forgetCard()   ← memoria del teléfono del cliente
 //   seedDemo() / resetDemo()                                              ← solo en demo
 
@@ -21,22 +21,12 @@ import {
   summarize, migrateDb, DEFAULT_CONFIG,
 } from './core.js';
 import { CONFIG } from './config.js';
+import { makeBox } from './box.js';
 
 const KEY_DB = 'lusitana-club:v1:db'; // misma clave que la versión anterior: los datos viejos se migran
 const KEY_ME = 'lusitana-club:v1:mi-tarjeta';
 const KEY_SESSION = 'lusitana-club:v1:sesion';
 const KEY_TAB = 'lusitana-club:v1:pestana';
-
-function makeBox(kind) {
-  try {
-    const s = window[kind];
-    s.setItem('__probe', '1'); s.removeItem('__probe');
-    return { persistent: true, get: (k) => s.getItem(k), set: (k, v) => s.setItem(k, v), del: (k) => s.removeItem(k) };
-  } catch {
-    const m = new Map(); // sin almacenamiento disponible: solo dura mientras la página siga abierta
-    return { persistent: false, get: (k) => m.get(k) ?? null, set: (k, v) => m.set(k, v), del: (k) => m.delete(k) };
-  }
-}
 
 const local = makeBox('localStorage');
 const session = makeBox('sessionStorage');
@@ -122,13 +112,19 @@ export const store = {
   },
 
   // --- Acceso del personal (demo: PIN comparado en el navegador, NO es seguridad real)
-  async staffLogin(pin) {
+  authMode: 'pin',
+  recoveryMode: 'code',
+  setView() {},
+  async staffLogin(cred) {
+    const pin = typeof cred === 'object' ? cred?.pin : cred;
     if (String(pin) !== CONFIG.demoPin) return false;
     session.set(KEY_SESSION, '1');
     return true;
   },
   async staffLogout() { session.del(KEY_SESSION); },
   isStaff() { return session.get(KEY_SESSION) === '1'; },
+  isAdmin() { return session.get(KEY_SESSION) === '1'; },
+  staffName() { return 'Demo'; },
 
   // --- Memoria del teléfono del cliente
   rememberCard(code) { local.set(KEY_ME, JSON.stringify({ code, seen: {} })); },

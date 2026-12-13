@@ -1,101 +1,101 @@
-# Qué falta para guardar compras reales
+# Servidor del Club (Supabase)
 
-La demo guarda todo en el `localStorage` del navegador. Eso significa:
+**Estado:** el servidor está escrito y probado en local, pero **todavía no está conectado a un proyecto de Supabase**
+(no existe aún el proyecto de Lusitana). Hasta entonces la página sigue en modo demostración
+(`storage: 'local'`, datos solo en el navegador). Los pasos para conectarlo están en
+[`SETUP-SUPABASE.md`](SETUP-SUPABASE.md).
 
-- El teléfono del cliente y el panel del personal **no comparten datos**: una compra
-  registrada en el panel no aparece en el teléfono del cliente.
-- Si el cliente borra los datos del navegador o cambia de teléfono, su tarjeta desaparece.
-- El PIN se compara en el navegador: cualquiera que abra las herramientas del navegador lo ve.
+Qué hay en el repositorio:
 
-Para el piloto en el mostrador hacen falta **cuatro piezas**. La interfaz ya está preparada:
-solo hay que escribir `js/store-api.js` con el mismo contrato que `js/store-local.js`, poner
-`storage: 'api'` y `demo: false` en `js/config.js`.
-
-## 1. Dirección estable (lo que va en el QR impreso)
-
-Un QR impreso no se puede cambiar. Debe apuntar a una dirección que Lusitana controle, por
-ejemplo `https://club.<dominio-de-lusitana>/`, y no a la de un servicio concreto. Si algún día
-cambia el alojamiento, se redirige esa dirección y los carteles siguen sirviendo.
-
-Falta: un dominio o subdominio del cliente, y un alojamiento estático con HTTPS para la
-carpeta `club/` (Cloudflare Pages, Netlify o GitHub Pages sirven). La web actual no hace falta
-tocarla.
-
-## 2. Servidor y base de datos
-
-Cuatro tablas bastan:
-
-| Tabla | Campos |
+| Pieza | Archivo |
 | --- | --- |
-| `customers` | `code` (clave), `name`, `business`, `phone` (único), `created_at`, `mechanic_active`, `mechanic_since` |
-| `events` | `id` (único por cliente), `code`, `program` (`habituales` o `mecanicos`), `type` (`purchase`, `redeem`, `void`, `access`), `ts`, `note`, `ref`, `staff_id`, `after_stamps`, `valid`, `consumed_purchase`, `goal`, `gift_qty`, `gift_ref`, `gift_label`, `active` |
-| `config` | `habituales_goal`, `mecanicos_goal`, `gift_qty` (una sola fila) |
-| `authorized_refs` | `ref` (único, sin distinguir mayúsculas), `label` |
+| Base de datos, reglas y permisos | `supabase/migrations/20261213000000_club_lusitana.sql` |
+| Almacenamiento de la interfaz contra el servidor | `js/store-api.js` (mismo contrato que `js/store-local.js`) |
+| Elige local o servidor | `js/store.js` + `storage` en `js/config.js` |
+| Carpeta publicable, con la clave pública | `tools/build-site.mjs` |
+| Pruebas de la base de datos | `test/db/db.test.mjs` (30) |
+| Prueba de extremo a extremo con dos navegadores | `test/e2e-api.cjs` |
 
-Los movimientos solo se añaden, nunca se editan ni se borran: anular crea un movimiento `void`.
-Cada movimiento guarda los sellos que quedaron (`after_stamps`), así cambiar la meta después no
-reescribe el pasado. Las reglas de `js/core.js` deben repetirse en el servidor, que es quien manda:
+## Cómo está construido
 
-- Habituales: la compra suma un sello; al llegar a la meta el café queda disponible; con el premio
-  pendiente **no** se suman más sellos; el canje pone la tarjeta en cero.
-- Mecánicos: hay que tener el acceso activado; la compra solo suma si incluye repuestos de café o
-  rebanadoras; con la meta completa no se suma, se canjea; el canje exige compra válida y una
-  referencia autorizada, **no suma** al ciclo siguiente y deja la tarjeta en cero.
+- **Tablas en un esquema privado.** `club.customers`, `club.events`, `club.config`, `club.authorized_refs`,
+  `club.staff`, `club.devices`, `club.recovery_codes`, `club.audit`. El esquema `club` no está expuesto por la
+  API de Supabase y las tablas tienen RLS activada sin políticas: nadie las lee ni escribe directamente.
+- **Todo pasa por 13 funciones `public.club_*`** (`SECURITY DEFINER`, `search_path` vacío) que comprueban en el
+  servidor quién llama. Solo `club_get_config` es ejecutable sin sesión; ninguna lo es por `PUBLIC`
+  (hay una prueba que lo verifica).
+- **Dos tipos de sesión de Supabase Auth**, guardadas por separado en el navegador:
+  - *Cliente:* sesión anónima creada al darse de alta. La tarjeta queda vinculada a esa sesión (`club.devices`).
+  - *Personal:* correo y contraseña. Solo cuenta si hay una fila activa en `club.staff`; se comprueba en cada llamada,
+    así que dar de baja a alguien le quita el acceso al instante.
+- **Los movimientos solo se añaden.** Un disparador impide editarlos o borrarlos (salvo al borrar a un cliente a su
+  petición). Cada uno guarda la hora del servidor, quién lo hizo y los sellos que quedaron.
 
-### Doble pulsación y reintentos
+### Quién puede qué
 
-Cada acción del panel llega con un identificador (`opId`) generado en el panel. En `events`, `id` es
-único por cliente: si llega un identificador que ya existe, el servidor **no hace nada** y responde
-como si hubiera salido bien (`duplicate: true`). Un reintento tras un fallo de conexión reutiliza el
-mismo identificador. Esto tiene que ser una restricción de la base de datos, no solo del panel.
-
-Operaciones que necesita la API (mismo contrato que `store-local.js`):
-
-| Operación | Quién puede |
+| Operación | Quién |
 | --- | --- |
-| Crear cliente → devuelve el código | Cualquiera, con límite de frecuencia y antibots |
-| Ver las tarjetas de un cliente por código | Quien conoce el código, con límite de frecuencia |
-| Sumar sello, entregar premio, anular, activar o desactivar mecánico | Solo personal con sesión |
-| Buscar clientes, ver y cambiar la configuración y las referencias | Solo personal con sesión |
+| Leer metas y mensaje del premio | Cualquiera (sin las referencias de empacaduras) |
+| Crear tarjeta | Una sesión de cliente (máx. 3 tarjetas por sesión) |
+| Ver una tarjeta | Su dueño (sesión vinculada) o el personal. Conocer el código **no** da acceso |
+| Sumar sello, canjear, anular, activar/desactivar mecánico | Personal activo |
+| Buscar clientes, ver actividad reciente, generar código de recuperación | Personal activo |
+| Cambiar metas, regalo y referencias autorizadas; borrar a un cliente | Administrador |
 
-## 3. Acceso del personal de verdad
+## Reglas y protección contra duplicados
 
-Sustituir el PIN de demo por cuentas reales validadas en el servidor (correo y contraseña, o
-enlace por correo), con la sesión en una cookie segura. Cada movimiento guarda quién lo hizo.
-Hay que decidir quién tiene cuenta y cómo se da de baja a alguien que ya no trabaja allí.
+Las reglas de `js/core.js` están repetidas en el servidor y una prueba compara 400 operaciones al azar en ambos
+(mismos errores, mismos sellos). Habituales: 10 sellos, café disponible al registrar el décimo, sin más sellos
+hasta entregarlo. Mecánicos: acceso activado, compra con repuestos de café o rebanadoras, 5 sellos, y la **sexta
+compra válida es el canje** (referencia autorizada, no suma al ciclo siguiente).
 
-## 4. Seguridad y privacidad
+Cada acción lleva un identificador generado en el panel (`opId`). En `club.events` el par `(code, id)` es clave
+primaria: **la base de datos** rechaza repetirlo, y la función responde `duplicate: true` sin hacer nada. Además
+se bloquea la fila del cliente mientras se atiende una acción, así que dos pulsaciones simultáneas con
+identificadores distintos se resuelven una tras otra (la segunda recibe `REWARD_READY` o `NOT_READY`).
+Probado en base de datos (8 canjes a la vez → 1) y en navegador (respuesta de red perdida + reintento → 1 sello).
 
-- Código de tarjeta: 8 caracteres al azar sin letras confusas (≈ 8,5 × 10¹¹ combinaciones).
-  Es el «secreto» del cliente, así que el servidor limita los intentos por dirección IP.
-- La hora de cada movimiento la pone el servidor, no el navegador.
-- Las tablas no se leen directamente desde fuera: solo a través de las operaciones de arriba.
-- Se guardan nombre, negocio y teléfono: hace falta un aviso de privacidad, saber cuánto
-  tiempo se conservan y poder borrar a un cliente que lo pida.
-- Recuperar la tarjeta con solo el teléfono sería una fuga de datos. Con servidor, el cliente que
-  cambia de teléfono entra al QR y escribe su código: recupera sus dos tarjetas y su progreso. Si
-  perdió el código, el personal lo busca por nombre o teléfono y se lo reenvía por WhatsApp al número
-  registrado (ya está en la ficha del panel). Más adelante se puede automatizar con un código por
-  WhatsApp, que tiene coste por mensaje.
+## Recuperar la tarjeta en otro teléfono
 
-## Opciones de servidor
+El código `LUS-XXXX-XXXX` **solo identifica** la tarjeta (el personal lo lee o lo escanea). Para recuperarla se
+exige demostrar que se tiene el teléfono registrado:
 
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **Supabase (proyecto propio de Lusitana)** | Base de datos, cuentas del personal y funciones del servidor en un solo sitio; plan gratuito suficiente para un piloto | Hay que crear la cuenta o proyecto y configurar permisos con cuidado. Un proyecto gratuito se pausa si no se usa |
-| **Cloudflare Workers + D1** | Muy barato, sin pausas | Hay que escribir las cuentas del personal a mano |
-| **Servidor propio (Node + Postgres/SQLite)** | Control total | Hay que mantenerlo y respaldarlo |
+1. El cliente pide su código (por WhatsApp o en el mostrador).
+2. El personal abre la ficha → «Recuperar la tarjeta en otro teléfono» → genera un código de **8 dígitos, de un solo
+   uso, válido 15 minutos**. El panel abre WhatsApp **al número registrado** con el mensaje listo.
+3. El cliente escribe su teléfono y ese código en su teléfono nuevo. Hay 5 intentos por código; después queda anulado.
+4. Opción «Perdió el teléfono»: cierra la tarjeta en los demás teléfonos.
 
-Recomendación para el piloto: Supabase en un proyecto **dedicado a Lusitana**, no
-compartido con otros clientes, porque guarda datos personales de sus clientes y la propiedad
-de la cuenta debe poder traspasarse.
+Los fallos no distinguen entre teléfono desconocido, código malo o caducado. El código se guarda con hash.
+Procedimiento para el personal: enviarlo **solo** por WhatsApp al número de la ficha; nunca dictarlo ni entregarlo
+en persona.
 
-## Antes de abrirlo al mostrador
+**Límite actual:** el envío lo hace una persona. Para que sea automático (SMS o WhatsApp al instante) hace falta una
+cuenta de mensajería (p. ej. Twilio con WhatsApp Business) y activar el teléfono como método de acceso en Supabase
+Auth; tiene coste por mensaje. No se ha hecho porque faltan esas credenciales.
 
-1. Dominio y alojamiento con HTTPS.
-2. Servidor, tablas, cuentas del personal y límites de frecuencia.
-3. `store-api.js` y pruebas con dos teléfonos reales (uno como cliente, otro como personal), incluida la recuperación en un teléfono distinto y el reintento con el mismo identificador.
-4. Prueba de seguridad básica: intentar leer o escribir sin sesión, adivinar códigos, repetir
-   un canje.
-5. Referencias reales de empacaduras, metas y texto de privacidad acordados con Lusitana.
-6. Generar el QR definitivo con `tools/make-qr.mjs` (sin `--prueba`) y probarlo impreso.
+## Seguridad y privacidad
+
+- Código de tarjeta: 8 caracteres al azar sin letras confusas (≈ 8,5 × 10¹¹ combinaciones), generado en el servidor.
+- La hora de cada movimiento la pone el servidor.
+- Queda constancia (`club.audit`) de ajustes, activaciones, códigos de recuperación y borrados.
+- Se guardan nombre, negocio, teléfono y fecha de consentimiento. Hace falta un aviso de privacidad, decidir cuánto
+  tiempo se conservan y atender borrados (`club_admin_delete_customer`).
+- Un teléfono ya registrado se avisa al darse de alta (`PHONE_EXISTS`): permite averiguar si un número tiene tarjeta.
+  Es el coste de evitar tarjetas duplicadas; el riesgo es bajo y se limita con el límite de altas anónimas de Supabase
+  y con un captcha (ver `SETUP-SUPABASE.md`).
+- Alguien podría registrar el teléfono de otra persona antes que ella. Esa persona lo resuelve con el código de
+  recuperación (se vincula a su teléfono real), y el personal puede borrar la ficha falsa.
+
+## Qué NO está probado
+
+- Contra un proyecto real de Supabase (no existe aún): la pasarela de pruebas imita Auth, así que falta verificar con
+  el Auth de verdad el alta anónima, el inicio de sesión del personal y la renovación de sesiones.
+- En teléfonos físicos: las pruebas usan navegadores simulados (iPhone 13 y Pixel 7), no dispositivos reales.
+- Carga: no se han medido tiempos con muchos clientes a la vez (el piloto de un mostrador no lo necesita).
+
+## Opciones de servidor que se descartaron para el piloto
+
+Cloudflare Workers + D1 (habría que escribir las cuentas del personal a mano) y un servidor propio (hay que mantenerlo
+y respaldarlo). Supabase en un **proyecto dedicado a Lusitana**, dentro de una organización de Lusitana para poder
+traspasarla.

@@ -1,0 +1,486 @@
+// Pruebas de la base de datos (Postgres real + las mismas funciones que subirá Supabase).
+//   cd club && npm i && node --test test/db/db.test.mjs
+// Cada llamada se hace como la haría PostgREST: una transacción, con el rol `anon` o
+// `authenticated` y los datos de la sesión (JWT) en `request.jwt.claims`.
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { startPg } from './pg-local.mjs';
+import { applyEvent, makeCustomer, summarize, canonPhone, DEFAULT_CONFIG } from '../../js/core.js';
+
+let server; let pool;
+const admin = randomUUID(), staff1 = randomUUID(), staff2 = randomUUID(), retired = randomUUID();
+const phone1 = randomUUID(), phone2 = randomUUID(), phone3 = randomUUID(), phone4 = randomUUID();
+
+before(async () => {
+  server = await startPg();
+  pool = new pg.Pool({ connectionString: server.url, max: 20 });
+  const { rows } = { rows: [] };
+  void rows;
+  for (const [id, email] of [[admin, 'jefe@lusitana.test'], [staff1, 'caja1@lusitana.test'], [staff2, 'caja2@lusitana.test'], [retired, 'ex@lusitana.test']]) {
+    await pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())', [id, email]);
+  }
+  for (const id of [phone1, phone2, phone3, phone4]) await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [id]);
+  await pool.query("select club.add_staff('jefe@lusitana.test', 'Jefa', 'admin')");
+  await pool.query("select club.add_staff('caja1@lusitana.test', 'Caja Uno', 'staff')");
+  await pool.query("select club.add_staff('caja2@lusitana.test', 'Caja Dos', 'staff')");
+  await pool.query("select club.add_staff('ex@lusitana.test', 'Ex Empleado', 'staff')");
+  await pool.query("select club.deactivate_staff('ex@lusitana.test')");
+});
+after(async () => { await pool?.end(); await server?.stop(); });
+
+/** Llama a una función pública como un rol y una sesión dados. uid = null → sin sesión. */
+async function call(role, uid, fn, args = []) {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    await c.query(`set local role ${role}`);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [uid ? JSON.stringify({ sub: uid, role: 'authenticated' }) : '']);
+    const { rows } = await c.query(`select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(', ')}) as r`, args);
+    await c.query('commit');
+    return rows[0].r;
+  } catch (e) {
+    await c.query('rollback').catch(() => {});
+    throw e;
+  } finally { c.release(); }
+}
+const as = (uid) => (fn, ...args) => call('authenticated', uid, fn, args);
+const A = as(admin), S1 = as(staff1), S2 = as(staff2);
+const rejects = (p, msg, code) => assert.rejects(p, (e) => (msg ? e.message === msg : true) && (code ? e.code === code : true), `debía fallar con ${msg ?? code}`);
+
+let n = 0;
+const op = () => `op${String(++n).padStart(6, '0')}${randomUUID().slice(0, 8)}`;
+let phoneSeq = 1000000;
+const newPhone = () => `0414${++phoneSeq}`;
+async function signup(uid, name = 'Cliente Prueba', business = 'Taller Prueba', phone = newPhone()) {
+  return as(uid)('club_signup', name, business, phone, true);
+}
+const add = (who, code, program, type, extra = {}) =>
+  who('club_add_event', code, extra.op ?? op(), program, type, extra.note ?? '', extra.valid ?? false, extra.giftRef ?? '', extra.active ?? null);
+const stampsOf = (card, program) => summarize(card, program, DEFAULT_CONFIG_FOR_TESTS).stamps;
+const DEFAULT_CONFIG_FOR_TESTS = { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [] } };
+
+/* ------------------------------------------------------------------ permisos */
+
+test('sin sesión solo se puede leer la configuración pública', async () => {
+  const cfg = await call('anon', null, 'club_get_config');
+  assert.equal(cfg.habituales.goal, 10);
+  assert.deepEqual(cfg.mecanicos.refs, [], 'un visitante no ve las referencias autorizadas');
+  for (const fn of ['club_whoami', 'club_my_cards', 'club_find_customers', 'club_recent_events', 'club_signup']) {
+    await rejects(call('anon', null, fn, fn === 'club_find_customers' ? [''] : fn === 'club_signup' ? ['A', 'B', '04141234567', true] : []), null, '42501');
+  }
+});
+
+test('permisos de ejecución: sin sesión solo la configuración; el resto, solo con sesión', async () => {
+  const { rows } = await pool.query(`select p.oid::regprocedure::text as sig, p.proname,
+      has_function_privilege('anon', p.oid, 'execute') as anon,
+      has_function_privilege('authenticated', p.oid, 'execute') as auth,
+      has_function_privilege('public', p.oid, 'execute') as pub
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like 'club\\_%'`);
+  assert.equal(rows.length, 13, 'están las 13 funciones de la API');
+  for (const r of rows) {
+    assert.equal(r.pub, false, `${r.sig}: no debe ser ejecutable por PUBLIC`);
+    assert.equal(r.anon, r.proname === 'club_get_config', `${r.sig}: anon`);
+    assert.equal(r.auth, true, `${r.sig}: authenticated`);
+  }
+  // Las funciones internas del esquema club no son ejecutables por los roles de la API
+  const { rows: internal } = await pool.query(`select p.oid::regprocedure::text as sig,
+      has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'club' and p.proname in ('add_staff', 'deactivate_staff')`);
+  for (const r of internal) assert.deepEqual([r.anon, r.auth], [false, false], r.sig);
+});
+
+test('las tablas no se pueden leer ni escribir directamente', async () => {
+  for (const role of ['anon', 'authenticated']) {
+    for (const sql of ['select * from club.customers', 'select * from club.events', 'insert into club.staff (uid, name) values (gen_random_uuid(), \'x\')', 'select * from club.staff']) {
+      const c = await pool.connect();
+      try {
+        await c.query('begin'); await c.query(`set local role ${role}`);
+        await assert.rejects(c.query(sql), (e) => e.code === '42501', `${role}: ${sql}`);
+      } finally { await c.query('rollback').catch(() => {}); c.release(); }
+    }
+  }
+});
+
+test('una sesión de cliente (anónima) no puede hacer nada del personal', async () => {
+  const code = (await signup(phone1)).code;
+  await rejects(add(as(phone1), code, 'habituales', 'purchase'), 'NOT_STAFF', 'PT403');
+  await rejects(as(phone1)('club_find_customers', ''), 'NOT_STAFF');
+  await rejects(as(phone1)('club_recent_events', 5), 'NOT_STAFF');
+  await rejects(as(phone1)('club_issue_recovery', code, false), 'NOT_STAFF');
+  await rejects(as(phone1)('club_save_config', {}), 'NOT_ADMIN');
+  await rejects(as(phone1)('club_admin_delete_customer', code), 'NOT_ADMIN');
+  assert.deepEqual(await as(phone1)('club_whoami'), { staff: false, admin: false });
+});
+
+test('el personal dado de baja pierde el acceso de inmediato', async () => {
+  const code = (await signup(phone1)).code;
+  await rejects(add(as(retired), code, 'habituales', 'purchase'), 'NOT_STAFF');
+  assert.equal((await as(retired)('club_whoami')).staff, false);
+});
+
+test('solo el administrador cambia los ajustes; el personal normal no', async () => {
+  await rejects(S1('club_save_config', { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [] } }), 'NOT_ADMIN', 'PT403');
+  assert.deepEqual(await S1('club_whoami'), { staff: true, admin: false, name: 'Caja Uno' });
+  assert.deepEqual(await A('club_whoami'), { staff: true, admin: true, name: 'Jefa' });
+});
+
+/* ------------------------------------------------------------ alta y acceso */
+
+test('alta: crea la tarjeta, exige permiso y teléfono único; el código no da acceso', async () => {
+  await rejects(call('authenticated', null, 'club_signup', ['Ana', 'Café Ana', '04141110000', true]), 'NO_SESSION', 'PT401');
+  const card = await signup(phone2, '  Ana   Gómez ', 'Café  Ana', '0414-111-2222');
+  assert.match(card.code, /^LUS-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
+  assert.equal(card.name, 'Ana Gómez');
+  assert.equal(card.phone, '04141112222');
+  assert.deepEqual(card.mechanic, { active: false });
+  assert.deepEqual(card.events, []);
+
+  await assert.rejects(as(phone3)('club_signup', 'Otra', 'Otro', '+58 414 111 2222', true), (e) => e.message === 'PHONE_EXISTS', 'el mismo teléfono con otro formato es el mismo teléfono');
+  await assert.rejects(as(phone3)('club_signup', 'A', '', '12', false), (e) => {
+    const d = JSON.parse(e.detail); return e.message === 'INVALID' && Boolean(d.name && d.business && d.phone && d.consent);
+  });
+
+  // Conocer el código no basta: otra sesión no ve la tarjeta, el personal sí
+  assert.equal(await as(phone3)('club_get_card', card.code), null);
+  assert.equal((await S1('club_get_card', card.code)).name, 'Ana Gómez');
+  assert.equal((await as(phone2)('club_get_card', card.code)).code, card.code);
+  assert.equal((await as(phone2)('club_my_cards')).length >= 1, true);
+  assert.equal(await as(phone3)('club_get_card', 'LUS-ZZZZ-ZZZZ'), null);
+});
+
+test('alta: una sesión no puede crear tarjetas en masa', async () => {
+  const mass = randomUUID();
+  await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [mass]);
+  for (let i = 0; i < 3; i++) await signup(mass);
+  await rejects(signup(mass), 'TOO_MANY');
+});
+
+test('el cliente no ve el nombre del personal; el personal sí', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const code = (await signup(uid)).code;
+  await add(S1, code, 'habituales', 'purchase');
+  assert.equal((await as(uid)('club_get_card', code)).events[0].staff, '');
+  assert.equal((await S2('club_get_card', code)).events[0].staff, 'Caja Uno');
+});
+
+/* ------------------------------------------------------- Habituales (10) */
+
+test('Habituales: 10 compras, café disponible en la décima, no suma más, canje a cero', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  let last;
+  for (let i = 1; i <= 10; i++) {
+    last = (await add(S1, code, 'habituales', 'purchase')).customer;
+    assert.equal(stampsOf(last, 'habituales'), i);
+  }
+  assert.equal(summarize(last, 'habituales', DEFAULT_CONFIG_FOR_TESTS).ready, true);
+  await rejects(add(S1, code, 'habituales', 'purchase'), 'REWARD_READY');
+  assert.equal(stampsOf((await as(uid)('club_get_card', code)), 'habituales'), 10, 'el cliente ve el café disponible');
+  const done = (await add(S2, code, 'habituales', 'redeem')).customer;
+  assert.equal(stampsOf(done, 'habituales'), 0);
+  assert.equal(done.events.at(-1).staff, 'Caja Dos');
+  await rejects(add(S1, code, 'habituales', 'redeem'), 'NOT_READY');
+  assert.equal(stampsOf((await add(S1, code, 'habituales', 'purchase')).customer, 'habituales'), 1);
+});
+
+test('Habituales no necesita activación ni compra "válida"', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  await rejects(add(S1, code, 'habituales', 'access', { active: true }), 'BAD_TYPE');
+  assert.equal(stampsOf((await add(S1, code, 'habituales', 'purchase', { valid: false })).customer, 'habituales'), 1);
+});
+
+/* ------------------------------------------------------- Mecánicos (5+1) */
+
+test('Mecánicos: activar, 5 sellos válidos, canje en la sexta compra, ciclo nuevo en cero', async () => {
+  await A('club_save_config', { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [
+    { ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }, { ref: 'emp-gr-02', label: 'Empacadura portafiltro 58 mm' }] } });
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+
+  await rejects(add(S1, code, 'mecanicos', 'purchase', { valid: true }), 'NO_ACCESS');
+  let c = (await add(S1, code, 'mecanicos', 'access', { active: true })).customer;
+  assert.equal(c.mechanic.active, true);
+  assert.equal((await add(S1, code, 'mecanicos', 'access', { active: true })).duplicate, true, 'activar dos veces no hace nada');
+
+  await rejects(add(S1, code, 'mecanicos', 'purchase', { valid: false }), 'INVALID_PURCHASE');
+  for (let i = 1; i <= 5; i++) {
+    c = (await add(S1, code, 'mecanicos', 'purchase', { valid: true })).customer;
+    assert.equal(stampsOf(c, 'mecanicos'), i);
+  }
+  assert.equal(summarize(c, 'mecanicos', DEFAULT_CONFIG_FOR_TESTS).ready, true);
+  await rejects(add(S1, code, 'mecanicos', 'purchase', { valid: true }), 'REWARD_READY', 'P0001');
+
+  // La sexta compra es el canje: necesita compra válida y una referencia autorizada
+  await rejects(add(S1, code, 'mecanicos', 'redeem', { valid: false, giftRef: 'EMP-GR-01' }), 'INVALID_PURCHASE');
+  await rejects(add(S1, code, 'mecanicos', 'redeem', { valid: true, giftRef: 'OTRA' }), 'BAD_REF');
+  await rejects(add(S1, code, 'mecanicos', 'redeem', { valid: true, giftRef: '' }), 'BAD_REF');
+  c = (await add(S2, code, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-02' })).customer;
+  const ev = c.events.at(-1);
+  assert.equal(stampsOf(c, 'mecanicos'), 0);
+  assert.deepEqual([ev.type, ev.giftQty, ev.giftRef, ev.consumedPurchase, ev.valid], ['redeem', 5, 'emp-gr-02'.toUpperCase() === 'EMP-GR-02' ? 'emp-gr-02' : '', true, true]);
+  assert.equal(summarize(c, 'mecanicos', DEFAULT_CONFIG_FOR_TESTS).totalPurchases, 6, 'la sexta compra cuenta como compra, pero se gasta en el canje');
+
+  // La sexta compra no suma al ciclo nuevo: la siguiente compra es el sello 1
+  assert.equal(stampsOf((await add(S1, code, 'mecanicos', 'purchase', { valid: true })).customer, 'mecanicos'), 1);
+  await rejects(add(S1, code, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01' }), 'NOT_READY');
+});
+
+test('Mecánicos: desactivar conserva los sellos y bloquea nuevas compras', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  await add(S1, code, 'mecanicos', 'access', { active: true });
+  await add(S1, code, 'mecanicos', 'purchase', { valid: true });
+  const off = (await add(S1, code, 'mecanicos', 'access', { active: false })).customer;
+  assert.equal(off.mechanic.active, false);
+  assert.equal(stampsOf(off, 'mecanicos'), 1);
+  await rejects(add(S1, code, 'mecanicos', 'purchase', { valid: true }), 'NO_ACCESS');
+});
+
+test('anular: deshace el último movimiento de ese club, también un canje', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  await rejects(add(S1, code, 'habituales', 'void'), 'NOTHING_TO_VOID');
+  for (let i = 0; i < 10; i++) await add(S1, code, 'habituales', 'purchase');
+  await add(S1, code, 'habituales', 'redeem');
+  const back = (await add(S1, code, 'habituales', 'void')).customer;
+  assert.equal(stampsOf(back, 'habituales'), 10, 'anular el canje devuelve el premio');
+  assert.equal(stampsOf((await add(S1, code, 'habituales', 'void')).customer, 'habituales'), 9);
+});
+
+/* ------------------------------------------------- doble pulsación / reintento */
+
+test('un reintento con el mismo identificador no duplica sellos ni canjes', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  const same = op();
+  const first = await add(S1, code, 'habituales', 'purchase', { op: same });
+  const again = await add(S1, code, 'habituales', 'purchase', { op: same });
+  assert.equal(first.duplicate, false); assert.equal(again.duplicate, true);
+  assert.equal(stampsOf(again.customer, 'habituales'), 1);
+  for (let i = 0; i < 9; i++) await add(S1, code, 'habituales', 'purchase');
+  const redeemOp = op();
+  const r1 = await add(S1, code, 'habituales', 'redeem', { op: redeemOp });
+  const r2 = await add(S2, code, 'habituales', 'redeem', { op: redeemOp });
+  assert.deepEqual([r1.duplicate, r2.duplicate], [false, true]);
+  const { rows } = await pool.query("select count(*)::int n from club.events where code = $1 and type = 'redeem'", [code]);
+  assert.equal(rows[0].n, 1);
+});
+
+test('la base de datos rechaza un movimiento repetido aunque se salte la función', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  const id = op();
+  await add(S1, code, 'habituales', 'purchase', { op: id });
+  await assert.rejects(pool.query("insert into club.events (code, id, program, type, after_stamps) values ($1, $2, 'habituales', 'purchase', 2)", [code, id]), (e) => e.code === '23505');
+});
+
+test('pulsaciones simultáneas: solo un canje y nunca más sellos que la meta', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  for (let i = 0; i < 9; i++) await add(S1, code, 'habituales', 'purchase');
+  // 8 compras con identificadores distintos a la vez sobre 9/10: solo cabe una
+  const res = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => add(i % 2 ? S1 : S2, code, 'habituales', 'purchase')));
+  assert.equal(res.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(res.filter((r) => r.status === 'rejected').every((r) => r.reason.message === 'REWARD_READY'));
+  // 8 canjes a la vez: solo uno
+  const reds = await Promise.allSettled(Array.from({ length: 8 }, () => add(S1, code, 'habituales', 'redeem')));
+  assert.equal(reds.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(reds.filter((r) => r.status === 'rejected').every((r) => r.reason.message === 'NOT_READY'));
+  // El mismo identificador 10 veces a la vez: un solo movimiento
+  const id = op();
+  const same = await Promise.all(Array.from({ length: 10 }, () => add(S1, code, 'habituales', 'purchase', { op: id })));
+  assert.equal(same.filter((r) => !r.duplicate).length, 1);
+  const { rows } = await pool.query("select count(*)::int n from club.events where code = $1 and type = 'purchase'", [code]);
+  assert.equal(rows[0].n, 11);
+});
+
+test('los movimientos no se pueden editar ni borrar', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  await add(S1, code, 'habituales', 'purchase');
+  await assert.rejects(pool.query('update club.events set after_stamps = 9 where code = $1', [code]), /EVENTS_IMMUTABLE/);
+  await assert.rejects(pool.query('delete from club.events where code = $1', [code]), /EVENTS_IMMUTABLE/);
+  await assert.rejects(pool.query('delete from club.customers where code = $1', [code]), /EVENTS_IMMUTABLE/, 'ni siquiera en cascada');
+});
+
+/* ------------------------------------------------------------- recuperación */
+
+test('recuperar: el código sale del personal, vale una vez, caduca y se bloquea tras 5 fallos', async () => {
+  const owner = randomUUID(), fresh = randomUUID();
+  for (const id of [owner, fresh]) await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [id]);
+  const phone = '0412-777-8899';
+  const { code } = await as(owner)('club_signup', 'Rosa', 'Taller Rosa', phone, true);
+  await add(S1, code, 'habituales', 'purchase');
+
+  // Sin código emitido, ni con el teléfono bueno
+  assert.deepEqual(await as(fresh)('club_recover', phone, '12345678'), { ok: false, error: 'BAD_CODE' });
+  assert.equal(await as(fresh)('club_get_card', code), null);
+
+  const { token, phone: shown } = await S1('club_issue_recovery', code, false);
+  assert.match(token, /^\d{8}$/);
+  assert.equal(shown, '04127778899');
+  const { rows: stored } = await pool.query('select token_hash from club.recovery_codes where code = $1', [code]);
+  assert.ok(!stored[0].token_hash.toString().includes(token), 'el código no se guarda en claro');
+
+  // Teléfono ajeno o código malo: mismo mensaje
+  assert.deepEqual(await as(fresh)('club_recover', '0412-000-0000', token), { ok: false, error: 'BAD_CODE' });
+  assert.equal((await as(fresh)('club_recover', '+58 412 777 8899', token.replace(/\d$/, (d) => String((+d + 1) % 10)))).ok, false);
+  // El código bueno funciona, aunque se escriba el teléfono de otra forma, y deja ver la tarjeta
+  const ok = await as(fresh)('club_recover', '+58 (412) 777-8899', token);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.customer.code, code);
+  assert.equal(stampsOf(await as(fresh)('club_get_card', code), 'habituales'), 1);
+  // Un solo uso
+  const other = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [other]);
+  assert.equal((await as(other)('club_recover', phone, token)).ok, false);
+  assert.equal(await as(other)('club_get_card', code), null);
+});
+
+test('recuperar: tras 5 intentos fallidos el código queda anulado aunque luego se acierte', async () => {
+  const owner = randomUUID(), thief = randomUUID();
+  for (const id of [owner, thief]) await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [id]);
+  const { code } = await as(owner)('club_signup', 'Luis', 'Taller Luis', '0416-333-4444', true);
+  const { token } = await S1('club_issue_recovery', code, false);
+  const wrong = token === '00000000' ? '11111111' : '00000000';
+  for (let i = 0; i < 5; i++) assert.equal((await as(thief)('club_recover', '04163334444', wrong)).ok, false);
+  assert.equal((await as(thief)('club_recover', '04163334444', token)).ok, false, 'bloqueado');
+  assert.equal(await as(thief)('club_get_card', code), null);
+  const again = await S2('club_issue_recovery', code, false); // el personal puede emitir otro
+  assert.equal((await as(thief)('club_recover', '04163334444', again.token)).ok, true);
+});
+
+test('recuperar: un código caducado no sirve', async () => {
+  const owner = randomUUID(), fresh = randomUUID();
+  for (const id of [owner, fresh]) await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [id]);
+  const { code } = await as(owner)('club_signup', 'Eva', 'Taller Eva', '0424-555-6677', true);
+  const { token } = await S1('club_issue_recovery', code, false);
+  await pool.query("update club.recovery_codes set expires_at = now() - interval '1 second' where code = $1", [code]);
+  assert.equal((await as(fresh)('club_recover', '04245556677', token)).ok, false);
+});
+
+test('recuperar con "cerrar sesión en otros teléfonos": el teléfono perdido deja de ver la tarjeta', async () => {
+  const lost = randomUUID(), fresh = randomUUID();
+  for (const id of [lost, fresh]) await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [id]);
+  const { code } = await as(lost)('club_signup', 'Pedro', 'Taller Pedro', '0414-999-0001', true);
+  const { token } = await S1('club_issue_recovery', code, true);
+  assert.ok((await as(lost)('club_get_card', code)));
+  assert.equal((await as(fresh)('club_recover', '04149990001', token)).ok, true);
+  assert.equal(await as(lost)('club_get_card', code), null);
+  assert.ok(await as(fresh)('club_get_card', code));
+});
+
+test('recuperar: sin revocar, los dos teléfonos ven la tarjeta; y "esta no es mi tarjeta" quita el vínculo', async () => {
+  const a = randomUUID(), b = randomUUID();
+  for (const id of [a, b]) await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [id]);
+  const { code } = await as(a)('club_signup', 'Marta', 'Taller Marta', '0414-999-0002', true);
+  const { token } = await S1('club_issue_recovery', code, false);
+  await as(b)('club_recover', '04149990002', token);
+  assert.ok(await as(a)('club_get_card', code)); assert.ok(await as(b)('club_get_card', code));
+  await as(b)('club_unlink_device', code);
+  assert.equal(await as(b)('club_get_card', code), null);
+  assert.ok(await as(a)('club_get_card', code));
+});
+
+/* ------------------------------------------------------------------- ajustes */
+
+test('ajustes: validación en el servidor y referencias sin distinguir mayúsculas', async () => {
+  const bad = await A('club_save_config', { habituales: { goal: 99 }, mecanicos: { goal: 1, giftQty: 0, refs: [{ ref: 'A', label: '' }, { ref: 'a', label: '' }] } }).catch((e) => e);
+  assert.equal(bad.message, 'INVALID');
+  const errs = JSON.parse(bad.detail);
+  assert.deepEqual(Object.keys(errs).sort(), ['habituales.goal', 'mecanicos.giftQty', 'mecanicos.goal', 'mecanicos.refs']);
+  const cfg = await A('club_save_config', { habituales: { goal: 8 }, mecanicos: { goal: 4, giftQty: 6, refs: [{ ref: ' X-1 ', label: 'Uno' }] } });
+  assert.deepEqual(cfg, { habituales: { goal: 8 }, mecanicos: { goal: 4, giftQty: 6, refs: [{ ref: 'X-1', label: 'Uno' }] } });
+  assert.deepEqual((await S1('club_get_config')).mecanicos.refs, [{ ref: 'X-1', label: 'Uno' }], 'el personal ve las referencias');
+  assert.deepEqual((await as(phone1)('club_get_config')).mecanicos.refs, [], 'el cliente no');
+  // Cambiar la meta no reescribe el pasado: lo guardado conserva sus sellos
+  await A('club_save_config', { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } });
+});
+
+/* ---------------------------------------------------------- búsqueda y privacidad */
+
+test('buscar: por nombre, código, teléfono; el % no es comodín; solo el personal', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const card = await as(uid)('club_signup', 'Zacarías Búsqueda', 'Taller Zeta', '0426-123-9876', true);
+  const names = async (q) => (await S1('club_find_customers', q)).map((c) => c.name);
+  assert.deepEqual(await names('zacarías'), ['Zacarías Búsqueda']);
+  assert.deepEqual(await names(card.code.toLowerCase().replace(/-/g, ' ')), ['Zacarías Búsqueda']);
+  assert.deepEqual(await names('123 9876'), ['Zacarías Búsqueda']);
+  assert.deepEqual(await names('4261239876'), ['Zacarías Búsqueda']);
+  assert.deepEqual(await names('%'), []);
+  assert.ok((await names('')).length > 1);
+  await rejects(as(uid)('club_find_customers', 'Zacarías'), 'NOT_STAFF');
+});
+
+test('actividad reciente: solo personal, con tarjeta y movimiento', async () => {
+  const items = await S1('club_recent_events', 5);
+  assert.ok(items.length > 0 && items.length <= 5);
+  assert.ok(items[0].customer.name && items[0].event.type && items[0].event.ts);
+  assert.ok(items[0].event.ts >= items.at(-1).event.ts);
+});
+
+test('borrar un cliente a su petición: solo administrador; desaparece con todos sus movimientos', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  await add(S1, code, 'habituales', 'purchase');
+  await rejects(S1('club_admin_delete_customer', code), 'NOT_ADMIN');
+  await A('club_admin_delete_customer', code);
+  assert.equal(await S1('club_get_card', code), null);
+  const { rows } = await pool.query('select count(*)::int n from club.events where code = $1', [code]);
+  assert.equal(rows[0].n, 0);
+  await rejects(A('club_admin_delete_customer', code), 'NOT_FOUND');
+  const { rows: au } = await pool.query("select count(*)::int n from club.audit where action = 'customer_deleted' and code = $1", [code]);
+  assert.equal(au[0].n, 1, 'queda constancia del borrado');
+});
+
+/* ------------------------------------------- las reglas del servidor = las de js/core.js */
+
+test('mismas reglas que js/core.js: 400 operaciones al azar dan el mismo resultado en ambos', async () => {
+  const cfg = { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } };
+  await A('club_save_config', cfg);
+  let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  let local = makeCustomer({ name: 'X Y', business: 'B B', phone: '04140000000' }, code, 0);
+  let t = 0;
+  for (let i = 0; i < 400; i++) {
+    const program = rnd() < 0.5 ? 'habituales' : 'mecanicos';
+    const type = pick(program === 'mecanicos' ? ['purchase', 'purchase', 'purchase', 'redeem', 'void', 'access'] : ['purchase', 'purchase', 'purchase', 'purchase', 'redeem', 'void', 'access']);
+    const params = { program, type, valid: rnd() < 0.8, giftRef: pick(['EMP-GR-01', 'emp-gr-01', 'NOPE', '']), active: rnd() < 0.6, note: '' };
+    const id = op();
+    let expected;
+    try { expected = { customer: applyEvent(local, cfg, { ...params, id, now: ++t, staff: 'x' }) }; } catch (e) { expected = { error: e.code }; }
+    let got;
+    try { got = { customer: (await add(S1, code, program, type, { ...params, op: id })).customer }; } catch (e) { got = { error: e.message }; }
+    assert.equal(got.error, expected.error, `op ${i}: ${JSON.stringify(params)}`);
+    if (expected.customer) local = expected.customer;
+    if (got.customer) {
+      for (const p of ['habituales', 'mecanicos']) {
+        const a = summarize(local, p, cfg), b = summarize(got.customer, p, cfg);
+        assert.deepEqual([b.stamps, b.ready, b.redemptions, b.totalPurchases, b.access], [a.stamps, a.ready, a.redemptions, a.totalPurchases, a.access], `op ${i} ${p}`);
+      }
+    }
+  }
+  const final = await S1('club_get_card', code);
+  assert.equal(final.events.length, local.events.length);
+});
+
+test('teléfono canónico: SQL y JavaScript dan lo mismo', async () => {
+  for (const raw of ['0414-555-0101', '04145550101', '+58 414 555 0101', '584145550101', '4145550101', '(0212) 555 1234', '2125551234', '00584145550101', '+1 305 555 0100', '555-0101', '', '  0414 5550101 ']) {
+    const { rows } = await pool.query('select club.canon_phone($1) as p', [raw]);
+    assert.equal(rows[0].p, canonPhone(raw), JSON.stringify(raw));
+  }
+  assert.equal(canonPhone('0414-555-0101'), '584145550101');
+});
+
+test('los códigos de tarjeta usan solo el alfabeto sin letras confusas', async () => {
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add((await pool.query('select club.new_code() c')).rows[0].c);
+  assert.equal(seen.size, 200);
+  for (const c of seen) assert.match(c, /^LUS-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/);
+});

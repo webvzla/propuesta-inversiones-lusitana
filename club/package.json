@@ -1,1 +1,12 @@
-{"type":"module","private":true}
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/core.test.js test/build-site.test.mjs",
+    "test:db": "node --test test/db/db.test.mjs",
+    "test:e2e-api": "node test/e2e-api.cjs"
+  },
+  "devDependencies": {
+    "pg": "^8.13.0"
+  }
+}

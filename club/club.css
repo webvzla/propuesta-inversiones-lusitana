@@ -243,3 +243,10 @@ body.cooling [data-act]{pointer-events:none;opacity:.55}
 .crow .mini .ready{color:var(--gold)}
 .crow .mini small{font-weight:400}
 .mini-history{border-top:1px solid var(--line);padding-top:.3rem}
+
+/* --- Piloto real: pasos de recuperación y código de recuperación del personal --- */
+.steps{margin:0 0 14px;padding-left:22px;color:var(--muted,#b9bcc4);line-height:1.5}
+.steps li{margin:4px 0}
+.recovery{margin:6px 0 2px}
+.rec-token{font-size:2rem;letter-spacing:.12em;text-align:center;margin:12px 0;color:var(--gold,#f4b928)}
+.steps + .btn.block{margin-bottom:14px}

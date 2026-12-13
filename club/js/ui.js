@@ -1,5 +1,7 @@
 // Utilidades de interfaz compartidas por la vista del cliente y el panel del personal.
 
+import { canonPhone } from './core.js';
+
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -67,10 +69,7 @@ export const newOpId = () =>
   globalThis.crypto?.randomUUID?.() ?? `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** Número para wa.me: los teléfonos venezolanos que empiezan por 0 pasan a +58. */
-export function waPhone(phone) {
-  const digits = String(phone).replace(/\D/g, '');
-  return digits.startsWith('0') ? `58${digits.slice(1)}` : digits;
-}
+export function waPhone(phone) { return canonPhone(phone); }
 
 export function toast(message, kind = 'ok') {
   const box = document.getElementById('toast');

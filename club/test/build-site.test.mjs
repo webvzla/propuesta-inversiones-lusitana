@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const tool = join(dirname(fileURLToPath(import.meta.url)), '../tools/build-site.mjs');
+const run = (args) => { const cwd = mkdtempSync(join(tmpdir(), 'lus-site-')); return { cwd, ...spawnSync('node', [tool, ...args], { cwd, encoding: 'utf8' }) }; };
+
+test('genera la carpeta pública en modo servidor y sin archivos de desarrollo', () => {
+  const r = run(['--url', 'https://abcdefgh.supabase.co/', '--key', 'sb_publishable_abc123_XYZ']);
+  assert.equal(r.status, 0, r.stderr);
+  const cfg = readFileSync(join(r.cwd, 'club-dist/js/config.js'), 'utf8');
+  assert.match(cfg, /demo: false,/); assert.match(cfg, /storage: 'api',/);
+  assert.match(cfg, /supabase: \{ url: "https:\/\/abcdefgh\.supabase\.co", key: "sb_publishable_abc123_XYZ" \}/);
+  for (const f of ['index.html', 'js/store-api.js', 'vendor/supabase.js', 'assets']) assert.ok(existsSync(join(r.cwd, 'club-dist', f)), f);
+  for (const f of ['test', 'supabase', 'docs', 'qr', 'node_modules', 'tools']) assert.equal(existsSync(join(r.cwd, 'club-dist', f)), false, `no debe incluir ${f}`);
+});
+
+test('rechaza claves secretas, claves service_role y direcciones que no son HTTPS de Supabase', () => {
+  assert.notEqual(run(['--url', 'https://abcdefgh.supabase.co', '--key', 'sb_secret_abc']).status, 0);
+  const svc = `x.${Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url')}.y`;
+  const r = run(['--url', 'https://abcdefgh.supabase.co', '--key', svc]);
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /service_role/);
+  assert.notEqual(run(['--url', 'http://abcdefgh.supabase.co', '--key', 'sb_publishable_abc']).status, 0);
+  assert.notEqual(run(['--url', 'https://abcdefgh.supabase.co']).status, 0);
+});

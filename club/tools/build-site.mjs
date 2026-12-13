@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Prepara la carpeta que se publica (solo lo que el navegador necesita) con los datos del servidor real.
+//
+//   node club/tools/build-site.mjs --url https://<proyecto>.supabase.co --key <clave publishable> [--out club-dist]
+//
+// - Pone storage: 'api' y demo: false en config.js (sin PIN, sin datos de prueba, sin atajos de la demo).
+// - Rechaza claves secretas: en la web solo va la clave pública (publishable / anon).
+// - No copia pruebas, documentación, migraciones, node_modules ni los carteles de prueba.
+
+import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
+const die = (m) => { console.error(`Error: ${m}`); process.exit(1); };
+
+const url = String(args.url ?? '').replace(/\/+$/, '');
+const key = String(args.key ?? '');
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(url) && !(process.env.CLUB_ALLOW_ANY_URL === '1' && /^https:\/\//.test(url))) {
+  die('--url debe ser la dirección HTTPS del proyecto, p. ej. https://abcdefgh.supabase.co');
+}
+if (!key) die('Falta --key (la clave «publishable» del proyecto).');
+if (/^sb_secret_/.test(key)) die('Esa es una clave SECRETA. En la web solo va la clave publishable.');
+if (key.split('.').length === 3) {
+  try {
+    const role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role;
+    if (role !== 'anon') die(`Esa clave tiene el rol «${role}». En la web solo va la clave pública (rol anon).`);
+  } catch { die('La clave no se puede leer.'); }
+} else if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
+  die('La clave debe empezar por sb_publishable_ (o ser la clave anon antigua).');
+}
+
+const out = join(process.cwd(), args.out ?? 'club-dist');
+if (existsSync(out)) rmSync(out, { recursive: true });
+mkdirSync(out, { recursive: true });
+for (const item of ['index.html', 'club.css', 'manifest.webmanifest', 'assets', 'js', 'vendor']) cpSync(join(root, item), join(out, item), { recursive: true });
+
+let cfg = readFileSync(join(out, 'js/config.js'), 'utf8');
+const swap = (from, to) => { if (!cfg.includes(from)) die(`config.js ya no contiene «${from}»: revisa tools/build-site.mjs.`); cfg = cfg.replace(from, to); };
+swap('demo: true,', 'demo: false,');
+swap("storage: 'local',", "storage: 'api',");
+swap("supabase: { url: '', key: '' },", `supabase: { url: ${JSON.stringify(url)}, key: ${JSON.stringify(key)} },`);
+writeFileSync(join(out, 'js/config.js'), cfg);
+console.log(`Listo: ${out}\nPublica esa carpeta en la dirección estable de Lusitana (HTTPS).`);

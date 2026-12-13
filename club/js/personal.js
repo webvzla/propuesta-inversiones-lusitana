@@ -1,8 +1,9 @@
 // Panel del personal: buscar tarjeta, activar mecánicos, sumar sellos, entregar premios y ajustar el programa.
-// En esta demo el acceso es un PIN comparado en el navegador (no protege nada de verdad).
+// Demostración: el acceso es un PIN comparado en el navegador (no protege nada de verdad).
+// Con servidor real (config.storage = 'api') se entra con la cuenta del personal y el servidor valida cada acción.
 
 import { CONFIG } from './config.js';
-import { store } from './store-local.js';
+import { store } from './store.js';
 import { PROGRAMS, summarize, historyOf, extractCode, validateConfig, parseRefs, formatRefs, LIMITS } from './core.js';
 import {
   esc, fmtDate, slotsHtml, statusText, eventLabel, toast, confirmDialog, newOpId, waPhone, mechanicGiftText,
@@ -25,24 +26,40 @@ function stopCamera() {
 /* ---------- Acceso ---------- */
 
 function renderLogin(root, error = '') {
+  const byPin = store.authMode === 'pin';
   root.innerHTML = `<header class="topbrand"><img class="seal" src="assets/sello.webp" alt="" width="44" height="44">
     <div><b>Panel del personal</b><span>${esc(CONFIG.programName)}</span></div></header>
   <section class="intro"><h1>Entrar al panel</h1><p>Solo para el personal de ${esc(CONFIG.businessName)}.</p></section>
   <form id="login" class="card-form" novalidate>
-    <div class="field${error ? ' bad' : ''}">
+    ${byPin ? `<div class="field${error ? ' bad' : ''}">
       <label for="f-pin">PIN</label>
       <input id="f-pin" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-describedby="e-pin">
-      <p class="err" id="e-pin">${esc(error)}</p>
+      <p class="err" id="e-pin">${esc(error)}</p></div>`
+    : `<div class="field${error ? ' bad' : ''}">
+      <label for="f-email">Correo</label>
+      <input id="f-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="e-login">
     </div>
+    <div class="field${error ? ' bad' : ''}">
+      <label for="f-pass">Contraseña</label>
+      <input id="f-pass" name="password" type="password" autocomplete="current-password" aria-describedby="e-login">
+      <p class="err" id="e-login" role="alert">${esc(error)}</p></div>`}
     <button class="btn block" type="submit">Entrar</button>
   </form>
   ${CONFIG.demo ? `<p class="notice">Demostración: el PIN es <b>${esc(CONFIG.demoPin)}</b>. En el piloto real el acceso se valida en el servidor.</p>` : ''}`;
-  const input = root.querySelector('#f-pin');
-  input.focus();
-  root.querySelector('#login').addEventListener('submit', async (e) => {
+  root.querySelector(byPin ? '#f-pin' : '#f-email').focus();
+  const form = root.querySelector('#login');
+  let busy = false;
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (await store.staffLogin(input.value)) renderPanel(root);
-    else renderLogin(root, 'PIN incorrecto.');
+    if (busy) return;
+    busy = true; form.querySelector('button[type=submit]').disabled = true;
+    try {
+      const ok = await store.staffLogin(byPin ? { pin: form.elements.pin.value } : { email: form.elements.email.value, password: form.elements.password.value });
+      if (ok) renderPanel(root);
+      else renderLogin(root, byPin ? 'PIN incorrecto.' : 'Correo o contraseña incorrectos, o esta cuenta no tiene acceso al panel.');
+    } catch {
+      renderLogin(root, 'Sin conexión con el servidor. Inténtalo otra vez.');
+    }
   });
 }
 
@@ -194,6 +211,8 @@ const BUSINESS_ERRORS = {
   BAD_REF: 'Elige una referencia de empacadura autorizada.',
   NOTHING_TO_VOID: 'No hay nada que anular.',
   NOT_FOUND: 'Esa tarjeta ya no existe.',
+  NOT_STAFF: 'Tu sesión terminó o esta cuenta ya no tiene acceso. Vuelve a entrar.',
+  NOT_ADMIN: 'Solo el administrador puede hacer este cambio.',
 };
 
 async function renderResult(root, box, code, onChange) {
@@ -241,12 +260,16 @@ async function renderResult(root, box, code, onChange) {
 
   box.innerHTML = `<article class="client${sH.ready || sM.ready ? ' ready' : ''}">
     <header><div><h2>${esc(customer.name)}</h2><p>${esc(customer.business)} · ${esc(customer.phone)}</p></div><code>${esc(customer.code)}</code></header>
-    <a class="link small" href="${wa}" target="_blank" rel="noopener">Reenviar el código por WhatsApp al número registrado</a>
+    ${store.recoveryMode === 'phone'
+      ? `<div class="recovery"><button type="button" class="link small" id="rec-open">Recuperar la tarjeta en otro teléfono…</button><div id="rec-box" hidden></div></div>`
+      : `<a class="link small" href="${wa}" target="_blank" rel="noopener">Reenviar el código por WhatsApp al número registrado</a>`}
     <div class="field"><label for="f-note">Nota de la compra (opcional)</label>
       <input id="f-note" maxlength="${LIMITS.noteMax}" placeholder="Pieza, factura o comentario"></div>
     ${habitualesBlock}
     ${mecanicosBlock}
   </article>`;
+
+  box.querySelector('#rec-open')?.addEventListener('click', () => recoveryPanel(box.querySelector('#rec-box'), customer));
 
   const note = () => box.querySelector('#f-note').value;
   const validBox = box.querySelector('#valid-mec');
@@ -270,6 +293,11 @@ async function renderResult(root, box, code, onChange) {
     } catch (e) {
       if (BUSINESS_ERRORS[e.code]) { intents.delete(key); toast(BUSINESS_ERRORS[e.code], 'bad'); }
       else toast('No se pudo guardar. Vuelve a pulsar: no se duplicará.', 'bad');
+      if (e.code === 'NOT_STAFF') {
+        await store.staffLogout();
+        setTimeout(() => { locked = false; document.body.classList.remove('cooling'); }, COOLDOWN_MS);
+        return renderLogin(root, BUSINESS_ERRORS.NOT_STAFF);
+      }
     }
     await renderResult(root, box, code, onChange);
     onChange();
@@ -331,6 +359,28 @@ async function renderResult(root, box, code, onChange) {
   });
 }
 
+/* El cliente cambió de teléfono: se le envía un código de un solo uso al WhatsApp registrado. */
+function recoveryPanel(el, customer) {
+  el.hidden = false;
+  el.innerHTML = `<p class="aside left">Genera un código de un solo uso (vale 15 minutos) y envíaselo <b>por WhatsApp al número registrado</b>,
+    ${esc(customer.phone)}. No lo dictes ni lo entregues en persona: así se comprueba que la persona tiene ese teléfono.</p>
+    <label class="check-row"><input type="checkbox" id="rec-revoke"> <span>Perdió el teléfono: cerrar la tarjeta en los demás teléfonos</span></label>
+    <button type="button" class="btn ghost block" id="rec-go">Generar código de recuperación</button><div id="rec-out" aria-live="polite"></div>`;
+  const go = el.querySelector('#rec-go');
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    try {
+      const { token, phone } = await store.issueRecovery(customer.code, el.querySelector('#rec-revoke').checked);
+      const text = `Hola ${customer.name}, tu código para recuperar tu tarjeta del ${CONFIG.programName} es ${token}. Vale 15 minutos y solo se usa una vez. No lo compartas con nadie.`;
+      el.querySelector('#rec-out').innerHTML = `<p class="rec-token mono" aria-label="Código de recuperación">${esc(token.replace(/(\d{4})(\d{4})/, '$1 $2'))}</p>
+        <a class="btn gold block" href="https://wa.me/${waPhone(phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Enviar por WhatsApp a ${esc(phone)}</a>`;
+    } catch (e) {
+      toast(BUSINESS_ERRORS[e.code] ?? 'No se pudo generar el código. Inténtalo otra vez.', 'bad');
+    }
+    go.disabled = false;
+  });
+}
+
 /* ---------- Clientes ---------- */
 
 async function tabClientes(root, body) {
@@ -361,7 +411,9 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
   const err = (k) => (errors[k] ? `<p class="err" id="e-${k.replace('.', '-')}">${esc(errors[k])}</p>` : '');
   const bad = (k) => (errors[k] ? ' bad' : '');
   const refsText = typeof cfg.mecanicos.refsText === 'string' ? cfg.mecanicos.refsText : formatRefs(cfg.mecanicos.refs);
+  const canEdit = store.isAdmin();
   body.innerHTML = `<form id="cfg" class="card-form" novalidate>
+    ${canEdit ? '' : '<p class="notice">Solo el administrador puede cambiar los ajustes. Aquí puedes verlos.</p>'}
     <h2>${esc(PROGRAMS.habituales.name)}</h2>
     <div class="field${bad('habituales.goal')}"><label for="f-hgoal">Sellos para el café gratis</label>
       <input id="f-hgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.habituales.goal)}">
@@ -377,13 +429,14 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
       <textarea id="f-refs" rows="5" spellcheck="false" placeholder="CÓDIGO | descripción">${esc(refsText)}</textarea>
       <small>Una por línea, con el formato <span class="mono">CÓDIGO | descripción</span>. Al entregar el regalo, el personal elige una de esta lista.</small>${err('mecanicos.refs')}</div>
     <p class="aside left">El cambio se aplica a todas las tarjetas. Los premios ya entregados conservan la meta con la que se entregaron.</p>
-    <button class="btn block" type="submit">Guardar ajustes</button>
+    ${canEdit ? '<button class="btn block" type="submit">Guardar ajustes</button>' : ''}
   </form>
   ${CONFIG.demo ? `<section class="card-form demo-tools"><h2>Herramientas de la demostración</h2>
     <p class="aside left">PIN de la demo: <b>${esc(CONFIG.demoPin)}</b>. Los datos viven solo en este navegador.</p>
     <div class="row wrap"><button type="button" class="btn ghost" id="seed">Cargar clientes de prueba</button>
     <button type="button" class="btn ghost danger-text" id="wipe">Borrar datos de la demo</button></div></section>` : ''}`;
 
+  if (!canEdit) body.querySelectorAll('#cfg input, #cfg textarea').forEach((x) => { x.disabled = true; });
   body.querySelector('#cfg').addEventListener('submit', async (e) => {
     e.preventDefault();
     const refsText = body.querySelector('#f-refs').value;
@@ -397,7 +450,12 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
     };
     const found = validateConfig(next);
     if (Object.keys(found).length) return tabAjustes(root, body, found, { ...next, mecanicos: { ...next.mecanicos, refsText } });
-    await store.saveConfig(next);
+    try {
+      await store.saveConfig(next);
+    } catch (err) {
+      if (err.errors) return tabAjustes(root, body, err.errors, { ...next, mecanicos: { ...next.mecanicos, refsText } });
+      return toast(BUSINESS_ERRORS[err.code] ?? 'No se pudieron guardar los ajustes. Inténtalo otra vez.', 'bad');
+    }
     toast('Ajustes guardados.');
     tabAjustes(root, body);
   });

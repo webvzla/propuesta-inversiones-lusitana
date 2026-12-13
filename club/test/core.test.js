@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canonPhone,
   ALPHABET, PROGRAMS, DEFAULT_CONFIG, generateCode, extractCode, validateSignup, validateConfig, makeCustomer,
   applyEvent, summarize, historyOf, matchesQuery, normalizePhone, parseRefs, formatRefs, hasAccess, migrateDb,
 } from '../js/core.js';
@@ -375,4 +376,13 @@ test('PROGRAMS describe los dos clubes', () => {
   assert.equal(PROGRAMS.mecanicos.name, 'Club Mecánicos');
   assert.equal(PROGRAMS.mecanicos.needsAccess, true);
   assert.equal(PROGRAMS.habituales.needsAccess, false);
+});
+
+test('canonPhone: formatos venezolanos e internacionales dan la misma clave', () => {
+  for (const raw of ['0414-555-0101', '04145550101', '+58 414 555 0101', '584145550101', '4145550101', '00584145550101']) {
+    assert.equal(canonPhone(raw), '584145550101', raw);
+  }
+  assert.equal(canonPhone('(0212) 555 1234'), '582125551234');
+  assert.equal(canonPhone('+1 305 555 0100'), '13055550100');
+  assert.equal(canonPhone(''), '');
 });

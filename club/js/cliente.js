@@ -2,7 +2,7 @@
 // y recuperación con el código.
 
 import { CONFIG } from './config.js';
-import { store } from './store-local.js';
+import { store } from './store.js';
 import { PROGRAMS, summarize, historyOf, validateSignup, extractCode } from './core.js';
 import { esc, icons, fmtDate, slotsHtml, statusText, rewardCopy, eventLabel, toast, confirmDialog, copyText } from './ui.js';
 import { qrSvg } from './qr.js';
@@ -86,9 +86,15 @@ async function renderSignup(root, { values = {}, errors = {} } = {}) {
     } catch (err) {
       sending = false; button.disabled = false;
       if (err.code === 'PHONE_EXISTS') {
-        await renderRestore(root, 'Ya hay una tarjeta con ese teléfono. Escribe tu código para recuperarla. Si no lo tienes, pídele al personal que te lo reenvíe por WhatsApp.');
+        await renderRestore(root, store.recoveryMode === 'phone'
+          ? 'Ya hay una tarjeta con ese teléfono. Para recuperarla, pide un código de recuperación al personal: te lo envían por WhatsApp a ese mismo número.'
+          : 'Ya hay una tarjeta con ese teléfono. Escribe tu código para recuperarla. Si no lo tienes, pídele al personal que te lo reenvíe por WhatsApp.');
       } else if (err.errors) {
         await renderSignup(root, { values: data, errors: err.errors });
+      } else if (err.code === 'TOO_MANY' || err.code === 'RATE_LIMIT') {
+        toast('Demasiados intentos desde este teléfono. Escríbenos por WhatsApp y te ayudamos.', 'bad');
+      } else if (err.code === 'NETWORK') {
+        toast('Sin conexión con el servidor. Revisa tu internet e inténtalo otra vez.', 'bad');
       } else {
         toast('No se pudo crear la tarjeta. Inténtalo otra vez.', 'bad');
       }
@@ -97,9 +103,65 @@ async function renderSignup(root, { values = {}, errors = {} } = {}) {
   root.querySelector('#restore').addEventListener('click', () => renderRestore(root));
 }
 
-/* ---------- Recuperar con código (cambio de teléfono) ---------- */
+/* ---------- Recuperar la tarjeta (cambio de teléfono) ---------- */
 
 async function renderRestore(root, notice = '', error = '') {
+  return store.recoveryMode === 'phone' ? renderRestoreByPhone(root, notice, error) : renderRestoreByCode(root, notice, error);
+}
+
+// Servidor real: hay que demostrar que se tiene el teléfono registrado. El personal envía un código
+// de un solo uso por WhatsApp a ese número; conocer el código de la tarjeta no basta.
+async function renderRestoreByPhone(root, notice, error) {
+  root.innerHTML = `${header()}
+  <section class="intro"><h1>Recupera tu tarjeta</h1>
+    <p>Tus sellos y premios siguen guardados. Para confirmar que eres tú, te enviamos un código por WhatsApp al teléfono con el que te registraste.</p></section>
+  ${notice ? `<p class="notice" role="alert">${esc(notice)}</p>` : ''}
+  <ol class="steps">
+    <li>Pide tu código: escríbenos por WhatsApp o díselo al personal en el mostrador.</li>
+    <li>Te lo enviamos <b>solo</b> al WhatsApp registrado. Vale 15 minutos y una sola vez.</li>
+    <li>Escribe aquí tu teléfono y ese código.</li>
+  </ol>
+  <a class="btn ghost wa block" href="${waLink('Hola, Inversiones Lusitana. Cambié de teléfono y necesito recuperar mi tarjeta del Club de Talleres. Mi nombre es: ')}" target="_blank" rel="noopener">${icons.wa}<span>Pedir mi código por WhatsApp</span></a>
+  <form id="restore-form" class="card-form" novalidate>
+    <div class="field${error ? ' bad' : ''}">
+      <label for="f-phone">Teléfono con el que te registraste</label>
+      <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="e-restore">
+    </div>
+    <div class="field${error ? ' bad' : ''}">
+      <label for="f-token">Código de recuperación (8 números)</label>
+      <input id="f-token" class="mono" name="token" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-describedby="e-restore">
+      <p class="err" id="e-restore" role="alert">${esc(error)}</p>
+    </div>
+    <button class="btn block" type="submit">Ver mi tarjeta</button>
+  </form>
+  <p class="aside"><button type="button" class="link" id="back">Volver al alta</button></p>
+  ${contactFooter()}`;
+  const form = root.querySelector('#restore-form');
+  let sending = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    const phone = form.elements.phone.value, token = form.elements.token.value;
+    if (phone.replace(/\D/g, '').length < 7 || token.replace(/\D/g, '').length < 8) {
+      return renderRestoreByPhone(root, notice, 'Escribe tu teléfono y el código de 8 números que te enviamos.');
+    }
+    sending = true; form.querySelector('button[type=submit]').disabled = true;
+    try {
+      const customer = await store.recoverCard(phone, token);
+      await renderCard(root, customer, store.myCard());
+      window.scrollTo(0, 0);
+    } catch (err) {
+      const msg = err.code === 'BAD_CODE' ? 'El teléfono o el código no son correctos, o el código ya venció. Pide uno nuevo por WhatsApp.'
+        : err.code === 'RATE_LIMIT' ? 'Demasiados intentos. Espera un momento e inténtalo otra vez.'
+        : 'Sin conexión con el servidor. Revisa tu internet e inténtalo otra vez.';
+      await renderRestoreByPhone(root, notice, msg);
+    }
+  });
+  root.querySelector('#back').addEventListener('click', () => renderSignup(root));
+}
+
+// Solo demostración (datos en el navegador): el código de la tarjeta basta.
+async function renderRestoreByCode(root, notice, error) {
   root.innerHTML = `${header()}
   <section class="intro"><h1>Recupera tu tarjeta</h1>
     <p>Escribe el código que aparece debajo del QR de tu tarjeta. Tus sellos y premios siguen guardados.</p></section>
@@ -122,7 +184,7 @@ async function renderRestore(root, notice = '', error = '') {
     const code = extractCode(input.value);
     const customer = code ? await store.getCustomer(code) : null;
     if (!customer) {
-      return renderRestore(root, notice, 'No encontramos esa tarjeta. Revisa el código o pídelo en el mostrador.');
+      return renderRestoreByCode(root, notice, 'No encontramos esa tarjeta. Revisa el código o pídelo en el mostrador.');
     }
     store.rememberCard(customer.code);
     await renderCard(root, customer, store.myCard());
@@ -209,7 +271,7 @@ async function renderCard(root, customer, me, chosen) {
   root.querySelector('#other').addEventListener('click', async () => {
     const yes = await confirmDialog({
       title: 'Quitar esta tarjeta del teléfono',
-      text: 'La tarjeta no se borra: podrás volver a verla escribiendo su código.',
+      text: store.recoveryMode === 'phone' ? 'La tarjeta no se borra: podrás recuperarla con tu teléfono y un código que te envía el personal.' : 'La tarjeta no se borra: podrás volver a verla escribiendo su código.',
       ok: 'Quitar',
     });
     if (!yes) return;
@@ -225,8 +287,10 @@ const sigOf = (customer, cfg) => `${customer.events.length}:${customer.mechanic?
 export async function refreshCard(root) {
   const me = store.myCard();
   if (!me || !root.querySelector('.placa')) return;
-  const customer = await store.getCustomer(me.code);
-  if (!customer) return;
-  if (root.dataset.sig === sigOf(customer, await store.getConfig())) return;
-  await renderCard(root, customer, me);
+  try {
+    const customer = await store.getCustomer(me.code);
+    if (!customer) return;
+    if (root.dataset.sig === sigOf(customer, await store.getConfig())) return;
+    await renderCard(root, customer, me);
+  } catch { /* sin conexión: se queda la tarjeta que ya se ve y se reintenta en la próxima actualización */ }
 }

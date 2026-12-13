@@ -2,7 +2,7 @@
 // mantiene la tarjeta al día cuando el personal registra una compra.
 
 import { CONFIG } from './config.js';
-import { store } from './store-local.js';
+import { store } from './store.js';
 import { renderCliente, refreshCard } from './cliente.js';
 import { renderPersonal } from './personal.js';
 import { esc } from './ui.js';
@@ -24,6 +24,7 @@ function drawDemoBar(view) {
 async function route() {
   const view = location.hash === '#personal' ? 'personal' : 'cliente';
   document.body.dataset.view = view;
+  store.setView?.(view);
   document.title = view === 'personal' ? `Panel del personal · ${CONFIG.programName}` : CONFIG.programName;
   drawDemoBar(view);
   delete root.dataset.sig;
@@ -46,4 +47,5 @@ addEventListener('storage', refresh);
 addEventListener('focus', refresh);
 setInterval(refresh, 20000);
 
+await store.ready?.(); // con servidor: recupera las sesiones guardadas antes de dibujar
 route();

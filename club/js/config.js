@@ -9,7 +9,10 @@ export const CONFIG = {
   // 'local' = navegador (demo). 'api' = servidor compartido (piloto real,
   // ver docs/BACKEND.md). Cambia solo este valor cuando exista la API.
   storage: 'local',
-  apiBase: '', // p. ej. 'https://api.ejemplo.com/club' cuando exista
+
+  // Servidor real (Supabase). Se rellena al crear el proyecto de Lusitana (docs/SETUP-SUPABASE.md).
+  // La clave es la «publishable» (pública por diseño): los permisos los decide el servidor.
+  supabase: { url: '', key: '' },
 
   programName: 'Club de Talleres Lusitana',
   businessName: 'Inversiones Lusitana',

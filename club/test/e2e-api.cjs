@@ -1,0 +1,256 @@
+// Prueba de extremo a extremo con SERVIDOR: dos (y más) navegadores independientes, cada uno con su propio
+// almacenamiento, como dos teléfonos distintos. Un navegador hace de cliente (iPhone 13), otro del
+// personal (Pixel 7). Detrás hay Postgres real + PostgREST; las cuentas las imita la pasarela de pruebas.
+//
+//   PGRST_BIN=/ruta/postgrest SHOTS=/carpeta node test/e2e-api.cjs
+const { chromium, devices } = require('playwright');
+const assert = require('node:assert/strict');
+const SHOTS = process.env.SHOTS || require('node:os').tmpdir();
+const ok = (m) => console.log('  ✓', m);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  const { startStack, ACCOUNTS } = await import('./db/stack.mjs');
+  const stack = await startStack();
+  const BASE = `${stack.origin}/`;
+  const browser = await chromium.launch();
+  const problems = [];
+  const watch = (p, name) => {
+    p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource|ERR_/.test(m.text())) problems.push(`${name} ${m.type()}: ${m.text()}`); });
+    p.on('pageerror', (e) => problems.push(`${name} pageerror: ${e.message}`));
+  };
+  const newPhone = async (name, device = 'iPhone 13') => {
+    const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 2, locale: 'es-VE' });
+    const page = await ctx.newPage(); watch(page, name); return { ctx, page };
+  };
+  const phone = await newPhone('cliente', 'iPhone 13');   // teléfono del cliente
+  const counter = await newPhone('mostrador', 'Pixel 7'); // teléfono/tablet del mostrador
+  const P = phone.page, S = counter.page;
+
+  const shot = (p, name) => p.screenshot({ path: `${SHOTS}/api-${name}.png`, fullPage: true });
+  const settle = async (p = S) => { await p.waitForSelector('body:not(.cooling)', { timeout: 5000 }); };
+  const confirmAll = async (p = S) => {
+    for (let i = 0; i < 4; i++) { await sleep(180); if (await p.locator('.dialog').count() === 0) return; await p.click('.dialog [data-r="1"]'); }
+  };
+  const press = async (program, act, p = S) => { await settle(p); await p.click(`.prog[data-program=${program}] [data-act=${act}]`); await confirmAll(p); };
+  const waitOn = (program, n, p = S) => p.waitForFunction(([pr, k]) => document.querySelectorAll(`.prog[data-program=${pr}] .slot.on`).length === k, [program, n], { timeout: 6000 });
+  const login = async (p, who) => {
+    await p.goto(`${BASE}#personal`); await p.waitForSelector('#login');
+    await p.fill('#f-email', who.email); await p.fill('#f-pass', who.password); await p.click('#login button[type=submit]');
+  };
+  const openCustomer = async (code) => { await S.fill('#f-code', code); await S.click('#lookup button[type=submit]'); await S.waitForSelector('.client'); };
+  const cardStamps = async (program) => { // lo que ve el cliente: recarga la página (abrir de nuevo) y cuenta
+    await P.reload(); await P.waitForSelector('.placa');
+    if (program === 'mecanicos') { await P.click('.tabs [data-program=mecanicos]'); await P.waitForSelector('.placa.mec'); }
+    return P.locator('.slot.on').count();
+  };
+  const dbCount = async (code, program, type) => (await stack.pool.query('select count(*)::int n from club.events where code = $1 and program = $2 and type = $3', [code, program, type])).rows[0].n;
+  const buyMec = async () => { await settle(); await S.check('#valid-mec'); await press('mecanicos', 'purchase'); };
+
+  try {
+    console.log('1. Acceso del personal: cuentas reales validadas en el servidor');
+    await login(S, { email: ACCOUNTS.staff.email, password: 'mala' });
+    await S.waitForSelector('#e-login:not(:empty)');
+    ok('contraseña incorrecta: no entra');
+    await login(S, ACCOUNTS.stranger); await S.waitForSelector('#e-login:not(:empty)');
+    assert.match(await S.textContent('#e-login'), /no tiene acceso|incorrectos/);
+    ok('cuenta válida pero que no es del personal: no entra');
+    await login(S, ACCOUNTS.retired); await S.waitForSelector('#e-login:not(:empty)');
+    ok('personal dado de baja: no entra');
+    await login(S, ACCOUNTS.staff); await S.waitForSelector('#lookup');
+    ok('personal autorizado: entra al panel');
+    await S.reload(); await S.waitForSelector('#lookup');
+    ok('la sesión del personal sobrevive a recargar la página');
+
+    console.log('2. Alta del cliente en su teléfono (sin cuenta de Claude, sin instalar nada)');
+    await P.goto(BASE); await P.waitForSelector('#signup');
+    await P.fill('#f-name', 'Carlos Rivas'); await P.fill('#f-business', 'Taller Rivas Espresso');
+    await P.fill('#f-phone', '0414 123 4567'); await P.check('#f-consent');
+    await P.dblclick('button[type=submit]');
+    await P.waitForSelector('.placa');
+    const code = (await P.textContent('#code')).trim();
+    assert.match(code, /^LUS-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    assert.equal((await stack.pool.query('select count(*)::int n from club.customers')).rows[0].n, 1, 'doble pulsación en el alta: una sola tarjeta');
+    assert.equal(await P.locator('.slot').count(), 10);
+    assert.equal(await P.locator('.tabs').count(), 0, 'sin acceso de mecánico no hay pestaña de mecánicos');
+    await shot(P, '01-tarjeta-nueva');
+    ok(`tarjeta ${code} creada en el servidor, una sola aunque se pulse dos veces`);
+
+    console.log('3. Un sello registrado en el panel aparece en la tarjeta del cliente');
+    await openCustomer(code);
+    assert.match(await S.textContent('.client header'), /Carlos Rivas/);
+    await press('habituales', 'purchase'); await waitOn('habituales', 1);
+    assert.equal(await cardStamps('habituales'), 1);
+    ok('el cliente abre/actualiza la tarjeta y ve 1 sello (dos navegadores distintos)');
+    await P.bringToFront(); await S.bringToFront();
+    await press('habituales', 'purchase'); await waitOn('habituales', 2);
+    await P.evaluate(() => dispatchEvent(new Event('focus'))); // la tarjeta se actualiza sola al volver a verla
+    await P.waitForFunction(() => document.querySelectorAll('.slot.on').length === 2, null, { timeout: 5000 });
+    ok('la tarjeta abierta se actualiza sola (2 sellos) sin recargar');
+    await shot(S, '02-panel-cliente');
+
+    console.log('4. Doble pulsación y respuesta perdida: no se duplica nada en la base de datos');
+    await settle();
+    const before = await dbCount(code, 'habituales', 'purchase');
+    await S.dblclick(`.prog[data-program=habituales] [data-act=purchase]`);
+    await confirmAll(); await sleep(1200);
+    assert.equal(await dbCount(code, 'habituales', 'purchase'), before + 1, 'doble toque = un solo sello');
+    ok('doble toque: un solo sello');
+    let drop = true;
+    await S.route('**/rest/v1/rpc/club_add_event', async (route) => {
+      if (drop) { drop = false; await route.fetch(); await route.abort('connectionreset'); } else await route.continue();
+    });
+    const b2 = await dbCount(code, 'habituales', 'purchase');
+    await settle(); await S.click(`.prog[data-program=habituales] [data-act=purchase]`); await confirmAll();
+    await S.waitForSelector('.toast.bad, .toast');
+    await sleep(1200); await settle();
+    assert.equal(await dbCount(code, 'habituales', 'purchase'), b2 + 1, 'el servidor lo guardó aunque la respuesta se perdió');
+    await S.click(`.prog[data-program=habituales] [data-act=purchase]`); await confirmAll(); // reintento del mismo botón
+    await sleep(1200);
+    assert.equal(await dbCount(code, 'habituales', 'purchase'), b2 + 1, 'el reintento con el mismo identificador no suma otro sello');
+    await S.unroute('**/rest/v1/rpc/club_add_event');
+    const sent = stack.log.filter((l) => l.fn === 'club_add_event').slice(-2).map((l) => JSON.parse(l.req).p_op);
+    assert.equal(sent.length, 2); assert.equal(sent[0], sent[1], 'el reintento reutiliza el identificador de la acción');
+    ok('la respuesta se pierde, el personal reintenta: el sello no se duplica');
+    const { rows: dupes } = await stack.pool.query('select id, count(*) from club.events group by code, id having count(*) > 1');
+    assert.equal(dupes.length, 0);
+    const habNow = await dbCount(code, 'habituales', 'purchase');
+
+    console.log('5. Club Habituales: décima compra → café; entrega → tarjeta a cero');
+    for (let i = habNow; i < 10; i++) { await settle(); await press('habituales', 'purchase'); await waitOn('habituales', i + 1); }
+    assert.equal(await S.locator('.prog[data-program=habituales] [data-act=purchase]').count(), 0, 'con el premio pendiente no se puede sumar');
+    assert.equal(await cardStamps('habituales'), 10);
+    assert.match(await P.textContent('.status'), /Café gratis disponible/);
+    await shot(P, '03-cafe-disponible');
+    ok('décima compra: el cliente ve «Café gratis disponible» al abrir la tarjeta');
+    await press('habituales', 'redeem'); await waitOn('habituales', 0);
+    assert.equal(await cardStamps('habituales'), 0);
+    assert.equal(await dbCount(code, 'habituales', 'redeem'), 1);
+    ok('café entregado: la tarjeta del cliente vuelve a cero');
+
+    console.log('6. Club Mecánicos: solo con acceso; ajustes solo del administrador');
+    await S.click('[data-tab=ajustes]'); await S.waitForSelector('#cfg');
+    assert.equal(await S.locator('#f-refs').isDisabled(), true, 'el personal normal no edita los ajustes');
+    ok('el personal normal ve los ajustes en solo lectura');
+    // el administrador entra en otro navegador y define las referencias de empacaduras
+    const boss = await newPhone('jefa', 'Pixel 7'); const B = boss.page;
+    await login(B, ACCOUNTS.admin); await B.waitForSelector('#lookup');
+    await B.click('[data-tab=ajustes]'); await B.waitForSelector('#cfg');
+    await B.fill('#f-refs', 'EMP-GR-01 | Empacadura portafiltro grupo\nEMP-GR-02 | Empacadura portafiltro 58 mm');
+    await B.click('#cfg button[type=submit]'); await B.waitForSelector('.toast');
+    assert.deepEqual((await stack.pool.query('select ref from club.authorized_refs order by pos')).rows.map((r) => r.ref), ['EMP-GR-01', 'EMP-GR-02']);
+    ok('el administrador guarda las referencias autorizadas');
+    await boss.ctx.close();
+
+    await S.click('[data-tab=registrar]'); await openCustomer(code);
+    await press('mecanicos', 'activate');
+    await S.waitForSelector('.prog[data-program=mecanicos] [data-act=purchase]');
+    await P.reload(); await P.waitForSelector('.tabs [data-program=mecanicos]');
+    ok('al activar al mecánico, su teléfono muestra la pestaña Mecánicos');
+    for (let i = 1; i <= 5; i++) { await buyMec(); await waitOn('mecanicos', i); }
+    assert.equal(await cardStamps('mecanicos'), 5);
+    assert.equal((await P.textContent('.status')).trim(), 'En tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro');
+    await shot(P, '04-mecanicos-completa');
+    ok('5 sellos: el teléfono muestra el mensaje exacto del regalo');
+    await settle(); await S.check('#valid-mec'); await S.selectOption('#gift-ref', 'EMP-GR-02');
+    await press('mecanicos', 'redeem'); await waitOn('mecanicos', 0);
+    assert.equal(await cardStamps('mecanicos'), 0);
+    const redeem = (await stack.pool.query("select * from club.events where code = $1 and type = 'redeem' and program = 'mecanicos'", [code])).rows;
+    assert.equal(redeem.length, 1);
+    assert.deepEqual([redeem[0].gift_qty, redeem[0].gift_ref, redeem[0].consumed_purchase, redeem[0].after_stamps], [5, 'EMP-GR-02', true, 0]);
+    ok('sexta compra: entrega registrada en el servidor y la tarjeta vuelve a cero');
+    await buyMec(); await waitOn('mecanicos', 1);
+    assert.equal(await cardStamps('mecanicos'), 1, 'la sexta compra no suma al ciclo nuevo');
+    ok('la compra siguiente es el sello 1 (la sexta se usó en el canje)');
+
+    console.log('7. Recuperar la tarjeta en otro teléfono: hay que demostrar que se tiene el teléfono registrado');
+    const fresh = await newPhone('telefono-nuevo', 'Pixel 7'); const N = fresh.page;
+    await N.goto(BASE); await N.waitForSelector('#signup');
+    await N.click('#restore'); await N.waitForSelector('#f-token');
+    assert.equal(await N.locator('#f-code').count(), 0, 'ya no se pide solo el código de la tarjeta');
+    await N.fill('#f-phone', '0414-123-4567'); await N.fill('#f-token', code);
+    await N.click('#restore-form button[type=submit]'); await N.waitForSelector('#e-restore:not(:empty)');
+    assert.equal(await N.locator('.placa').count(), 0, 'conocer el código de la tarjeta no da acceso');
+    ok('con el código de la tarjeta (el que se ve en el mostrador) no se recupera nada');
+    await S.click('#rec-open'); await S.click('#rec-go'); await S.waitForSelector('.rec-token');
+    const token = (await S.textContent('.rec-token')).replace(/\s/g, '');
+    assert.match(token, /^\d{8}$/);
+    assert.match(await S.getAttribute('#rec-out a', 'href'), /^https:\/\/wa\.me\/584141234567\?text=/);
+    ok('el personal genera el código y el enlace de WhatsApp apunta al teléfono registrado');
+    await N.fill('#f-phone', '0414 123 4567'); await N.fill('#f-token', token);
+    await N.click('#restore-form button[type=submit]'); await N.waitForSelector('.placa');
+    assert.equal((await N.textContent('#code')).trim(), code);
+    await N.click('.tabs [data-program=mecanicos]'); await N.waitForSelector('.placa.mec');
+    assert.equal(await N.locator('.slot.on').count(), 1);
+    await shot(N, '05-recuperada');
+    ok('en el teléfono nuevo: misma tarjeta y mismo progreso');
+    await N.reload(); await N.waitForSelector('.placa');
+    ok('el teléfono nuevo la conserva al recargar');
+    await N.goto(BASE); await N.evaluate(() => localStorage.removeItem('lusitana-club:v2:mi-tarjeta')); await N.reload(); await N.waitForSelector('.placa');
+    ok('aunque se borre la memoria local, la sesión del cliente reconstruye su tarjeta');
+    // un código no sirve dos veces
+    const thief = await newPhone('otro', 'iPhone 13'); const T = thief.page;
+    await T.goto(BASE); await T.waitForSelector('#signup'); await T.click('#restore'); await T.waitForSelector('#f-token');
+    await T.fill('#f-phone', '0414 123 4567'); await T.fill('#f-token', token); await T.click('#restore-form button[type=submit]');
+    await T.waitForSelector('#e-restore:not(:empty)');
+    assert.equal(await T.locator('.placa').count(), 0);
+    ok('el mismo código de recuperación no se puede usar dos veces');
+    await thief.ctx.close();
+
+    console.log('8. Perdió el teléfono: cerrar la tarjeta en los demás teléfonos');
+    await S.click('#rec-open'); await S.check('#rec-revoke'); await S.click('#rec-go'); await S.waitForSelector('.rec-token');
+    const token2 = (await S.textContent('.rec-token')).replace(/\s/g, '');
+    const third = await newPhone('tercero', 'iPhone 13'); const R = third.page;
+    await R.goto(BASE); await R.waitForSelector('#signup'); await R.click('#restore'); await R.waitForSelector('#f-token');
+    await R.fill('#f-phone', '04141234567'); await R.fill('#f-token', token2); await R.click('#restore-form button[type=submit]');
+    await R.waitForSelector('.placa');
+    await P.reload(); await P.waitForSelector('#signup');
+    await N.reload(); await N.waitForSelector('#signup');
+    await shot(R, '06-unico-telefono');
+    ok('el teléfono viejo y el anterior ya no ven la tarjeta; solo el nuevo');
+    await third.ctx.close(); await fresh.ctx.close();
+
+    console.log('9. Permisos en el servidor (no solo en la pantalla)');
+    const cust = await newPhone('intruso', 'iPhone 13'); const C = cust.page;
+    await C.goto(BASE); await C.waitForSelector('#signup');
+    await C.fill('#f-name', 'Intruso Prueba'); await C.fill('#f-business', 'Taller X'); await C.fill('#f-phone', '0412 000 1111'); await C.check('#f-consent');
+    await C.click('button[type=submit]'); await C.waitForSelector('.placa');
+    const mine = (await C.textContent('#code')).trim();
+    const raw = await C.evaluate(async ({ code, mine }) => {
+      const key = Object.keys(localStorage).find((k) => k.includes('auth:cliente'));
+      const tok = JSON.parse(localStorage.getItem(key)).access_token;
+      const call = async (fn, body) => { const r = await fetch(`/rest/v1/rpc/${fn}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) }; };
+      return {
+        otra: await call('club_get_card', { p_code: code }),
+        sello: await call('club_add_event', { p_code: mine, p_op: 'opHACKER00001', p_program: 'habituales', p_type: 'purchase' }),
+        activar: await call('club_add_event', { p_code: mine, p_op: 'opHACKER00002', p_program: 'mecanicos', p_type: 'access', p_active: true }),
+        buscar: await call('club_find_customers', { p_query: '' }),
+        ajustes: await call('club_save_config', { p_config: { habituales: { goal: 2 }, mecanicos: { goal: 2, giftQty: 50, refs: [] } } }),
+        tabla: (await fetch('/rest/v1/customers?select=*', { headers: { authorization: `Bearer ${tok}` } })).status,
+        tablaClub: (await fetch('/rest/v1/club.customers?select=*', { headers: { authorization: `Bearer ${tok}`, 'accept-profile': 'club' } })).status,
+      };
+    }, { code, mine });
+    assert.equal(raw.otra.body, null, 'otra tarjeta: igual que si no existiera');
+    for (const k of ['sello', 'activar', 'buscar']) { assert.equal(raw[k].status, 403, k); assert.equal(raw[k].body.message, 'NOT_STAFF', k); }
+    assert.equal(raw.ajustes.body.message, 'NOT_ADMIN');
+    assert.ok(raw.tabla >= 400 && raw.tablaClub >= 400, 'las tablas no están expuestas');
+    assert.equal(await dbCount(mine, 'habituales', 'purchase'), 0);
+    assert.equal((await stack.pool.query('select mechanic_active from club.customers where code = $1', [mine])).rows[0].mechanic_active, false);
+    ok('un cliente no puede sumarse sellos, activarse como mecánico, buscar clientes, cambiar ajustes ni leer tablas');
+    await C.goto(`${BASE}#personal`); await C.waitForSelector('#login');
+    ok('abrir el panel desde el teléfono de un cliente solo muestra el acceso');
+    await cust.ctx.close();
+
+    // personal sin sesión: la sesión del panel y la del cliente son independientes
+    assert.equal(problems.length, 0, 'errores en consola:\n' + problems.join('\n'));
+    ok('sin errores en la consola de ningún navegador');
+    console.log('\nTODO CORRECTO');
+  } catch (e) {
+    console.error('\nFALLÓ:', e.message);
+    for (const [n, p] of [['cliente', P], ['mostrador', S]]) await p.screenshot({ path: `${SHOTS}/api-fallo-${n}.png`, fullPage: true }).catch(() => {});
+    console.error('Llamadas recientes a la API:', JSON.stringify(stack.log.slice(-6)));
+    process.exitCode = 1;
+  } finally {
+    await browser.close(); await stack.stop();
+  }
+})();

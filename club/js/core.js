@@ -65,6 +65,21 @@ export function normalizePhone(raw) {
   return s.startsWith('+') ? `+${digits}` : digits;
 }
 
+/**
+ * Teléfono canónico: solo dígitos y con código de país (Venezuela, 58, si falta).
+ * Es la clave con la que el servidor identifica el teléfono registrado; debe dar
+ * lo mismo que club.canon_phone() en la base de datos (hay una prueba que lo comprueba).
+ */
+export function canonPhone(raw) {
+  const s = String(raw ?? '').trim();
+  const d = s.replace(/\D/g, '');
+  if (s.startsWith('+')) return d;
+  if (d.startsWith('00')) return d.slice(2);
+  if (d.length === 11 && d[0] === '0') return `58${d.slice(1)}`;
+  if (d.length === 10 && (d[0] === '2' || d[0] === '4')) return `58${d}`;
+  return d;
+}
+
 export function validateSignup({ name, business, phone, consent }) {
   const errors = {};
   if (String(name ?? '').trim().length < 2) errors.name = 'Escribe tu nombre.';
