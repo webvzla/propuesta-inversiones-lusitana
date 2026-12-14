@@ -18,7 +18,7 @@
 
 import {
   generateCode, makeCustomer, applyEvent, matchesQuery, validateConfig, validateSignup, normalizePhone,
-  summarize, migrateDb, DEFAULT_CONFIG, ticketRules,
+  summarize, migrateDb, DEFAULT_CONFIG, ticketRules, ticketHolder,
 } from './core.js';
 import { CONFIG } from './config.js';
 import { makeBox } from './box.js';
@@ -98,7 +98,17 @@ export const store = {
     const db = readDb();
     const customer = db.customers[code];
     if (!customer) throw err('NOT_FOUND', 'No existe esa tarjeta.');
-    const next = applyEvent(customer, db.config, { ...params, id: opId, staff: 'panel' });
+    const next = applyEvent(customer, db.config, {
+      ...params, id: opId, staff: 'panel',
+      otherCard: (series, ticket) => {
+        for (const other of Object.values(db.customers)) {
+          if (other.code === code) continue;
+          const held = ticketHolder(other, series, ticket);
+          if (held) return held;
+        }
+        return null;
+      },
+    });
     const duplicate = next === customer; // misma acción repetida, o activación que ya estaba así
     if (!duplicate) { db.customers[code] = next; writeDb(db); }
     return { customer: next, duplicate };

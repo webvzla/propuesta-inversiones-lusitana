@@ -223,6 +223,12 @@ const duplicateTicketMessage = (e) => {
   const when = i?.ts ? ` (${fmtDate(i.ts)}${i.by ? `, ${i.by}` : ''})` : '';
   return `Ese comprobante ya se registró en esta tarjeta${when}. No se suma otro sello ni otro premio.`;
 };
+const otherCardMessage = (e) => {
+  const i = e.info;
+  const who = i?.name ? ` de ${i.name}` : '';
+  const when = i?.ts ? ` (${fmtDate(i.ts)}${i.by ? `, ${i.by}` : ''})` : '';
+  return `Ese comprobante ya se registró en la tarjeta${who}${when}. Un comprobante solo vale para un cliente: no se registró nada.`;
+};
 const ticketLabel = (e) => (e.ticket ? ` · comprobante ${e.series ? `${e.series}-` : ''}${e.ticket}` : '');
 
 function ticketField(cfg) {
@@ -232,7 +238,7 @@ function ticketField(cfg) {
   return `<div class="field"><label for="f-ticket">Comprobante de la compra (ticket, factura o nota)</label>
       <div class="row">${t.series ? '<input id="f-series" class="mono" maxlength="12" placeholder="Serie o caja" autocomplete="off" autocapitalize="characters" aria-label="Serie o caja">' : ''}
       <input id="f-ticket" class="mono" maxlength="30" placeholder="Número" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}. El mismo comprobante no suma dos veces en una tarjeta.</small></div>`;
+      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}. Un comprobante solo vale para una tarjeta y no suma dos veces en el mismo club.</small></div>`;
 }
 
 async function renderResult(root, box, code, onChange) {
@@ -313,6 +319,7 @@ async function renderResult(root, box, code, onChange) {
     } catch (e) {
       failed = true;
       if (e.code === 'DUPLICATE_TICKET') { intents.delete(key); toast(duplicateTicketMessage(e), 'bad'); }
+      else if (e.code === 'TICKET_OTHER_CARD') { intents.delete(key); toast(otherCardMessage(e), 'bad'); }
       else if (BUSINESS_ERRORS[e.code]) { intents.delete(key); toast(BUSINESS_ERRORS[e.code], 'bad'); }
       else toast('No se pudo guardar. Vuelve a pulsar: no se duplicará.', 'bad');
       if (e.code === 'NOT_STAFF') {

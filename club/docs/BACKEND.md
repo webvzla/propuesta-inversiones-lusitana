@@ -55,32 +55,49 @@ se bloquea la fila del cliente mientras se atiende una acción, así que dos pul
 identificadores distintos se resuelven una tras otra (la segunda recibe `REWARD_READY` o `NOT_READY`).
 Probado en base de datos (8 canjes a la vez → 1) y en navegador (respuesta de red perdida + reintento → 1 sello).
 
-## Comprobantes: un ticket solo suma una vez
+## Comprobantes: un ticket pertenece a una sola tarjeta y suma una vez por club
 
 Antes la base de datos solo impedía repetir **la misma acción** (mismo identificador). Dos empleados podían registrar el
 mismo ticket con identificadores distintos y sumar dos sellos (comprobado). Ahora cada compra lleva el número de su
-comprobante y `club.tickets` tiene clave primaria `(tarjeta, club, serie, número)`: la base de datos rechaza repetirlo
-(`DUPLICATE_TICKET`), también cuando llega desde dos cajas a la vez (se atienden una tras otra por el bloqueo de la
-tarjeta, y la clave primaria lo garantiza aunque algo se saltara la función).
+comprobante y `club.tickets` lo reserva con dos restricciones que se aplican aunque algo se saltara la función:
+
+- **Clave primaria `(tarjeta, club, serie, número)`:** el mismo comprobante no se repite en el mismo club de la misma
+  tarjeta (`DUPLICATE_TICKET`).
+- **Restricción de exclusión `tickets_one_card`** (`btree_gist`): la misma serie y el mismo número no pueden estar en
+  dos tarjetas distintas (`TICKET_OTHER_CARD`). Gana el primer registro.
+
+Cuando dos cajas envían a la vez el mismo comprobante a tarjetas distintas, la función toma un bloqueo por comprobante
+(`pg_advisory_xact_lock` sobre serie y número) antes de comprobar. Así las reservas se hacen de una en una: la segunda ve
+la primera y recibe un aviso claro. Sin ese bloqueo, la restricción de exclusión también impedía el duplicado, pero una de
+las dos inserciones terminaba con «deadlock detected» (se probó): la restricción queda como respaldo. Dentro de una
+misma tarjeta, las acciones ya se atienden una tras otra por el bloqueo de la fila del cliente.
 
 - El número se normaliza: sin espacios, en mayúsculas y sin ceros a la izquierda (`000123`, `123` y ` 123 ` son el mismo).
+- **Una misma compra puede contar en los dos clubes de la tarjeta correcta:** una vez en Habituales y una vez en
+  Mecánicos, si cumple las reglas de ambos (en Mecánicos: tarjeta activada y compra con repuestos válidos). Cada club
+  tiene su propia fila de reserva. Si otra tarjeta intenta usar ese comprobante, en cualquiera de los dos clubes, se
+  rechaza y no se registra nada.
 - **Serie o caja:** si Lusitana distingue sus comprobantes así, se activa en Ajustes y entonces el número solo es único
-  dentro de su serie (`A-50` y `B-50` son distintos). Apagado por defecto: no sabemos si Lusitana la usa.
+  dentro de su serie (`A-50` y `B-50` son distintos, incluso en tarjetas distintas). Apagado por defecto: no sabemos si
+  Lusitana la usa. Si se cambia esta opción con comprobantes ya registrados, los antiguos (sin serie) y los nuevos (con
+  serie) no se reconocen entre sí: conviene decidirlo antes de empezar.
 - **Modo por club** (Ajustes, solo administrador): obligatorio, opcional o no se pide. Por defecto Mecánicos
   **obligatorio** y Habituales **opcional** (una compra de chucherías puede no tener comprobante; sin comprobante no hay
-  nada con lo que detectar el duplicado). Es una decisión pendiente de acordar con Lusitana.
+  nada con lo que detectar el duplicado, ni en la misma tarjeta ni en otra). Es una decisión pendiente de acordar con
+  Lusitana.
 - **Canje:** el canje de Mecánicos se hace en una compra y lleva su comprobante. Se comprueba antes que los sellos, así
-  que repetir el ticket del canje **no** suma el sello 1 del ciclo siguiente ni entrega un segundo premio. El café de
-  Habituales no es una compra y no gasta comprobante.
-- **Anular** un movimiento libera su comprobante (para registrarlo bien). Anular un canje devuelve el premio.
-- La misma compra puede sumar en Habituales **y** en Mecánicos de la misma tarjeta (cada club tiene su propio
-  registro); el mismo comprobante en dos tarjetas distintas **no** se bloquea. Si Lusitana quiere que un comprobante
-  solo valga para un cliente, hay que decidirlo y añadir una restricción global.
-- El cliente no ve los comprobantes; el personal sí, en el historial de la ficha.
+  que repetir el ticket del canje **no** suma el sello 1 del ciclo siguiente ni entrega un segundo premio, ni en la misma
+  tarjeta ni en otra. El café de Habituales no es una compra y no gasta comprobante.
+- **Anular** un movimiento libera solo su fila de reserva. Si el mismo comprobante sigue en el otro club de esa tarjeta,
+  sigue reservado frente a otras tarjetas. Anular un canje devuelve el premio.
+- **Privacidad:** el aviso de «otra tarjeta» llega solo al personal e incluye el nombre del cliente que lo tiene, la
+  fecha y quién lo registró. El cliente no ve los comprobantes.
 
-Probado: 600 operaciones al azar (con comprobantes repetidos, anulaciones y canjes) dan el mismo resultado en el
-servidor y en `js/core.js`; 12 envíos simultáneos del mismo ticket desde dos cuentas → uno; y, en navegador, dos
-cajas pulsando a la vez → un sello, y la otra ve el aviso con quién y cuándo lo registró.
+Probado (base de datos con Postgres real): 600 operaciones al azar en una tarjeta y 500 repartidas en dos tarjetas
+(con comprobantes compartidos, anulaciones y canjes) dan el mismo resultado en el servidor y en `js/core.js`; el mismo
+ticket enviado a la vez a dos tarjetas (8 rondas) y a 12 tarjetas a la vez → se registra en una; la tarjeta ganadora suma
+en sus dos clubes y la otra queda en cero (8 rondas con cuatro envíos a la vez); la restricción rechaza la inserción
+directa; el ticket de un canje repetido en otra tarjeta no entrega el premio ni suma sello.
 
 ## Recuperar la tarjeta en otro teléfono
 

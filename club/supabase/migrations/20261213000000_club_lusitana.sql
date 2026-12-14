@@ -15,6 +15,7 @@
 
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+create extension if not exists btree_gist with schema extensions;   -- para la restricción de exclusión de comprobantes
 
 create schema if not exists club;
 revoke all on schema club from public;
@@ -97,9 +98,13 @@ create table club.authorized_refs (
 );
 create unique index authorized_refs_ref on club.authorized_refs (lower(ref));
 
--- Un comprobante (ticket, factura o nota) solo puede sumar UNA vez por club y tarjeta, aunque lo registren
--- dos empleados a la vez con identificadores de acción distintos. La clave primaria es lo que lo garantiza.
--- Al anular un movimiento, su comprobante se libera (se puede registrar bien).
+-- Un comprobante (ticket, factura o nota) pertenece a UNA sola tarjeta de cliente y, dentro de ella, suma como
+-- máximo una vez por club (una en Habituales y una en Mecánicos, si la compra cumple las reglas de ambos).
+-- Lo garantizan dos restricciones, aunque dos empleados lo registren a la vez con identificadores de acción distintos:
+--   · la clave primaria: el mismo comprobante no se repite en el mismo club de la misma tarjeta;
+--   · la restricción de exclusión: dos filas con la misma serie y el mismo número no pueden tener tarjetas distintas.
+-- Al anular un movimiento, su comprobante se libera (se puede registrar bien). La otra fila de la misma tarjeta,
+-- si existe, sigue reservando el comprobante frente a otras tarjetas.
 create table club.tickets (
   code     text not null,
   program  text not null check (program in ('habituales', 'mecanicos')),
@@ -107,6 +112,11 @@ create table club.tickets (
   ticket   text not null,
   event_id text not null,
   primary key (code, program, series, ticket),
+  constraint tickets_one_card exclude using gist (
+    series extensions.gist_text_ops with =,
+    ticket extensions.gist_text_ops with =,
+    code   extensions.gist_text_ops with <>
+  ),
   foreign key (code, event_id) references club.events (code, id) on delete cascade
 );
 
@@ -330,8 +340,11 @@ language plpgsql volatile set search_path = '' as $$
 begin
   if p_ticket is null then return; end if;
   insert into club.tickets (code, program, series, ticket, event_id) values (p_code, p_program, p_series, p_ticket, p_event);
-exception when unique_violation then
-  perform club.fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.');
+exception
+  when unique_violation then
+    perform club.fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.');
+  when exclusion_violation then
+    perform club.fail('TICKET_OTHER_CARD', 'Este comprobante ya se registró en otra tarjeta.');
 end $$;
 
 /* ------------------------------------------------- API pública (public.club_*) */
@@ -576,6 +589,22 @@ begin
         v_series := upper(regexp_replace(btrim(coalesce(p_series, '')), '\s+', '', 'g'));
         if v_series = '' then perform club.fail('SERIES_REQUIRED', 'Indica la serie o caja del comprobante.'); end if;
         if v_series !~ '^[A-Z0-9][A-Z0-9./-]{0,11}$' then perform club.fail('BAD_SERIES', 'La serie o caja solo puede llevar letras, números, punto, guion y barra (máx. 12).'); end if;
+      end if;
+      -- Las reservas del mismo comprobante se hacen de una en una (aunque sean de tarjetas distintas): así la segunda
+      -- ve la primera ya guardada y recibe un aviso claro, en vez de un bloqueo mutuo entre las dos inserciones.
+      -- (La tarjeta ya está bloqueada arriba; este es el único otro bloqueo que se toma, así que no hay ciclos.)
+      perform pg_advisory_xact_lock(hashtextextended('club.ticket|' || v_series || '|' || v_ticket, 0));
+      -- ¿Lo tiene ya OTRA tarjeta (en cualquier club)? Gana el primer registro.
+      select e.ts, e.staff_name, e.type, c2.name into v_prev
+        from club.tickets t
+        join club.events e on e.code = t.code and e.id = t.event_id
+        join club.customers c2 on c2.code = t.code
+       where t.code <> p_code and t.series = v_series and t.ticket = v_ticket
+       limit 1;
+      if found then
+        perform club.fail('TICKET_OTHER_CARD', 'Este comprobante ya se registró en otra tarjeta.',
+          jsonb_build_object('ts', (extract(epoch from v_prev.ts) * 1000)::bigint, 'by', v_prev.staff_name,
+                             'type', v_prev.type, 'name', v_prev.name)::text);
       end if;
       select e.ts, e.staff_name, e.type into v_prev
         from club.tickets t join club.events e on e.code = t.code and e.id = t.event_id

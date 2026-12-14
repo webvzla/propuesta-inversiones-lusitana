@@ -40,7 +40,9 @@ El conector no puede cambiarlos; son unos minutos en *Authentication*:
   ```
 - **Cómo son sus comprobantes:** qué documento se entrega en cada compra (ticket de caja, factura, nota de entrega),
   si se distinguen por **serie o caja** (entonces se activa en Ajustes) y si las compras pequeñas de Habituales
-  (chucherías, refrescos) llevan comprobante. De eso depende que se pueda exigir en cada club.
+  (chucherías, refrescos) llevan comprobante. De eso depende que se pueda exigir en cada club. Un comprobante solo vale para una tarjeta: si dos clientes
+  comparten una factura (p. ej. una compra de un taller para dos mecánicos), uno de los dos registros se rechaza; hay que
+  acordar cómo se maneja ese caso.
 - **Referencias de empacaduras autorizadas** (las carga el administrador en Ajustes).
 - **Meta y regalo definitivos**, **aviso de privacidad** y **tiempo de conservación** de los datos.
 - **Dirección estable** (p. ej. `club.<dominio>`) y dónde se aloja la carpeta publicada.

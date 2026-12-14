@@ -52,7 +52,7 @@ function toError(e) {
   if (/^[A-Z][A-Z_]+$/.test(msg)) {
     let errors, info; // los avisos por campo (y quién registró antes un comprobante) llegan como JSON en `details`
     if (msg === 'INVALID') { try { errors = JSON.parse(e.details); } catch { /* sin detalle */ } }
-    if (msg === 'DUPLICATE_TICKET') { try { info = JSON.parse(e.details); } catch { /* sin detalle */ } }
+    if (msg === 'DUPLICATE_TICKET' || msg === 'TICKET_OTHER_CARD') { try { info = JSON.parse(e.details); } catch { /* sin detalle */ } }
     return err(msg, e.hint || msg, { ...(errors ? { errors } : {}), ...(info ? { info } : {}) });
   }
   if (e?.code === '42501' || e?.status === 401) return err('NOT_STAFF', 'No tienes permiso para esto.');

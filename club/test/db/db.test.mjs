@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { startPg } from './pg-local.mjs';
-import { applyEvent, makeCustomer, summarize, canonPhone, DEFAULT_CONFIG } from '../../js/core.js';
+import { applyEvent, makeCustomer, summarize, canonPhone, DEFAULT_CONFIG, ticketHolder } from '../../js/core.js';
 
 let server; let pool;
 const admin = randomUUID(), staff1 = randomUUID(), staff2 = randomUUID(), retired = randomUUID();
@@ -476,6 +476,42 @@ test('mismas reglas que js/core.js (con comprobantes): 600 operaciones al azar d
   assert.equal(final.events.length, local.events.length);
 });
 
+test('mismas reglas que js/core.js entre DOS tarjetas: 500 operaciones al azar con comprobantes compartidos', async () => {
+  const cfg = { habituales: { goal: 10 }, tickets: { habituales: 'optional', mecanicos: 'required', series: false },
+    mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } };
+  await A('club_save_config', cfg);
+  let seed = 777; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const codes = [await newCard(), await newCard()];
+  const local = codes.map((c, i) => makeCustomer({ name: `X${i} Y`, business: 'B B', phone: `0414000000${i}` }, c, 0));
+  let t = 0;
+  const holder = (idx) => (series, ticket) => {
+    const other = local[1 - idx];
+    return ticketHolder(other, series, ticket);
+  };
+  for (let i = 0; i < 500; i++) {
+    const idx = rnd() < 0.5 ? 0 : 1;
+    const program = rnd() < 0.5 ? 'habituales' : 'mecanicos';
+    const type = pick(program === 'mecanicos' ? ['purchase', 'purchase', 'purchase', 'redeem', 'void', 'access', 'access'] : ['purchase', 'purchase', 'purchase', 'purchase', 'redeem', 'void']);
+    const params = { program, type, valid: rnd() < 0.85, giftRef: 'EMP-GR-01', active: rnd() < 0.7, note: '', ticket: pick(['11', '011', 'P-1', 'p-1', '12', '13', '14', '', 'bad!']) };
+    const id = op();
+    let expected;
+    try { expected = { customer: applyEvent(local[idx], cfg, { ...params, id, now: ++t, staff: 'x', otherCard: holder(idx) }) }; } catch (e) { expected = { error: e.code }; }
+    let got;
+    try { got = { customer: (await add(S1, codes[idx], program, type, { ...params, op: id })).customer }; } catch (e) { got = { error: e.message }; }
+    assert.equal(got.error, expected.error, `op ${i} (tarjeta ${idx}): ${JSON.stringify(params)}`);
+    if (expected.customer) local[idx] = expected.customer;
+    if (got.customer) {
+      for (const p of ['habituales', 'mecanicos']) {
+        const a = summarize(local[idx], p, cfg), b = summarize(got.customer, p, cfg);
+        assert.deepEqual([b.stamps, b.ready, b.redemptions, b.totalPurchases, b.access], [a.stamps, a.ready, a.redemptions, a.totalPurchases, a.access], `op ${i} ${p}`);
+      }
+    }
+  }
+  const { rows } = await pool.query("select ticket, series, count(distinct code)::int n from club.tickets where code = any($1) group by 1, 2", [codes]);
+  assert.ok(rows.every((r) => r.n === 1), 'ningún comprobante quedó en las dos tarjetas');
+});
+
 test('teléfono canónico: SQL y JavaScript dan lo mismo', async () => {
   for (const raw of ['0414-555-0101', '04145550101', '+58 414 555 0101', '584145550101', '4145550101', '(0212) 555 1234', '2125551234', '00584145550101', '+1 305 555 0100', '555-0101', '', '  0414 5550101 ']) {
     const { rows } = await pool.query('select club.canon_phone($1) as p', [raw]);
@@ -555,15 +591,161 @@ test('comprobante: es obligatorio en Mecánicos, opcional en Habituales y se val
   assert.deepEqual(await ticketRows(code), [], 'sin ticket no se reserva nada');
 });
 
-test('comprobante: el mismo número en Habituales y en Mecánicos de la misma tarjeta es válido; en otra tarjeta también', async () => {
+const MEC_CFG = { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } };
+const eventsWith = async (ticket) => (await pool.query("select distinct code from club.tickets where ticket = $1", [ticket])).rows.map((r) => r.code);
+
+test('comprobante: en la misma tarjeta cuenta una vez en Habituales y una en Mecánicos; en OTRA tarjeta se rechaza', async () => {
   const a = await newCard(), b = await newCard();
   await add(S1, a, 'mecanicos', 'access', { active: true });
   await add(S1, a, 'habituales', 'purchase', { ticket: '777' });
   await add(S1, a, 'mecanicos', 'purchase', { valid: true, ticket: '777' });
   await rejects(add(S2, a, 'habituales', 'purchase', { ticket: '777' }), 'DUPLICATE_TICKET');
   await rejects(add(S2, a, 'mecanicos', 'purchase', { valid: true, ticket: '777' }), 'DUPLICATE_TICKET');
-  // Otra tarjeta: no se bloquea (decisión de diseño; ver docs/BACKEND.md)
-  assert.equal((await add(S2, b, 'habituales', 'purchase', { ticket: '777' })).duplicate, false);
+  // Otra tarjeta: el primer registro gana, venga el comprobante escrito como venga, en el club que sea
+  await add(S1, b, 'mecanicos', 'access', { active: true });
+  for (const [program, t] of [['habituales', '777'], ['habituales', ' 0777 '], ['mecanicos', '777']]) {
+    const err = await add(S2, b, program, 'purchase', { valid: true, ticket: t }).catch((e) => e);
+    assert.equal(err.message, 'TICKET_OTHER_CARD', `${program} ${t}`);
+    assert.equal(err.code, 'P0001');
+    const info = JSON.parse(err.detail);
+    assert.equal(info.by, 'Caja Uno'); assert.equal(info.name, 'Cliente Prueba'); assert.ok(info.ts > 0);
+  }
+  assert.equal((await pool.query('select count(*)::int n from club.events where code = $1', [b])).rows[0].n, 1, 'solo la activación: nada de la compra rechazada');
+  assert.deepEqual(await eventsWith('777'), [a]);
+  // el cliente de la otra tarjeta no lo ve reflejado
+  assert.equal(stampsOf(await S1('club_get_card', b), 'habituales'), 0);
+});
+
+test('comprobante: el mismo ticket enviado a la vez a DOS TARJETAS solo se registra en una', async () => {
+  for (let round = 0; round < 8; round++) {
+    const a = await newCard(), b = await newCard();
+    const res = await Promise.allSettled([
+      add(S1, a, 'habituales', 'purchase', { ticket: `RACE-${round}` }),
+      add(S2, b, 'habituales', 'purchase', { ticket: ` race-${round}` }),
+    ]);
+    const ok = res.filter((r) => r.status === 'fulfilled'), bad = res.filter((r) => r.status === 'rejected');
+    assert.equal(ok.length, 1, `ronda ${round}: una sola tarjeta lo registra`);
+    assert.equal(bad[0].reason.message, 'TICKET_OTHER_CARD', `ronda ${round}`);
+    const holders = await eventsWith(`RACE-${round}`);
+    assert.equal(holders.length, 1);
+    const stamps = [a, b].map(() => 0);
+    for (const [i, c] of [a, b].entries()) stamps[i] = (await pool.query("select count(*)::int n from club.events where code = $1 and type = 'purchase'", [c])).rows[0].n;
+    assert.deepEqual(stamps.sort(), [0, 1], `ronda ${round}: un sello en total`);
+  }
+  // muchas tarjetas y muchas cajas a la vez con el mismo ticket
+  const cards = await Promise.all(Array.from({ length: 12 }, newCard));
+  const many = await Promise.allSettled(cards.map((c, i) => add(i % 2 ? S1 : S2, c, 'habituales', 'purchase', { ticket: 'RACE-MANY' })));
+  assert.equal(many.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(many.filter((r) => r.status === 'rejected').every((r) => r.reason.message === 'TICKET_OTHER_CARD'));
+  assert.equal((await eventsWith('RACE-MANY')).length, 1);
+  const { rows } = await pool.query("select count(*)::int n from club.events where code = any($1) and type = 'purchase'", [cards]);
+  assert.equal(rows[0].n, 1);
+});
+
+test('comprobante: cuenta en los dos clubes de la tarjeta correcta, aunque otra tarjeta compita a la vez', async () => {
+  await A('club_save_config', MEC_CFG);
+  const seen = new Set();
+  for (let round = 0; round < 8; round++) {
+    const a = await newCard(), b = await newCard();
+    await add(S1, a, 'mecanicos', 'access', { active: true });
+    await add(S1, b, 'mecanicos', 'access', { active: true });
+    const t = `BOTH-${round}`;
+    const res = await Promise.allSettled([
+      add(S1, a, 'habituales', 'purchase', { ticket: t }),
+      add(S2, a, 'mecanicos', 'purchase', { valid: true, ticket: t }),
+      add(S2, b, 'habituales', 'purchase', { ticket: t }),
+      add(S1, b, 'mecanicos', 'purchase', { valid: true, ticket: t }),
+    ]);
+    const holders = await eventsWith(t);
+    assert.equal(holders.length, 1, `ronda ${round}: una sola tarjeta`);
+    const winner = holders[0], loser = winner === a ? b : a;
+    seen.add(winner === a ? 'a' : 'b');
+    // la tarjeta ganadora suma en sus DOS clubes; la otra no suma nada
+    const card = await S1('club_get_card', winner);
+    assert.equal(stampsOf(card, 'habituales'), 1, `ronda ${round}: Habituales de la ganadora`);
+    assert.equal(stampsOf(card, 'mecanicos'), 1, `ronda ${round}: Mecánicos de la ganadora`);
+    const lost = await S1('club_get_card', loser);
+    assert.equal(stampsOf(lost, 'habituales') + stampsOf(lost, 'mecanicos'), 0, `ronda ${round}: la perdedora queda en cero`);
+    assert.equal(res.filter((r) => r.status === 'fulfilled').length, 2);
+    assert.ok(res.filter((r) => r.status === 'rejected').every((r) => r.reason.message === 'TICKET_OTHER_CARD'));
+    assert.equal((await ticketRows(winner)).length, 2);
+    assert.equal((await ticketRows(loser)).length, 0);
+  }
+  assert.ok(seen.size >= 1);
+});
+
+test('comprobante: la restricción de la base de datos lo impide aunque se salte la función', async () => {
+  const a = await newCard(), b = await newCard();
+  await add(S1, a, 'habituales', 'purchase', { ticket: 'EXC-1' });
+  await add(S1, b, 'habituales', 'purchase', { ticket: 'EXC-2' });
+  const evB = (await pool.query("select id from club.events where code = $1 and type = 'purchase'", [b])).rows[0].id;
+  // la tarjeta B intenta reservar el comprobante de A, en cualquiera de los dos clubes
+  for (const program of ['habituales', 'mecanicos']) {
+    await assert.rejects(pool.query("insert into club.tickets (code, program, series, ticket, event_id) values ($1, $2, '', 'EXC-1', $3)", [b, program, evB]), (e) => e.code === '23505' || e.code === '23P01', program);
+  }
+  await assert.rejects(pool.query("update club.tickets set ticket = 'EXC-1' where code = $1", [b]), (e) => e.code === '23P01');
+  await assert.rejects(pool.query("select club.claim_ticket($1, 'mecanicos', '', 'EXC-1', $2)", [b, evB]), /TICKET_OTHER_CARD/);
+  assert.deepEqual(await eventsWith('EXC-1'), [a]);
+  // la misma tarjeta sí puede tenerlo en su otro club (esa fila no choca)
+  const evA = (await pool.query("select id from club.events where code = $1 and type = 'purchase'", [a])).rows[0].id;
+  await pool.query("insert into club.tickets (code, program, series, ticket, event_id) values ($1, 'mecanicos', '', 'EXC-1', $2)", [a, evA]);
+  await pool.query("delete from club.tickets where code = $1 and program = 'mecanicos'", [a]);
+});
+
+test('comprobante: anular libera solo su fila; la otra del mismo cliente sigue reservándolo frente a otras tarjetas', async () => {
+  const a = await newCard(), b = await newCard();
+  await add(S1, a, 'mecanicos', 'access', { active: true });
+  await add(S1, a, 'habituales', 'purchase', { ticket: '888' });
+  await add(S1, a, 'mecanicos', 'purchase', { valid: true, ticket: '888' });
+  await add(S1, a, 'habituales', 'void');                                          // se libera la fila de Habituales
+  await rejects(add(S2, b, 'habituales', 'purchase', { ticket: '888' }), 'TICKET_OTHER_CARD');   // Mecánicos de A lo sigue teniendo
+  assert.deepEqual((await ticketRows(a)).map((r) => r.program), ['mecanicos']);
+  await add(S1, a, 'mecanicos', 'void');                                           // ya no lo tiene nadie
+  assert.equal(stampsOf((await add(S2, b, 'habituales', 'purchase', { ticket: '888' })).customer, 'habituales'), 1);
+  await rejects(add(S1, a, 'habituales', 'purchase', { ticket: '888' }), 'TICKET_OTHER_CARD');   // ahora lo tiene B
+});
+
+test('comprobante: con serie o caja, la misma serie y número solo vale para una tarjeta', async () => {
+  const a = await newCard(), b = await newCard();
+  await A('club_save_config', { ...MEC_CFG, tickets: { habituales: 'optional', mecanicos: 'required', series: true } });
+  try {
+    await add(S1, a, 'habituales', 'purchase', { ticket: '70', series: 'caja1' });
+    assert.equal((await add(S2, b, 'habituales', 'purchase', { ticket: '70', series: 'caja2' })).duplicate, false, 'mismo número, otra caja, otra tarjeta');
+    await rejects(add(S2, b, 'habituales', 'purchase', { ticket: '070', series: ' CAJA1 ' }), 'TICKET_OTHER_CARD');
+    const c = await newCard(), d = await newCard();
+    const res = await Promise.allSettled([
+      add(S1, c, 'habituales', 'purchase', { ticket: '71', series: 'z' }), add(S2, d, 'habituales', 'purchase', { ticket: '71', series: 'Z' })]);
+    assert.equal(res.filter((x) => x.status === 'fulfilled').length, 1);
+    assert.equal(res.find((x) => x.status === 'rejected').reason.message, 'TICKET_OTHER_CARD');
+  } finally {
+    await A('club_save_config', { ...MEC_CFG, tickets: { habituales: 'optional', mecanicos: 'required', series: false } });
+  }
+});
+
+test('comprobante: repetir en otra tarjeta el ticket de un canje de Mecánicos no entrega premio ni suma sello', async () => {
+  await A('club_save_config', MEC_CFG);
+  const a = await newCard(), b = await newCard();
+  for (const c of [a, b]) await add(S1, c, 'mecanicos', 'access', { active: true });
+  for (let i = 1; i <= 5; i++) { await add(S1, a, 'mecanicos', 'purchase', { valid: true, ticket: `XR${i}` }); await add(S1, b, 'mecanicos', 'purchase', { valid: true, ticket: `XQ${i}` }); }
+  await add(S1, a, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01', ticket: 'XR6' });
+  // B está completa y quiere canjear con el ticket del canje de A: no
+  await rejects(add(S2, b, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01', ticket: 'xr6' }), 'TICKET_OTHER_CARD');
+  assert.equal(stampsOf(await S1('club_get_card', b), 'mecanicos'), 5, 'B conserva su premio pendiente, sin entregarlo');
+  assert.equal((await pool.query("select count(*)::int n from club.events where code = $1 and type = 'redeem'", [b])).rows[0].n, 0);
+  // y A, ya en cero, tampoco suma el sello 1 del ciclo siguiente con ese ticket, ni lo usa otra tarjeta
+  await rejects(add(S2, a, 'mecanicos', 'purchase', { valid: true, ticket: 'XR6' }), 'DUPLICATE_TICKET');
+  assert.equal(stampsOf(await S1('club_get_card', a), 'mecanicos'), 0);
+  // y canjear a la vez desde dos tarjetas con el mismo ticket nuevo: solo una se lleva el premio
+  const c = await newCard(); await add(S1, c, 'mecanicos', 'access', { active: true });
+  for (let i = 1; i <= 5; i++) await add(S1, c, 'mecanicos', 'purchase', { valid: true, ticket: `XC${i}` });
+  const res = await Promise.allSettled([
+    add(S1, b, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01', ticket: 'XR-NEW' }),
+    add(S2, c, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01', ticket: 'XR-NEW' }),
+  ]);
+  assert.equal(res.filter((x) => x.status === 'fulfilled').length, 1);
+  assert.equal(res.find((x) => x.status === 'rejected').reason.message, 'TICKET_OTHER_CARD');
+  const redeemed = (await pool.query("select count(*)::int n from club.events where code = any($1) and type = 'redeem'", [[b, c]])).rows[0].n;
+  assert.equal(redeemed, 1, 'un solo premio entregado');
 });
 
 test('comprobante: repetir el ticket del canje no entrega otro premio ni suma un sello al ciclo siguiente', async () => {

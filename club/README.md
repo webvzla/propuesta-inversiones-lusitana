@@ -56,7 +56,7 @@ probar en teléfonos reales.
 | Ruta | Qué es |
 | --- | --- |
 | `index.html` | Única página: tarjetas del cliente (`/`) y panel del personal (`#personal`) |
-| `js/core.js` | Reglas de los dos clubes. 50 pruebas en `test/core.test.js` |
+| `js/core.js` | Reglas de los dos clubes. 54 pruebas en `test/core.test.js` |
 | `js/store-local.js` | Almacenamiento de demostración (navegador) |
 | `js/store-api.js` | Almacenamiento real contra Supabase (mismo contrato). `js/store.js` elige uno u otro según `storage` |
 | `js/config.js` | Nombre, metas iniciales, PIN de demo, contacto, `demo` y `storage: 'local' \| 'api'`, datos del servidor |
@@ -73,7 +73,7 @@ No toca la web principal, la cafetera 3D ni el catálogo.
 ## Comandos
 
 ```bash
-node --test club/test/core.test.js     # reglas (50 pruebas)
+node --test club/test/core.test.js     # reglas (54 pruebas)
 python3 -m http.server -d club 8765 &  # la demo en local
 node club/test/e2e.cjs                 # flujo completo en móvil, modo demo (necesita Playwright)
 
@@ -97,8 +97,9 @@ node club/tools/make-qr.mjs --url https://club.ejemplo.com/            # definit
 - Para entregar las empacaduras hay que elegir una referencia de la lista autorizada. La demo trae
   una de ejemplo (`EJEMPLO-1`); **Lusitana debe cargar las reales** en Ajustes.
 - Meta, cantidad de empacaduras y referencias se cambian desde Ajustes sin tocar código.
-- Cada compra lleva el número de su comprobante y **un comprobante solo suma una vez por club y tarjeta** (aunque lo
-  registren dos empleados a la vez). Obligatorio en Mecánicos y opcional en Habituales por defecto; la serie o caja
+- Cada compra lleva el número de su comprobante. **Un comprobante solo vale para una tarjeta** (gana el primer
+  registro, aunque lo envíen dos empleados a la vez) y suma **una vez por club** de esa tarjeta: puede contar en
+  Habituales y en Mecánicos si la compra cumple las reglas de ambos. Obligatorio en Mecánicos y opcional en Habituales por defecto; la serie o caja
   se activa en Ajustes si Lusitana la usa. Ver `docs/BACKEND.md`.
 
 ## Pendiente antes de usarlo en el local

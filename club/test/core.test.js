@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canonPhone, normalizeTicket, ticketRules,
+  canonPhone, normalizeTicket, ticketRules, ticketHolder,
   ALPHABET, PROGRAMS, DEFAULT_CONFIG, generateCode, extractCode, validateSignup, validateConfig, makeCustomer,
   applyEvent, summarize, historyOf, matchesQuery, normalizePhone, parseRefs, formatRefs, hasAccess, migrateDb,
 } from '../js/core.js';
@@ -499,4 +499,56 @@ test('comprobante: validateConfig revisa los modos y la serie', () => {
   assert.deepEqual(validateConfig(ok), {});
   const bad = validateConfig({ ...ok, tickets: { habituales: 'siempre', mecanicos: 'off', series: 'si' } });
   assert.deepEqual(Object.keys(bad).sort(), ['tickets.habituales', 'tickets.series']);
+});
+
+/* ---- un comprobante solo vale para una tarjeta (otherCard lo aporta quien guarda los datos) */
+
+const card = (name) => ({ ...makeCustomer({ name, business: 'Taller', phone: '04140000000' }, `LUS-${name}`, 0) });
+
+test('comprobante: otra tarjeta que ya lo tiene lo rechaza, en cualquier club y escrito de cualquier forma', () => {
+  const config = tcfg({});
+  const a = buy(buy(activate(card('AAAA')), config, 'habituales', '777'), config, 'mecanicos', '777');
+  const other = (series, t) => ticketHolder(a, series, t);
+  assert.deepEqual([S(a, 'habituales').stamps, S(a, 'mecanicos').stamps], [1, 1], 'en su tarjeta cuenta en los dos clubes');
+  const b = activate(card('BBBB'));
+  for (const [program, t] of [['habituales', '777'], ['habituales', ' 0777'], ['mecanicos', '777']]) {
+    let err;
+    try { buy(b, config, program, t, { otherCard: other }); } catch (e) { err = e; }
+    assert.equal(err?.code, 'TICKET_OTHER_CARD', `${program} ${t}`);
+    assert.equal(err.info.name, 'AAAA');
+    assert.equal(err.info.type, 'purchase');
+  }
+  assert.equal(b.events.length, 1, 'la tarjeta rechazada no cambia (solo la activación)');
+});
+
+test('comprobante: una compra anulada libera el comprobante para otras tarjetas', () => {
+  const config = tcfg({});
+  let a = buy(card('AAAA'), config, 'habituales', '900');
+  assert.equal(ticketHolder(a, '', '900')?.name, 'AAAA');
+  a = applyEvent(a, config, { now: 9e6, program: 'habituales', type: 'void' });
+  assert.equal(ticketHolder(a, '', '900'), null);
+});
+
+test('comprobante: con serie o caja, la misma serie y número solo vale para una tarjeta', () => {
+  const config = tcfg({ series: true });
+  const a = buy(card('AAAA'), config, 'habituales', '70', { series: 'caja1' });
+  const other = (series, t) => ticketHolder(a, series, t);
+  assert.equal(codeOf(() => buy(card('BBBB'), config, 'habituales', '070', { series: 'CAJA1', otherCard: other })), 'TICKET_OTHER_CARD');
+  assert.equal(S(buy(card('BBBB'), config, 'habituales', '70', { series: 'caja2', otherCard: other }), 'habituales').stamps, 1);
+});
+
+test('comprobante: repetir en otra tarjeta el ticket de un canje no entrega premio ni suma sello', () => {
+  const config = tcfg({});
+  let a = activate(card('AAAA'));
+  for (let i = 1; i <= 5; i++) a = buy(a, config, 'mecanicos', `R${i}`);
+  a = applyEvent(a, config, { now: 5e6, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', ticket: 'R6' });
+  assert.equal(S(a, 'mecanicos').stamps, 0);
+  const other = (series, t) => ticketHolder(a, series, t);
+  let b = activate(card('BBBB'));
+  for (let i = 1; i <= 5; i++) b = buy(b, config, 'mecanicos', `Q${i}`);
+  assert.equal(codeOf(() => applyEvent(b, config, { now: 6e6, program: 'mecanicos', type: 'redeem', valid: true, giftRef: 'EMP-01', ticket: 'r6', otherCard: other })), 'TICKET_OTHER_CARD');
+  assert.equal(S(b, 'mecanicos').stamps, 5, 'sigue pendiente, sin entregar');
+  // y en la tarjeta que canjeó, ese ticket no suma el sello 1 del ciclo siguiente
+  assert.equal(codeOf(() => buy(a, config, 'mecanicos', 'R6')), 'DUPLICATE_TICKET');
+  assert.equal(S(a, 'mecanicos').stamps, 0);
 });

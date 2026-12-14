@@ -45,6 +45,14 @@ export function normalizeTicket(raw) {
   const t = String(raw ?? '').replace(/\s+/g, '').toUpperCase();
   return /^[0-9]+$/.test(t) ? (t.replace(/^0+/, '') || '0') : t;
 }
+/** ¿Tiene esta tarjeta el comprobante en algún club (sin anular)? Devuelve `{ts, by, type, name}` o null. */
+export function ticketHolder(customer, series, ticket) {
+  for (const program of Object.keys(PROGRAMS)) {
+    const e = activeOf(customer, program).find((x) => x.ticket === ticket && (x.series ?? '') === (series ?? ''));
+    if (e) return { ts: e.ts, by: e.staff, type: e.type, name: customer.name };
+  }
+  return null;
+}
 export const ticketRules = (config) => ({ ...DEFAULT_TICKETS, ...(config?.tickets ?? {}) });
 
 const fail = (code, msg) => Object.assign(new Error(msg), { code });
@@ -213,9 +221,13 @@ export function summarize(customer, program, config) {
  *   active   true/false para `access`
  *
  * Lanza `Error` con `code`: BAD_PROGRAM, BAD_TYPE, NO_ACCESS, INVALID_PURCHASE,
- * REWARD_READY, NOT_READY, BAD_REF, NOTHING_TO_VOID.
+ * REWARD_READY, NOT_READY, BAD_REF, NOTHING_TO_VOID, TICKET_REQUIRED, BAD_TICKET, SERIES_REQUIRED, BAD_SERIES,
+ * DUPLICATE_TICKET (ya está en este club de esta tarjeta) y TICKET_OTHER_CARD (lo tiene otra tarjeta).
+ *
+ * `otherCard(series, ticket)` lo aporta quien guarda los datos: devuelve `{ts, by, type, name}` si OTRA tarjeta
+ * ya tiene ese comprobante, o null. Aquí no se ven las demás tarjetas.
  */
-export function applyEvent(customer, config, { program, type, id, note = '', now = Date.now(), staff = '', valid = false, giftRef = '', active, ticket: rawTicket = '', series: rawSeries = '' } = {}) {
+export function applyEvent(customer, config, { program, type, id, note = '', now = Date.now(), staff = '', valid = false, giftRef = '', active, ticket: rawTicket = '', series: rawSeries = '', otherCard } = {}) {
   const rule = PROGRAMS[program];
   if (!rule) throw fail('BAD_PROGRAM', `Club desconocido: ${program}`);
   const eventId = id || `e${now.toString(36)}${customer.events.length.toString(36)}`;
@@ -260,6 +272,9 @@ export function applyEvent(customer, config, { program, type, id, note = '', now
         if (!series) throw fail('SERIES_REQUIRED', 'Indica la serie o caja del comprobante.');
         if (!/^[A-Z0-9][A-Z0-9./-]{0,11}$/.test(series)) throw fail('BAD_SERIES', 'La serie o caja solo puede llevar letras, números, punto, guion y barra (máx. 12).');
       }
+      // Un comprobante pertenece a una sola tarjeta: si otra ya lo tiene (en cualquier club), gana el primer registro.
+      const other = otherCard?.(series, t);
+      if (other) throw Object.assign(fail('TICKET_OTHER_CARD', 'Este comprobante ya se registró en otra tarjeta.'), { info: other });
       const prev = activeOf(customer, program).find((e) => e.ticket === t && (e.series ?? '') === series);
       if (prev) throw Object.assign(fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.'), { info: { ts: prev.ts, by: prev.staff, type: prev.type } });
       ticket = t;

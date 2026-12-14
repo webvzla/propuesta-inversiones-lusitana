@@ -38,6 +38,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.goto(`${BASE}#personal`); await p.waitForSelector('#login');
     await p.fill('#f-email', who.email); await p.fill('#f-pass', who.password); await p.click('#login button[type=submit]');
   };
+  // Escribe y espera a que el valor siga ahí: la ficha recién abierta puede terminar de dibujarse un instante después.
+  const fillStable = async (p, sel, val) => {
+    for (let i = 0; i < 10; i++) {
+      await p.fill(sel, val); await sleep(350);
+      if ((await p.inputValue(sel)) === val) { await sleep(350); if ((await p.inputValue(sel)) === val) return; }
+    }
+    throw new Error(`no se pudo escribir ${sel}`);
+  };
   const openCustomer = async (code) => { await S.fill('#f-code', code); await S.click('#lookup button[type=submit]'); await S.waitForSelector('.client'); };
   const cardStamps = async (program) => { // lo que ve el cliente: recarga la página (abrir de nuevo) y cuenta
     await P.reload(); await P.waitForSelector('.placa');
@@ -175,7 +183,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await login(S2, ACCOUNTS.staff2); await S2.waitForSelector('#lookup');
     await S2.fill('#f-code', code); await S2.click('#lookup button[type=submit]'); await S2.waitForSelector('.client');
     await S.click('[data-tab=clientes]'); await S.click('[data-tab=registrar]'); await S.waitForSelector('#lookup'); await openCustomer(code);
-    for (const page of [S, S2]) { await settle(page); await page.fill('#f-ticket', 'F-7001'); }
+    for (const page of [S, S2]) { await settle(page); await fillStable(page, '#f-ticket', 'F-7001'); }
     const sel = '.prog[data-program=habituales] [data-act=purchase]';
     const habBefore = await dbCount(code, 'habituales', 'purchase');
     await Promise.all([S.click(sel), S2.click(sel)]);
@@ -198,6 +206,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal((await stack.pool.query("select count(*)::int n from club.tickets where code = $1 and ticket = 'F-7001'", [code])).rows[0].n, 0);
     ok('al anular el sello, su comprobante queda libre');
     await box2.ctx.close();
+
+    console.log('6c. El mismo comprobante a la vez en DOS tarjetas distintas: solo una lo registra');
+    const cust2 = await newPhone('cliente-2', 'iPhone 13'); const P2 = cust2.page;
+    await P2.goto(BASE); await P2.waitForSelector('#signup');
+    await P2.fill('#f-name', 'Marta Pérez'); await P2.fill('#f-business', 'Cafetería El Sol');
+    await P2.fill('#f-phone', '0412 765 4321'); await P2.check('#f-consent');
+    await P2.click('button[type=submit]'); await P2.waitForSelector('.placa');
+    const code2 = (await P2.textContent('#code')).trim();
+    assert.notEqual(code2, code);
+    const box3 = await newPhone('caja-3', 'Pixel 7'); const S3 = box3.page;
+    await login(S3, ACCOUNTS.staff2); await S3.waitForSelector('#lookup');
+    await S3.fill('#f-code', code2); await S3.click('#lookup button[type=submit]'); await S3.waitForSelector('.client');
+    assert.match(await S3.textContent('.client header'), /Marta Pérez/);
+    assert.match(await S.textContent('.client header'), /Carlos Rivas/);
+    for (const page of [S, S3]) { await settle(page); await fillStable(page, '#f-ticket', 'X-9001'); }
+    await Promise.all([S.click(sel), S3.click(sel)]);
+    await Promise.all([confirmAll(S), confirmAll(S3)]);
+    await Promise.all([S.waitForSelector('.toast'), S3.waitForSelector('.toast')]);
+    const t2 = await Promise.all([S.textContent('.toast'), S3.textContent('.toast')]);
+    assert.equal(t2.filter((t) => /Sello registrado/.test(t)).length, 1, 'una caja registra el sello: ' + t2.join(' | '));
+    assert.equal(t2.filter((t) => /otro cliente|en la tarjeta de/.test(t)).length, 1, 'la otra recibe el aviso de otra tarjeta: ' + t2.join(' | '));
+    const sIsWinner = /Sello registrado/.test(t2[0]);
+    const loser2 = sIsWinner ? S3 : S, W = sIsWinner ? S : S3;
+    assert.equal(await loser2.inputValue('#f-ticket'), 'X-9001', 'la caja rechazada conserva lo escrito');
+    const holders = (await stack.pool.query("select distinct code from club.tickets where ticket = 'X-9001'")).rows;
+    assert.equal(holders.length, 1, 'el comprobante quedó en una sola tarjeta');
+    const winnerCode = sIsWinner ? code : code2;
+    assert.equal(holders[0].code, winnerCode);
+    assert.equal((await stack.pool.query("select count(*)::int n from club.events where ticket = 'X-9001'")).rows[0].n, 1);
+    await shot(loser2, '08-comprobante-otra-tarjeta');
+    ok('mismo comprobante a la vez en dos tarjetas: un solo sello; la otra caja ve el aviso y conserva lo escrito');
+    await settle(W); await press('habituales', 'void', W); await sleep(800);   // se anula para no alterar el resto
+    assert.equal((await stack.pool.query("select count(*)::int n from club.tickets where ticket = 'X-9001'")).rows[0].n, 0);
+    // libre otra vez: la tarjeta que perdió ya lo puede registrar
+    await settle(loser2); await press('habituales', 'purchase', loser2); await sleep(800);
+    assert.deepEqual((await stack.pool.query("select distinct code from club.tickets where ticket = 'X-9001'")).rows.map((r) => r.code), [sIsWinner ? code2 : code]);
+    await settle(loser2); await press('habituales', 'void', loser2); await sleep(800);
+    ok('al anular el sello, el comprobante queda libre para la otra tarjeta');
+    await box3.ctx.close(); await cust2.ctx.close();
 
     console.log('7. Recuperar la tarjeta en otro teléfono: hay que demostrar que se tiene el teléfono registrado');
     const fresh = await newPhone('telefono-nuevo', 'Pixel 7'); const N = fresh.page;
