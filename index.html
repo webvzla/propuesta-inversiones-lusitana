@@ -376,7 +376,7 @@ const CATALOG = [
 /* ===== Catálogo: filtros, búsqueda y tarjetas ===== */
 const waNum = (WHATSAPP_NUMBER || '').replace(/\D/g,'');
 function partMessage(p, qty = 1, model = ''){
-  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand ? p.brand + ' · ' : ''}${p.name}\n• Código: ${p.code || 'por confirmar'}${p.status ? ` (${p.status.toLowerCase()}${p.replacement ? `; reemplazo ${p.replacement}` : ''})` : ''}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
+  return `Hola, Inversiones Lusitana. Quiero consultar este repuesto:\n• ${p.brand ? p.brand + ' · ' : ''}${p.name}\n• Cantidad: ${qty}${model ? `\n• Mi máquina: ${model}` : ''}\n¿Tienen disponibilidad y precio?`;
 }
 const waLink = p => `https://wa.me/${waNum}?text=${encodeURIComponent(partMessage(p))}`;
 const state = { brand:'', cat:'', q:'' };
@@ -387,10 +387,16 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 function chips(el, key, entries){
   el.insertAdjacentHTML('beforeend', entries.map(([v,l]) => `<button class="chip" type="button" data-k="${key}" data-v="${v}" aria-pressed="false">${l}</button>`).join(''));
 }
-chips($('#fbrand'), 'brand', [['','Todas'], ...[...new Set(CATALOG.map(p => p.brand).filter(Boolean))].sort().map(b => [b,b])]);
-const PRESENT = new Set(CATALOG.map(p => p.cat));
-const CAT_CHIPS = [['','Todas'], ...Object.entries(CATS).filter(([k]) => PRESENT.has(k))];
-chips($('#fcat'), 'cat', CAT_CHIPS);
+let PRESENT, CAT_CHIPS;
+function armarFiltros(){
+  document.querySelectorAll('#fbrand .chip,#fcat .chip').forEach(x => x.remove());
+  chips($('#fbrand'), 'brand', [['','Todas'], ...[...new Set(CATALOG.map(p => p.brand).filter(Boolean))].sort().map(b => [b,b])]);
+  PRESENT = new Set(CATALOG.map(p => p.cat));
+  CAT_CHIPS = [['','Todas'], ...Object.entries(CATS).filter(([k]) => PRESENT.has(k))];
+  chips($('#fcat'), 'cat', CAT_CHIPS);
+  $('#fcatSel').innerHTML = CAT_CHIPS.map(([v,l]) => `<option value="${v}">${v ? l : 'Todas las piezas'}</option>`).join('');
+}
+armarFiltros();
 // En móvil, las piezas se eligen con un desplegable para que los filtros ocupen una sola línea
 $('#fcatSel').innerHTML = CAT_CHIPS.map(([v,l]) => `<option value="${v}">${v ? l : 'Todas las piezas'}</option>`).join('');
 $('#fcatSel').addEventListener('change', e => { state.cat = e.target.value; render(); });
@@ -398,17 +404,16 @@ $('#fcatSel').addEventListener('change', e => { state.cat = e.target.value; rend
 function render(){
   const q = norm(state.q.trim());
   const list = CATALOG.filter(p => (!state.brand || p.brand === state.brand) && (!state.cat || p.cat === state.cat) &&
-    (!q || norm([p.name,p.code,p.compat||'',p.brand||'',CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
+    (!q || norm([p.name,p.compat||'',p.brand||'',CATS[p.cat],p.note,p.kw||'',p.status||'',p.replacement||''].join(' ')).includes(q)));
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(state[c.dataset.k] === c.dataset.v)));
   if (state.cat && ![...$('#fcatSel').options].some(o => o.value === state.cat)) $('#fcatSel').add(new Option(CATS[state.cat] || state.cat, state.cat));
   $('#fcatSel').value = state.cat;
   $('#count').textContent = `${list.length} de ${CATALOG.length}`;
   $('#grid').innerHTML = list.length ? list.map(p => `
     <article class="prod" id="p-${p.id}">
-      <div class="pimg${p.photo ? ' foto' : ''}"><img src="assets/piezas/${p.img}.webp" alt="${esc(p.name)}" loading="lazy" width="640" height="480">${p.brand ? `<span class="brandb">${p.brand}</span>` : ''}<span class="ill">${p.photo ? 'Foto real' : 'Imagen ilustrativa'}</span></div>
+      <div class="pimg${p.photo ? ' foto' : ''}"><img src="${esc(p.imgUrl || 'assets/piezas/' + p.img + '.webp')}" alt="${esc(p.name)}" loading="lazy" width="640" height="480">${p.brand ? `<span class="brandb">${esc(p.brand)}</span>` : ''}<span class="ill">${p.photo ? 'Foto real' : 'Imagen ilustrativa'}</span></div>
       <div class="pbody">
         <h3>${esc(p.name)}</h3>
-        <p class="code">${p.code ? `Cód. <span class="mono">${esc(p.code)}</span>${p.codeNote ? ` · ${p.codeNote}` : ''}` : 'Código por confirmar'}</p>
         ${p.status ? `<p class="status">${p.status}${p.replacement ? ` · reemplazado por <span class="mono">${esc(p.replacement)}</span>` : ''}${p.statusNote ? ` (${esc(p.statusNote)})` : ''}</p>` : ''}
         ${p.compat ? `<p class="compat"><b>Compatible:</b> ${esc(p.compat)}</p>` : ''}
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
@@ -451,6 +456,23 @@ function fromHash(){
   if (HASH[h]) { state.cat = HASH[h]; render(); requestAnimationFrame(() => $('#catalogo').scrollIntoView()); }
 }
 render(); fromHash();
+// Catálogo en vivo: lo que el dueño publica en /admin.html. Si no responde, queda el catálogo incluido en la página.
+(async () => {
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch('https://asnzoseboxzazxsutrad.supabase.co/rest/v1/catalogo_productos?select=*&publicado=eq.true&order=orden.asc,creado.asc',
+      { headers: { apikey: 'sb_publishable_J96QntYWDtPooEI6hdkDcg_VKTGwx74' }, signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!Array.isArray(rows)) return;
+    const lim = s => String(s || '').replace(/[<>"&]/g, '').trim();
+    CATALOG.length = 0;
+    rows.forEach(x => { if (CATS[x.categoria]) CATALOG.push({ id: String(x.id).replace(/[^\w-]/g, ''), brand: lim(x.marca) || undefined, cat: x.categoria, imgUrl: x.imagen || '', photo: 1,
+      name: lim(x.nombre), note: lim(x.descripcion), compat: lim(x.compat) || undefined, status: x.disponible === false ? 'Agotado por ahora' : undefined }); });
+    armarFiltros(); render();
+  } catch (e) {}
+})();
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (HASH[h] && state.cat !== HASH[h]) openCatalog({ cat:HASH[h] }); });
 
 /* ===== Cotización por WhatsApp ===== */
@@ -477,7 +499,7 @@ function openQuote(id){
   helpMode = id === 'help';
   current = CATALOG.find(p => p.id === id) || null;
   $('#mRef').style.display = current ? 'flex' : 'none';
-  if (current) $('#mRef').innerHTML = `<img src="assets/piezas/${current.img}.webp" alt=""><div><b>${esc(current.name)}</b><span>${current.brand} · <span class="mono">${esc(current.code)}</span></span></div>`;
+  if (current) $('#mRef').innerHTML = `<img src="${esc(current.imgUrl || 'assets/piezas/' + current.img + '.webp')}" alt=""><div><b>${esc(current.name)}</b><span>${current.brand ? esc(current.brand) : 'Repuesto de cafetera'}</span></div>`;
   $('#mTitle').textContent = 'Consultar por WhatsApp';
   $('#mQty').value = 1; $('#mQty').parentElement.hidden = helpMode; updateMsg();
   $('#modal').classList.add('open'); document.body.style.overflow = 'hidden';
