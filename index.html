@@ -322,8 +322,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 const WHATSAPP_NUMBER = '584242891338';   // 0424-289-13-38 (Inversiones Lusitana)
 
 /* ===== Catálogo de muestra: solo piezas con foto real del cliente ===== */
-const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', interruptor:'Interruptores', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas', centralina:'Centralinas', manopla:'Manoplas' };
-const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', interruptores:'interruptor', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja', centralinas:'centralina', manoplas:'manopla' };
+const CATS = { portafiltro:'Portafiltros', junta:'Juntas de grupo', ducha:'Duchas', difusor:'Difusores', caldera:'Calderas', resistencia:'Resistencias', presostato:'Presostatos', interruptor:'Interruptores', bomba:'Bombas', electrovalvula:'Electroválvulas', manometro:'Manómetros', vapor:'Vapor', bandeja:'Bandejas', centralina:'Centralinas', manopla:'Manoplas', muela:'Muelas', tamper:'Tampers', motor:'Motores', valvula:'Válvulas' };
+const HASH = { portafiltros:'portafiltro', juntas:'junta', duchas:'ducha', difusores:'difusor', calderas:'caldera', resistencias:'resistencia', presostatos:'presostato', interruptores:'interruptor', bombas:'bomba', electrovalvulas:'electrovalvula', manometros:'manometro', vapor:'vapor', bandejas:'bandeja', centralinas:'centralina', manoplas:'manopla', muelas:'muela', tampers:'tamper', motores:'motor', valvulas:'valvula' };
 const CATALOG = [
   { id:'sn-pf', brand:'Simonelli', cat:'portafiltro', img:'pf-simonelli-foto', photo:1, name:'Portafiltro Simonelli', code:'', note:'Con mango negro y filtro. Consulta el modelo de tu máquina.' },
   { id:'fa-pf', brand:'Faema', cat:'portafiltro', img:'pf-faema-foto', photo:1, name:'Portafiltro Faema', code:'', note:'Con mango negro y filtro, vista superior e inferior. Consulta el modelo de tu máquina.' },
@@ -337,6 +337,29 @@ const CATALOG = [
     compat:'Universal: para cualquier marca de máquina', note:'Con luz espía de alarma. 230/240 Vac, 50/60 Hz; contactos K1-K2 de 8 A. Consulta que tu máquina use el mismo esquema de conexión.' },
   { id:'mn-negra', cat:'manopla', img:'manopla-foto', photo:1, name:'Manopla negra', code:'', note:'Plástico negro brillante con logotipo grabado. Consulta el diámetro del eje para tu máquina.' },
   { id:'rn-tubo', brand:'Rancilio', cat:'vapor', img:'tubo-vapor-rancilio-foto', photo:1, name:'Tubo de vapor Rancilio', code:'', note:'Acero inoxidable cromado con tuerca de fijación y bola. Consulta el modelo de tu máquina.' },
+  { id:'mu-plana', cat:'muela', img:'muelas-planas-foto', photo:1, name:"Juego de muelas planas para molino", code:'', note:"Consulta el diámetro y el modelo de tu molino. Dientado fino y 3 agujeros de fijación." },
+  { id:'mu-conica', cat:'muela', img:'muelas-conicas-foto', photo:1, name:"Juego de muelas cónicas (cono y anillos)", code:'', note:"Consulta el modelo de tu molino. Incluye cono giratorio y dos anillos fijos." },
+  { id:'tm-alu', cat:'tamper', img:'tamper-foto', photo:1, name:"Tamper de aluminio", code:'', note:"Consulta el diámetro de tu portafiltro. Base plana y mango ergonómico." },
+  { id:'tm-sop', cat:'tamper', img:'soporte-tamper-foto', photo:1, name:"Soporte para tamper de acero inoxidable", code:'', note:"Base de acero inoxidable cepillado; la foto muestra el tamper apoyado en el soporte." },
+  { id:'mt-bomba', cat:'motor', img:'motor-bomba-foto', photo:1, name:"Motor para bomba rotativa con soporte", code:'', note:"Consulta voltaje y potencia. Con condensador, cable, soporte y abrazadera de acople." },
+  { id:'vl-laton', cat:'valvula', img:'valvula-laton-foto', photo:1, name:"Válvula de latón con tuerca cromada", code:'', note:"Consulta la función y las roscas para tu máquina. Cuerpo de latón con salida lateral." },
+  { id:'vp-lanza', cat:'vapor', img:'lanza-vapor-foto', photo:1, name:"Lanza de vapor cromada con boquilla", code:'', note:"Consulta el modelo de tu máquina. Con bola de sujeción y boquilla de salida." },
+  { id:'sw-crema-onoff', cat:'interruptor', img:'sw-crema-onoff-foto', photo:1, name:"Interruptor basculante crema ON/OFF", code:'', note:"Marco cromado. Consulta voltaje y medidas para tu máquina." },
+  { id:'sw-crema-liso', cat:'interruptor', img:'sw-crema-liso-foto', photo:1, name:"Interruptor basculante crema con marco cromado", code:'', note:"Tecla acanalada. Consulta voltaje y medidas para tu máquina." },
+  { id:'sw-doble', cat:'interruptor', img:'sw-doble-foto', photo:1, name:"Pulsador doble verde I / rojo STOP", code:'', note:"Marcha con testigo y paro. Consulta voltaje y medidas para tu máquina." },
+  { id:'sw-redondo', cat:'interruptor', img:'sw-redondo-foto', photo:1, name:"Interruptor redondo negro con punto indicador", code:'', note:"Consulta voltaje y diámetro de montaje." },
+  { id:'sw-pulsador-rojo', cat:'interruptor', img:'sw-pulsador-rojo-foto', photo:1, name:"Pulsador redondo rojo luminoso", code:'', note:"Consulta voltaje y diámetro de montaje." },
+  { id:'mn-orman-blanco', brand:'Orman', cat:'manometro', img:'man-orman-blanco-foto', photo:1, name:"Manómetro doble Orman con bisel blanco", code:'', note:"Presión de bomba y de caldera. Mod. A, clase 1.6. Consulta el diámetro de montaje." },
+  { id:'mn-rect', cat:'manometro', img:'man-rect-foto', photo:1, name:"Manómetro rectangular cromado de 0 a 3 kg/cm²", code:'', note:"Consulta las medidas de montaje y la rosca." },
+  { id:'mn-orman-cromo', cat:'manometro', img:'man-orman-cromo-foto', photo:1, name:"Manómetro doble con bisel cromado (bomba y caldera)", code:'', note:"Escalas de 0 a 16 bar (bomba) y de 0 a 2,5 bar (caldera). Mod. A, clase 1.6." },
+  { id:'ev-rosca', cat:'electrovalvula', img:'ev-rosca-foto', photo:1, name:"Electroválvula con bobina y conexión roscada", code:'', note:"Consulta la tensión de la bobina y la rosca." },
+  { id:'ev-3vias', cat:'electrovalvula', img:'ev-3vias-foto', photo:1, name:"Electroválvulas de 3 vías con cuerpo niquelado", code:'', note:"Consulta la tensión de la bobina y las conexiones." },
+  { id:'ev-laton', cat:'electrovalvula', img:'ev-laton-foto', photo:1, name:"Electroválvulas con cuerpo de latón", code:'', note:"Consulta la tensión de la bobina y las roscas." },
+  { id:'rs-oval', cat:'resistencia', img:'rs-oval-foto', photo:1, name:"Resistencia de caldera con brida ovalada y 4 terminales", code:'', note:"Consulta potencia y voltaje para tu máquina." },
+  { id:'rs-redonda', cat:'resistencia', img:'rs-redonda-foto', photo:1, name:"Resistencia de caldera con brida redonda y terminales de pala", code:'', note:"Consulta potencia y voltaje para tu máquina." },
+  { id:'rs-cuadrada', cat:'resistencia', img:'rs-cuadrada-foto', photo:1, name:"Resistencia de caldera con brida y junta, 2 terminales", code:'', note:"Consulta potencia y voltaje para tu máquina." },
+  { id:'rs-6t', cat:'resistencia', img:'rs-6t-foto', photo:1, name:"Resistencia de caldera con brida de 6 tornillos y 3 terminales", code:'', note:"Consulta potencia y voltaje para tu máquina." },
+  { id:'rs-helicoidal', cat:'resistencia', img:'rs-helicoidal-foto', photo:1, name:"Resistencia helicoidal de acero inoxidable", code:'', note:"Consulta potencia, voltaje y rosca." },
   { id:'as-pres', brand:'Astoria', cat:'presostato', img:'presostato-foto', photo:1, name:'Presostato Sirai P302', code:'20150', codeNote:'ref. Astoria CMA',
     compat:'Astoria CMA; también Faema (2231116597) y otras marcas', kw:'2231116597 2231131900 presurestato', note:'30 A. Regula la resistencia según la presión de la caldera.',
     src:'https://www.1st-line.com/buy/sirai-pressure-switch/', srcName:'1st-line Equipment' },
