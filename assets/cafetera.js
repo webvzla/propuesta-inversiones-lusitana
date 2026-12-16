@@ -364,6 +364,33 @@ export function buildPump(mat) {
   const label = new THREE.Mesh(new THREE.PlaneGeometry(.5, .26), mat.plate); label.position.set(-.05, .1, .428); o.add(label);
   return o;
 }
+export function buildControlBox(mat) {
+  // Centralina de nivel: caja negra con etiqueta plateada y luz espía
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(new RoundedBoxGeometry(1.0, .5, .72, 3, .05), mat.graphite));
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(.78, .34), mat.plate); lab.position.set(0, 0, .365); o.add(lab);
+  const led = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .03, 16), mat.ledGreen); led.rotation.x = Math.PI / 2; led.position.set(.3, .1, .37); o.add(led);
+  for (const x of [-.3, -.1, .1, .3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .02), mat.brass); p.position.set(x, .33, -.2); o.add(p); }
+  return o;
+}
+export function buildBrassValve(mat) {
+  // Válvula de latón con salida lateral y tuerca cromada
+  const o = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .9, 32), mat.brass); body.rotation.z = Math.PI / 2; o.add(body);
+  const side = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .34, 24), mat.brass); side.position.set(.12, -.22, 0); o.add(side);
+  const nut = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .2, 6), mat.chrome); nut.rotation.z = Math.PI / 2; nut.position.x = -.5; o.add(nut);
+  const thr = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .26, 20), mat.brass); thr.rotation.z = Math.PI / 2; thr.position.x = .55; o.add(thr);
+  return o;
+}
+export function buildTamperStand(mat) {
+  const o = new THREE.Group();
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(1.7, .05, 1.2, 2, .02), mat.satin); plate.position.y = .03; o.add(plate);
+  const back = new THREE.Mesh(new RoundedBoxGeometry(1.7, .75, .05, 2, .02), mat.satin); back.position.set(0, .4, -.58); o.add(back);
+  const V2 = (x, y) => new THREE.Vector2(x, y);
+  const prof = [V2(0, 0), V2(.4, 0), V2(.42, .05), V2(.42, .22), V2(.3, .3), V2(.2, .4), V2(.15, .7), V2(.18, 1.0), V2(.3, 1.18), V2(.4, 1.32), V2(.36, 1.55), V2(.2, 1.68), V2(0, 1.7)];
+  const t = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), mat.brushed); t.position.set(0, .055, .1); o.add(t);
+  return o;
+}
 export function buildGauge(mat, lbl = 'BAR') {
   const o = new THREE.Group();
   const bezel = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .08, 64), mat.chrome); bezel.rotation.x = Math.PI / 2; o.add(bezel);
@@ -488,7 +515,7 @@ export function buildMachine(mat, variant = 'foto') {
   const add = (geo, m, x, y, z, parent = root) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
   const part = (cat, obj, x, y, z, parent = root) => { obj.position.set(x, y, z); obj.userData.cat = cat; obj.userData.base = obj.position.clone(); parent.add(obj); return obj; };
 
-  let cover, gauges, switches, front, frontMat, cup, drip;
+  let cover, gauges, switches, knobs, front, frontMat, cup, drip;
   if (foto) {
     // Zócalo gris azulado con patas de goma, bastidor interior
     for (const x of [-3.7, 3.7]) for (const z of [-2.3, 3.0]) add(new THREE.CylinderGeometry(.14, .17, .12, 20), mat.rubber, x, .06, z);
@@ -510,7 +537,8 @@ export function buildMachine(mat, variant = 'foto') {
     add(new RoundedBoxGeometry(7.98, 1.6, .16, 3, .05), mat.polished, 0, 4.34, 1.95, cover);
     add(new RoundedBoxGeometry(7.98, .07, .22, 2, .03), mat.chrome, 0, 5.15, 1.98, cover);
     // Mandos negros, pilotos, interruptores rojos y manómetro (posiciones tomadas de la foto frontal)
-    for (const [x, y] of [[-3.37, 4.04], [-2.26, 4.04], [3.53, 3.97]]) { const k = buildKnob(mat); k.position.set(x, y, 2.03); cover.add(k); }
+    knobs = part('manopla', new THREE.Group(), 0, 0, 0, cover);
+    for (const [x, y] of [[-3.37, 4.04], [-2.26, 4.04], [3.53, 3.97]]) { const k = buildKnob(mat); k.position.set(x, y, 2.03); knobs.add(k); }
     for (const [x, y, m] of [[-2.82, 4.42, mat.ledRed], [-2.82, 4.06, mat.ledGreen]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .05, 20), m); l.rotation.x = Math.PI / 2; l.position.set(x, y, 2.04); cover.add(l); }
     switches = part('interruptor', new THREE.Group(), 0, 0, 0, cover);
     for (const x of [-.64, 2.17]) { const r = buildRocker(mat); r.position.set(x, 4.03, 2.06); switches.add(r); }
@@ -562,6 +590,10 @@ export function buildMachine(mat, variant = 'foto') {
   const element = part('resistencia', buildElement(mat), -BOILER.half - .32, BOILER.y - .05, BOILER.z);
   const pstat = part('presostato', buildPressurestat(mat), 1.5, BOILER.y + .98, BOILER.z);
   const pump = part('bomba', buildPump(mat), -.7, 1.25, -1.35);
+  pump.traverse(c => { if (c.isMesh && c.position.x < .7) c.userData.cat = 'motor'; });   // el motor se enlaza aparte del cabezal
+  const cent = part('centralina', buildControlBox(mat), 2.7, 1.25, -1.35);
+  const valvul = part('valvula', buildBrassValve(mat), 2.8, 2.15, -1.2);
+  const tamper = part('tamper', buildTamperStand(mat), -5.6, 0, 1.9);
   const valves = part('electrovalvula', new THREE.Group(), 0, 0, 0);
   for (const gx of [-GROUP_X, GROUP_X]) { const v = buildSolenoid(mat); v.position.set(gx, 2.4, 1.05); valves.add(v); }
   // Tuberías caldera → grupos (fijas)
@@ -597,7 +629,7 @@ export function buildMachine(mat, variant = 'foto') {
   const hw = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 3.4, 2.08), new THREE.Vector3(0, 3.3, 2.4), new THREE.Vector3(0, 2.6, 2.5)]);
   add(new THREE.TubeGeometry(hw, 48, .07, 16, false), mat.chrome, 0, 0, 0);
 
-  const mparts = { cover, gauges, switches, front, cup, drip, boiler, element, pstat, pump, valves, wands };
+  const mparts = { cover, gauges, switches, knobs, front, cup, drip, boiler, element, pstat, pump, cent, valvul, tamper, valves, wands };
   return { root, parts, mparts };
 }
 
@@ -628,6 +660,7 @@ export function applyMachine(mp, m, back = 0) {
   P(mp.cup, 0, 5.95, 0, cu);
   P(mp.gauges, 0, 0, .9, ga);
   if (mp.switches) P(mp.switches, 0, 0, .9, ga);
+  if (mp.knobs) P(mp.knobs, 0, 0, .9, ga);
   P(mp.drip, 0, -.28, 1.55, dr);
   mp.wands.forEach((w, i) => P(w, (i ? 1 : -1) * .55, 0, .55, va));
   P(mp.valves, 0, -.75, 0, va);
@@ -635,5 +668,7 @@ export function applyMachine(mp, m, back = 0) {
   P(mp.pstat, 0, .5, 0, ps); mp.pstat.position.z -= .35 * bo;
   P(mp.element, -2.55, 0, 0, el); mp.element.position.z -= .35 * bo;
   P(mp.pump, 0, .05, 1.65, pu);
-  return { bandeja: dr > .01 ? Math.min(cu, dr) : cu, caldera: bo, resistencia: el, presostato: ps, bomba: pu, electrovalvula: va, manometro: ga, interruptor: ga, vapor: va, _drip: dr };
+  P(mp.cent, 0, .05, 1.65, pu);
+  P(mp.valvul, 0, 0, 1.65, pu);
+  return { bandeja: dr > .01 ? Math.min(cu, dr) : cu, caldera: bo, resistencia: el, presostato: ps, bomba: pu, electrovalvula: va, manometro: ga, interruptor: ga, manopla: ga, motor: pu, centralina: pu, valvula: pu, tamper: 1, vapor: va, _drip: dr };
 }

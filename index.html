@@ -239,6 +239,11 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <a class="hs hs-m" data-part="manometro" href="#manometros"><b>Manómetros</b></a>
     <a class="hs hs-m" data-part="resistencia" href="#resistencias"><b>Resistencia</b></a>
     <a class="hs hs-m" data-part="bomba" href="#bombas"><b>Bomba</b></a>
+    <a class="hs hs-m" data-part="motor" href="#motores"><b>Motor de bomba</b></a>
+    <a class="hs hs-m" data-part="centralina" href="#centralinas"><b>Centralina</b></a>
+    <a class="hs hs-m" data-part="valvula" href="#valvulas"><b>Válvula</b></a>
+    <a class="hs hs-m" data-part="manopla" href="#manoplas"><b>Manopla</b></a>
+    <a class="hs hs-m" data-part="tamper" href="#tampers"><b>Tamper</b></a>
     <a class="hs hs-m" data-part="bandeja" href="#bandejas"><b>Bandeja de goteo</b></a>
     <a class="hs" data-part="junta" href="#juntas"><span class="n">1</span><span><b>Junta de grupo</b><small>Ver juntas →</small></span></a>
     <a class="hs" data-part="ducha" href="#duchas"><span class="n">2</span><span><b>Ducha del grupo</b><small>Ver duchas →</small></span></a>
@@ -586,7 +591,9 @@ if (renderer) {
     junta: [parts.junta, V(.37, .04, 0)], ducha: [parts.ducha, V(.29, .02, 0)], portafiltro: [parts.portafiltro, V(.44, -.05, 0)],
     presostato: [mparts.pstat, V(.31, .4, 0), 1], caldera: [mparts.boiler, V(1.5, .55, .6), 1], electrovalvula: [mparts.valves.children[1], V(.17, .3, 0), 1], vapor: [mparts.wands[1], V(.18, -1.3, .74), 1],
     ...(mparts.switches ? { interruptor: [mparts.switches.children[1], V(.2, .22, .1), 1] } : {}),
-    manometro: [mparts.gauges.children[0], V(-.3, 0, 0), -1], resistencia: [mparts.element, V(0, .38, 0), -1], bomba: [mparts.pump, V(-.6, .3, .2), -1], bandeja: [mparts.drip, V(-3.0, .2, .6), -1],
+    manometro: [mparts.gauges.children[0], V(-.3, 0, 0), -1], resistencia: [mparts.element, V(0, .38, 0), -1], bomba: [mparts.pump, V(1.0, .3, .1), -1], motor: [mparts.pump, V(-.35, .45, .3), -1], bandeja: [mparts.drip, V(-3.0, .2, .6), -1],
+    centralina: [mparts.cent, V(.3, .1, .4), 1], valvula: [mparts.valvul, V(.2, .15, .2), 1], tamper: [mparts.tamper, V(0, 1.4, 0), -1],
+    ...(mparts.knobs ? { manopla: [mparts.knobs.children[2], V(.1, .3, .1), 1] } : {}),
   };
   const GROUP = ['junta', 'ducha', 'portafiltro'], MACHINE = Object.keys(anchors).filter(k => !GROUP.includes(k));
   const NS = 'http://www.w3.org/2000/svg';
@@ -621,7 +628,7 @@ if (renderer) {
       const ks = MACHINE.filter(k => anchors[k][2] === side).map(k => [k, ...project(k)]).sort((a, b) => a[2] - b[2]);
       let last = -1e9;
       for (const [k, ax, ay] of ks) {
-        const el = labelOf[k], lw = el.offsetWidth, lh = el.offsetHeight, gap = portrait ? 18 : (k === 'manometro' || k === 'interruptor' ? 130 : 40);
+        const el = labelOf[k], lw = el.offsetWidth, lh = el.offsetHeight, gap = portrait ? 18 : (k === 'manometro' ? 250 : k === 'interruptor' || k === 'manopla' ? 130 : 40);
         const o = clamp((mprog[k] - .75) / .25) * mshow;
         const lx = side < 0 ? Math.max(8, ax - lw - gap) : Math.min(W - lw - 8, ax + gap);
         let ly = Math.max(ay - lh / 2, last + 6); last = ly + lh;

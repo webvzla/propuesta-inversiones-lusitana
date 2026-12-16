@@ -41,13 +41,35 @@ a.hs:hover{border-color:var(--accent);background:var(--surface)}
 .end{position:absolute;z-index:3;left:max(4vw,calc((100vw - 1200px)/2));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.7rem;align-items:flex-start;opacity:0;pointer-events:none;transition:opacity .4s}
 .end.on{opacity:1;pointer-events:auto}
 @media(max-width:760px){.copy{width:auto;right:5vw;top:calc(72px + 4vh)}.copy p{font-size:1rem;margin:.8rem 0 1.2rem}.end{left:50%;top:auto;bottom:4vh;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;width:92%}.end .pill{white-space:normal;text-align:center;padding:.7rem 1rem;font-size:.92rem;flex:1 1 auto}}
+.burger{position:relative;width:44px;height:44px;border-radius:10px;border:1px solid var(--line2);display:grid;place-content:center;gap:5px;flex:none;background:transparent}
+.burger i{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+.burger:hover{background:var(--surface)}
+.burger[aria-expanded="true"] i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger[aria-expanded="true"] i:nth-child(2){opacity:0}
+.burger[aria-expanded="true"] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mwrap{position:relative;flex:none}
+.menu{position:absolute;left:0;top:calc(100% + 12px);min-width:230px;padding:.5rem;border-radius:12px;background:var(--bg);border:1px solid var(--line2);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);display:none;flex-direction:column;z-index:60}
+.menu.abierto{display:flex}
+.menu a{padding:.8rem .9rem;border-radius:8px;font-weight:600;font-size:1rem;color:var(--ink)}
+.menu a:hover,.menu a:focus-visible{background:var(--surface);color:var(--accent)}
+nav .wrap .links{display:none}
+nav .wrap,nav .in{justify-content:flex-start}
+.nav-act,nav .in>.pill{margin-left:auto}
 </style>
 </head>
 <body>
 <nav><div class="in">
+  <div class="mwrap"><button class="burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+    <div class="menu" id="menu" role="menu"><a role="menuitem" href="molino.html">Molino de café</a><a role="menuitem" href="index.html#inicio" data-inicio>Máquina de café</a><a role="menuitem" href="index.html#catalogo" data-catalog>Catálogo</a></div></div>
   <a class="brand" href="index.html"><img class="seal" src="logo.jpg" alt=""><span>Inversiones Lusitana<small>Te lo tengo, C.A.</small></span></a>
   <a class="pill pill-main" href="index.html#catalogo">Ver catálogo</a>
 </div></nav>
+<script>(function(){var b=document.getElementById('burger'),m=document.getElementById('menu');if(!b||!m)return;
+function cerrar(f){m.classList.remove('abierto');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Abrir menú');if(f)b.focus()}
+b.addEventListener('click',function(e){e.stopPropagation();var o=m.classList.toggle('abierto');b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Cerrar menú':'Abrir menú');if(o)m.querySelector('a').focus()});
+m.addEventListener('click',function(){cerrar()});document.addEventListener('click',function(e){if(!m.contains(e.target))cerrar()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('abierto'))cerrar(true)})})();</script>
+
 <header class="hero" id="inicio">
   <div class="stage" id="stage">
     <canvas id="scene" aria-label="Molino de café en 3D que se abre para mostrar las muelas"></canvas>
@@ -57,7 +79,7 @@ a.hs:hover{border-color:var(--accent);background:var(--surface)}
       <div class="ctas"><a class="pill pill-main" href="index.html#muelas">Ver muelas</a></div>
     </div>
     <a class="hs" data-part="muelas" href="index.html#muelas"><i></i>Muelas</a>
-    <a class="hs" data-part="motor" href="index.html#motores"><i></i>Motor</a>
+    <span class="hs" data-part="motor"><i></i>Motor del molino</span>
     <span class="hs" data-part="tolva"><i></i>Tolva</span>
     <span class="hs" data-part="regulador"><i></i>Regulador de molienda</span>
     <div class="hint" id="hint">Desliza para abrir el molino</div>
