@@ -16,6 +16,10 @@ test('genera la carpeta pública en modo servidor y sin archivos de desarrollo',
   assert.match(cfg, /demo: false,/); assert.match(cfg, /storage: 'api',/);
   assert.match(cfg, /supabase: \{ url: "https:\/\/abcdefgh\.supabase\.co", key: "sb_publishable_abc123_XYZ" \}/);
   for (const f of ['index.html', 'js/store-api.js', 'vendor/supabase.js', 'assets']) assert.ok(existsSync(join(r.cwd, 'club-dist', f)), f);
+  const headers = readFileSync(join(r.cwd, 'club-dist/_headers'), 'utf8');
+  assert.match(headers, /connect-src 'self' https:\/\/abcdefgh\.supabase\.co wss:\/\/abcdefgh\.supabase\.co/);
+  assert.match(headers, /Permissions-Policy: camera=\(self\)/);
+  assert.doesNotMatch(headers, /unsafe-eval|script-src[^;]*unsafe-inline/);
   for (const f of ['test', 'supabase', 'docs', 'qr', 'node_modules', 'tools']) assert.equal(existsSync(join(r.cwd, 'club-dist', f)), false, `no debe incluir ${f}`);
 });
 

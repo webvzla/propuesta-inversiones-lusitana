@@ -42,4 +42,30 @@ swap('demo: true,', 'demo: false,');
 swap("storage: 'local',", "storage: 'api',");
 swap("supabase: { url: '', key: '' },", `supabase: { url: ${JSON.stringify(url)}, key: ${JSON.stringify(key)} },`);
 writeFileSync(join(out, 'js/config.js'), cfg);
+
+// Cabeceras para Cloudflare Pages (también las entiende Netlify). Solo se permite hablar con este servidor y las tipografías.
+// La cámara queda permitida únicamente para esta página (lector de QR del panel).
+const host = new URL(url).host;
+const csp = [
+  "default-src 'self'", "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com',
+  "img-src 'self' data: blob:", "media-src 'self' blob:",
+  `connect-src 'self' ${url} wss://${host}`,
+  "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
+].join('; ');
+writeFileSync(join(out, '_headers'), `/*
+  Content-Security-Policy: ${csp}
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/js/*
+  Cache-Control: no-cache
+/club.css
+  Cache-Control: no-cache
+`);
 console.log(`Listo: ${out}\nPublica esa carpeta en la dirección estable de Lusitana (HTTPS).`);

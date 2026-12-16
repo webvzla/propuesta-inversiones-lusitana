@@ -54,9 +54,27 @@ El conector no puede cambiarlos; son unos minutos en *Authentication*:
 # 2. Cuentas: crear los usuarios (Auto Confirm) y ejecutar club.add_staff(...) para cada uno
 # 3. Carpeta publicable, con la URL y la clave PUBLISHABLE del proyecto (nunca la secreta)
 node club/tools/build-site.mjs --url https://<proyecto>.supabase.co --key sb_publishable_xxx
-# 4. Publicar club-dist/ con HTTPS (Cloudflare Pages, Netlify, GitHub Pages…) y comprobar:
+# 4. Publicar club-dist/ en Cloudflare Pages (ver abajo) y comprobar:
 node club/tools/make-qr.mjs --url https://club.<dominio>/      # QR definitivo, solo con la URL estable
 ```
+
+### Cloudflare Pages (alojamiento de la prueba en HTTPS)
+
+`club-dist/` ya incluye `_headers`, que Cloudflare Pages aplica solo: política de seguridad (la página solo puede hablar con
+su propio dominio, el proyecto de Supabase y las tipografías), cámara permitida solo para esta página, sin caché en la
+portada, los scripts y los estilos (así los teléfonos reciben cada cambio) y sin indexar. Está probado con
+`node test/csp-smoke.cjs` (alta, panel, sello y tarjeta con la política activa).
+
+Pasos, con una cuenta de Cloudflare de Lusitana (o la del desarrollador, traspasable después):
+1. Crear el proyecto de Pages de subida directa, p. ej. `club-lusitana`; la dirección de prueba será
+   `https://club-lusitana.pages.dev` (la definitiva puede ser un dominio propio, p. ej. `club.<dominio>`).
+2. Subir la carpeta: `npx wrangler pages deploy club-dist --project-name club-lusitana --branch main`, con un token de API
+   de Cloudflare limitado a «Cloudflare Pages: Editar», o arrastrando la carpeta en el panel de Cloudflare.
+3. En Supabase (Authentication → URL Configuration) poner esa dirección como *Site URL*.
+4. Cada vez que cambie el código: `build-site` de nuevo y volver a subir.
+
+Desde esta sesión de nube hay que permitir el acceso a `api.cloudflare.com` (y guardar el token como credencial del entorno,
+nunca en el repositorio) antes de poder subir la carpeta.
 
 ## 5. Lista de comprobación con dos teléfonos reales
 

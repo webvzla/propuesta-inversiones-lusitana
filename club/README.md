@@ -79,6 +79,7 @@ node club/test/e2e.cjs                 # flujo completo en móvil, modo demo (ne
 
 # Servidor real, en local (necesita postgresql-16, el binario de PostgREST y Playwright)
 cd club && npm i
+node test/csp-smoke.cjs                                          # la política de seguridad de _headers no rompe la página
 node --test test/db/db.test.mjs                                  # base de datos: permisos, reglas, duplicados, comprobantes, recuperación
 PGRST_BIN=/ruta/postgrest node test/e2e-api.cjs                  # dos navegadores independientes contra Postgres + PostgREST
 node tools/build-site.mjs --url https://<proyecto>.supabase.co --key sb_publishable_xxx   # carpeta publicable
