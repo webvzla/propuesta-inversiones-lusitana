@@ -4,7 +4,7 @@ Para presentar al cliente. Cada pregunta trae una **propuesta** para que solo te
 
 ## 1. Lo que ya funciona (para enseñarlo)
 - Un QR fijo abre la página del Club. El cliente obtiene su tarjeta en el teléfono, sin instalar nada.
-- **Clientes Habituales:** cada visita con compra suma un sello; con 10, café gratis (queda pendiente hasta que se entregue).
+- **Clientes Habituales:** cada visita con compra suma un sello; con 10, café gratis desbloqueado: se entrega en la undécima visita con compra (otro día), que no suma sello; queda pendiente hasta que se entregue.
 - **Club Mecánicos:** solo para mecánicos que el personal activa; cada compra de repuestos de máquinas de café o rebanadoras suma un sello; con 5 sellos, «en tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro»; la sexta compra válida es el canje y empieza un ciclo nuevo en cero.
 - El personal suma sellos y entrega premios desde su teléfono, con cuenta personal. Un mismo comprobante no puede usarse en dos tarjetas. Un doble toque no duplica nada.
 - Si el cliente cambia de teléfono, recupera su tarjeta con su número y un código que le envía el personal.
@@ -18,7 +18,7 @@ Para presentar al cliente. Cada pregunta trae una **propuesta** para que solo te
 | 2.4 | **Compras mínimas en Habituales.** Una chuchería de poco valor, ¿suma sello? | Decidir un monto mínimo y que el personal lo aplique (el sistema no valida montos). |
 | 2.5 | **Tope por día:** ¿máximo un sello por cliente por día? | Sí, 1 por día en Habituales. *(Hoy solo avisa si se repite en menos de 2 minutos; el tope exige un cambio pequeño.)* |
 | 2.6 | ¿Los sellos o el premio **vencen**? | No vencen al inicio. |
-| 2.7 | El **café gratis**, ¿puede pedirse solo en la compra siguiente o en el momento? | En el momento de la décima compra, como acordado. |
+| 2.7 | El **café gratis**, ¿se entrega en la compra siguiente o en el momento del décimo sello? | En la **visita siguiente** (otro día): el décimo sello lo desbloquea y la undécima visita con compra lo canjea. Si prefieren entregarlo el mismo día hay un interruptor en Ajustes. |
 | 2.8 | Descuentos habituales y café de cortesía de mecánicos | Se siguen manejando aparte, fuera del sistema. |
 | 2.9 | ¿Quién **autoriza** a un mecánico? ¿Con qué criterio (taller conocido, compra mínima)? | Una persona designada; el personal activa la tarjeta en el mostrador. |
 

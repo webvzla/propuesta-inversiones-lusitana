@@ -26,6 +26,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const phone = await newPhone('cliente', 'iPhone 13');   // teléfono del cliente
   const counter = await newPhone('mostrador', 'Pixel 7'); // teléfono/tablet del mostrador
   const P = phone.page, S = counter.page;
+  const clientBodies = [];                       // todo lo que el servidor le responde al teléfono del cliente
+  P.on('response', async (r) => { if (r.url().includes('/rest/v1/rpc/')) { try { clientBodies.push({ fn: r.url().split('/').pop(), body: await r.text() }); } catch { /* respuesta descartada */ } } });
 
   const shot = (p, name) => p.screenshot({ path: `${SHOTS}/api-${name}.png`, fullPage: true });
   const settle = async (p = S) => { await p.waitForSelector('body:not(.cooling)', { timeout: 5000 }); };
@@ -129,10 +131,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = habNow; i < 10; i++) { await settle(); await press('habituales', 'purchase'); await waitOn('habituales', i + 1); }
     assert.equal(await S.locator('.prog[data-program=habituales] [data-act=purchase]').count(), 0, 'con el premio pendiente no se puede sumar');
     assert.equal(await cardStamps('habituales'), 10);
-    assert.match(await P.textContent('.status'), /Café gratis disponible/);
+    assert.match(await P.textContent('.status'), /Café gratis desbloqueado/);
     await shot(P, '03-cafe-disponible');
-    ok('décima compra: el cliente ve «Café gratis disponible» al abrir la tarjeta');
+    ok('décima compra: el cliente ve «Café gratis desbloqueado» al abrir la tarjeta');
+    // el décimo sello desbloquea el café, pero no se entrega con esa operación ni el mismo día
+    assert.equal(await S.locator('.prog[data-program=habituales] [data-act=redeem]').isDisabled(), true);
+    assert.match(await S.textContent('.prog[data-program=habituales] [data-wait]'), /no el mismo día del último sello/);
+    await S.evaluate(() => { document.querySelector('.prog[data-program=habituales] [data-act=redeem]').disabled = false; });
+    await S.click('.prog[data-program=habituales] [data-act=redeem]'); await confirmAll();
+    await S.waitForSelector('.toast.bad');
+    assert.match(await S.textContent('.toast.bad'), /próxima visita con compra/);
+    assert.equal(await dbCount(code, 'habituales', 'redeem'), 0, 'el servidor rechazó la entrega del mismo día');
+    assert.equal(await cardStamps('habituales'), 10, 'el café sigue pendiente');
+    ok('el servidor rechaza entregar el café el mismo día del décimo sello (SAME_VISIT)');
+    // «mañana»: se atrasa un día lo registrado para simular la visita siguiente
+    { const c = await stack.pool.connect(); try { await c.query('begin'); await c.query('set local session_replication_role = replica'); await c.query('update club.events set ts = ts - interval \'1 day\' where code = $1', [code]); await c.query('commit'); } finally { c.release(); } }
+    await S.reload(); await S.waitForSelector('#lookup'); await openCustomer(code);
+    assert.equal(await S.locator('.prog[data-program=habituales] [data-wait]').count(), 0);
     await press('habituales', 'redeem'); await waitOn('habituales', 0);
+    const cafe = (await stack.pool.query("select consumed_purchase, after_stamps from club.events where code = $1 and type = 'redeem' and program = 'habituales'", [code])).rows;
+    assert.deepEqual(cafe, [{ consumed_purchase: true, after_stamps: 0 }], 'la visita del café se gastó en el café');
     assert.equal(await cardStamps('habituales'), 0);
     assert.equal(await dbCount(code, 'habituales', 'redeem'), 1);
     ok('café entregado: la tarjeta del cliente vuelve a cero');
@@ -169,6 +187,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal(redeem.length, 1);
     assert.deepEqual([redeem[0].gift_qty, redeem[0].gift_ref, redeem[0].consumed_purchase, redeem[0].after_stamps, redeem[0].ticket], [5, 'EMP-GR-02', true, 0, 'CANJE-6']);
     ok('sexta compra: entrega registrada en el servidor y la tarjeta vuelve a cero');
+    const leaked = clientBodies.filter((r) => /giftRef|giftLabel|EMP-GR-0/i.test(r.body));
+    assert.deepEqual(leaked.map((r) => r.fn), [], 'ninguna respuesta al cliente trae la referencia de empacadura');
+    assert.ok(clientBodies.some((r) => r.body.includes('"giftQty"')), 'el cliente sí ve cuántas empacaduras recibió');
+    ok(`el teléfono del cliente recibió ${clientBodies.length} respuestas del servidor y ninguna trae la referencia interna de empacadura`);
     // repetir el comprobante del canje: ni suma el sello 1 del ciclo nuevo ni entrega otro premio
     await settle(); await S.check('#valid-mec'); await S.fill('#f-ticket', 'canje-6'); await press('mecanicos', 'purchase');
     await S.waitForSelector('.toast');

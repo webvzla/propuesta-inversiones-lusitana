@@ -46,8 +46,9 @@ Qué hay en el repositorio:
 ## Reglas y protección contra duplicados
 
 Las reglas de `js/core.js` están repetidas en el servidor y una prueba compara 400 operaciones al azar en ambos
-(mismos errores, mismos sellos). Habituales: 10 sellos, café disponible al registrar el décimo, sin más sellos
-hasta entregarlo. Mecánicos: acceso activado, compra con repuestos de café o rebanadoras, 5 sellos, y la **sexta
+(mismos errores, mismos sellos). Habituales: 10 sellos; el décimo **desbloquea** el café, que se entrega en una visita posterior
+(otro día natural en Caracas, error `SAME_VISIT` si es el mismo día; interruptor `habituales_same_day_redeem`),
+sin más sellos hasta entregarlo. Mecánicos: acceso activado, compra con repuestos de café o rebanadoras, 5 sellos, y la **sexta
 compra válida es el canje** (referencia autorizada, no suma al ciclo siguiente).
 
 Cada acción lleva un identificador generado en el panel (`opId`). En `club.events` el par `(code, id)` es clave
@@ -88,7 +89,7 @@ misma tarjeta, las acciones ya se atienden una tras otra por el bloqueo de la fi
   Lusitana.
 - **Canje:** el canje de Mecánicos se hace en una compra y lleva su comprobante. Se comprueba antes que los sellos, así
   que repetir el ticket del canje **no** suma el sello 1 del ciclo siguiente ni entrega un segundo premio, ni en la misma
-  tarjeta ni en otra. El café de Habituales no es una compra y no gasta comprobante.
+  tarjeta ni en otra. El café de Habituales se entrega en una compra que se gasta en el canje (no suma sello al ciclo siguiente) y, si se escribe comprobante, lo reserva como cualquier otro. La tarjeta que recibe el cliente no incluye `giftRef` ni `giftLabel`: la referencia de empacadura solo la ve el personal.
 - **Anular** un movimiento libera solo su fila de reserva. Si el mismo comprobante sigue en el otro club de esa tarjeta,
   sigue reservado frente a otras tarjetas. Anular un canje devuelve el premio.
 - **Privacidad:** el aviso de «otra tarjeta» llega solo al personal e incluye el nombre del cliente que lo tiene, la

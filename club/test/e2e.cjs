@@ -120,13 +120,15 @@ const ok = (m) => console.log('  ✓', m);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 0, 'con nueve sellos todavía no hay café');
   await press('habituales', 'purchase'); await waitOn('habituales', 10);
   await staff.waitForSelector('.prog.habituales.ready');
-  assert.match(await staff.textContent('.prog.habituales'), /Confirmar entrega del café/);
+  assert.match(await staff.textContent('.prog.habituales'), /Entregar el café \(próxima visita\)/);
+  assert.match(await staff.textContent('.prog.habituales [data-wait]'), /no el mismo día del último sello/);
+  assert.equal(await staff.locator('.prog.habituales [data-act=redeem]').isDisabled(), true, 'el café no se entrega con la misma operación del décimo sello');
   assert.equal(await staff.locator('.prog.habituales [data-act=purchase]').count(), 0, 'con el café pendiente no se suman sellos');
   await shot(staff, '07-personal-cafe-listo');
   await phoneShows();
   await phone.click('[data-program=habituales]');
   await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 10, null, { timeout: 5000 });
-  assert.match(await phone.textContent('.placa .status'), /Café gratis disponible/);
+  assert.match(await phone.textContent('.placa .status'), /Café gratis desbloqueado/);
   await sleep(1500); await shot(phone, '08-habituales-cafe');
   ok('la décima compra habilita el café al instante, en el panel y en el teléfono');
 
@@ -138,7 +140,18 @@ const ok = (m) => console.log('  ✓', m);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 1);
   ok('tras recargar ambas pantallas el premio sigue disponible');
 
-  console.log('8. Entrega del café: la tarjeta vuelve a cero');
+  console.log('8. Undécima visita: entrega del café, la tarjeta vuelve a cero');
+  // El mismo día no se puede entregar: ni siquiera forzando el botón.
+  await staff.evaluate(() => { document.querySelector('.prog.habituales [data-act=redeem]').disabled = false; });
+  await staff.click('.prog.habituales [data-act=redeem]'); await confirmAll();
+  await staff.waitForSelector('.toast.bad');
+  assert.match(await staff.textContent('.toast.bad'), /próxima visita con compra/);
+  assert.equal(await on('habituales'), 10, 'el intento del mismo día no cambió nada');
+  // «Mañana»: se atrasa un día lo registrado para simular la visita siguiente.
+  await staff.evaluate(() => { const k = 'lusitana-club:v1:db'; const d = JSON.parse(localStorage.getItem(k)); for (const c of Object.values(d.customers)) for (const e of c.events) e.ts -= 86400000; localStorage.setItem(k, JSON.stringify(d)); });
+  await staff.reload(); await staff.waitForSelector('#lookup'); await openCustomer(code);
+  assert.equal(await staff.locator('.prog.habituales [data-wait]').count(), 0, 'ya es otra visita');
+  assert.equal(await staff.locator('.prog.habituales [data-act=redeem]').isDisabled(), false);
   await press('habituales', 'redeem'); await waitOn('habituales', 0);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 0);
   assert.equal(await on('mecanicos'), 1, 'la tarjeta de mecánicos no se toca');

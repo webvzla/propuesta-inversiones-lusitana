@@ -82,3 +82,59 @@ test('el interruptor mfa_required nace apagado y una cuenta sin MFA entra igual 
     } finally { await c.query('rollback'); c.release(); }
   } finally { await pool.end(); await server.stop(); }
 });
+
+/* ---------------------------------------------------------------- «undécima visita» y referencias del cliente */
+
+const NEXT = MIGRATIONS.find((m) => m.endsWith('_club_next_visit.sql'));
+const NEXT_ROLLBACK = join(here, '../../supabase/rollback/20261219000000_club_next_visit.rollback.sql');
+const JEFA = '00000000-0000-0000-0000-0000000000b1', CLI = '00000000-0000-0000-0000-0000000000b2';
+
+test('revertir «undécima visita» deja funciones, permisos y configuración como estaban, sin perder datos; y se puede reaplicar', async () => {
+  const server = await startPg({ upTo: '20261218' }); // migraciones 1 y 2: lo que hoy corre en producción
+  const pool = new pg.Pool({ connectionString: server.url, max: 4 });
+  const as = async (uid, sql, args = []) => {
+    const c = await pool.connect();
+    try {
+      await c.query('begin'); await c.query('set local role authenticated');
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: 'authenticated' })]);
+      const r = await c.query(sql, args); await c.query('commit'); return r.rows[0]?.r;
+    } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+  };
+  try {
+    await pool.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'jefa@lusitana.test', now())", [JEFA]);
+    await pool.query("select club.add_staff('jefa@lusitana.test', 'Jefa', 'admin')");
+    await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [CLI]);
+    const card = await as(CLI, "select public.club_signup('Rosa', 'Taller Rosa', '0414-555-0101', true) as r");
+    for (let i = 1; i <= 10; i++) await as(JEFA, "select public.club_add_event($1, $2, 'habituales', 'purchase', '', false, '', null, '', '') as r", [card.code, `compra-previa-${i}`]);
+    // en producción hoy: el café se entrega con la misma operación del décimo sello
+    await as(JEFA, "select public.club_add_event($1, 'cafe-previo-1', 'habituales', 'redeem', '', false, '', null, '', '') as r", [card.code]);
+
+    const before = await snapshot(pool);
+    const data = async () => (await pool.query(`select (select count(*) from club.customers)::int c, (select count(*) from club.events)::int e,
+      (select count(*) from club.staff)::int s, (select md5(string_agg(row(e.*)::text, '|' order by e.code, e.seq)) from club.events e) h,
+      (select row(goal_habituales, goal_mecanicos, gift_qty)::text from club.config) goals`.replace('goal_habituales, goal_mecanicos, gift_qty', 'habituales_goal, mecanicos_goal, gift_qty'))).rows[0];
+    const d0 = await data();
+
+    server.psql('club', readFileSync(NEXT, 'utf8'));
+    const during = await snapshot(pool);
+    assert.notDeepEqual(during, before, 'la migración cambia algo');
+    assert.ok(during.cols.some((c) => c.column_name === 'habituales_same_day_redeem'));
+    assert.deepEqual(await data(), d0, 'aplicar la migración no toca datos, metas ni premios');
+    assert.equal((await pool.query('select habituales_same_day_redeem s from club.config')).rows[0].s, false, 'nace apagado: el café exige otra visita');
+
+    server.psql('club', readFileSync(NEXT_ROLLBACK, 'utf8'));
+    const after = await snapshot(pool);
+    assert.deepEqual(after.cols, before.cols, 'configuración como antes');
+    assert.deepEqual(after.fns, before.fns, 'funciones y permisos como antes');
+    assert.deepEqual(await data(), d0, 'los datos no cambian');
+    // con la reversión, el servidor vuelve a comportarse como antes: canje del café con la operación del décimo sello
+    const card2 = await as(CLI, "select public.club_get_card($1) as r", [card.code]);
+    assert.equal(card2.code, card.code);
+
+    server.psql('club', readFileSync(NEXT, 'utf8'));
+    assert.deepEqual(await snapshot(pool), during, 'reaplicar da el mismo resultado');
+    server.psql('club', readFileSync(NEXT, 'utf8'));
+    assert.deepEqual(await snapshot(pool), during, 'aplicar dos veces no cambia nada');
+    assert.deepEqual(await data(), d0);
+  } finally { await pool.end(); await server.stop(); }
+});

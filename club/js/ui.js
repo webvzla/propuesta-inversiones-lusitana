@@ -55,7 +55,7 @@ export function statusText(s, config) {
     if (s.filled === 0) return 'Sin sellos todavía. Cada compra con repuestos de café o rebanadoras suma uno.';
     return `${s.filled} de ${s.goal} sellos · ${s.remaining === 1 ? 'falta 1 compra' : `faltan ${s.remaining} compras`} con repuestos.`;
   }
-  if (s.ready) return 'Café gratis disponible: se entrega en tu próxima visita con compra.';
+  if (s.ready) return 'Café gratis desbloqueado: se entrega en tu próxima visita con compra.';
   if (s.filled === 0) return 'Sin sellos todavía. Cada visita con compra suma uno.';
   return `${s.filled} de ${s.goal} sellos · ${s.remaining === 1 ? 'falta 1 visita' : `faltan ${s.remaining} visitas`}.`;
 }
@@ -69,7 +69,7 @@ export function rewardCopy(s, config) {
       : { title: 'Tu regalo', text: `Con ${s.goal} compras de repuestos de máquinas de café o rebanadoras, ${config.mecanicos.giftQty} empacaduras de portafiltro. Se entregan en tu ${en} de repuestos.`, how: 'Esa compra se usa para el regalo y no suma sello.' };
   }
   return s.ready
-    ? { title: 'Regalo pendiente: tu café gratis', text: `Completaste los ${s.goal} sellos. Tu café se entrega en tu próxima visita con compra.`, how: 'Mientras esté pendiente no se suman más sellos. Al entregarlo, la tarjeta vuelve a cero.' }
+    ? { title: 'Regalo pendiente: tu café gratis', text: `Completaste los ${s.goal} sellos. Tu café se entrega en tu próxima visita con compra.`, how: 'Esa visita se usa para el café y no suma sello. Después la tarjeta vuelve a cero.' }
     : { title: 'Tu regalo', text: `Con ${s.goal} sellos, un café gratis. Se entrega en tu ${ordinal(s.goal + 1, 'visita')} con compra.`, how: 'Sirve cualquier compra del local: chucherías, refrescos, ferretería y más.' };
 }
 

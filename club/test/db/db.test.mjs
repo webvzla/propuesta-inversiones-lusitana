@@ -28,6 +28,9 @@ before(async () => {
   await pool.query("select club.add_staff('caja2@lusitana.test', 'Caja Dos', 'staff')");
   await pool.query("select club.add_staff('ex@lusitana.test', 'Ex Empleado', 'staff')");
   await pool.query("select club.deactivate_staff('ex@lusitana.test')");
+  // Casi todas las pruebas ocurren en un solo día: allí se permite entregar el café el mismo día.
+  // La regla «en una visita posterior» se prueba aparte, apagando este ajuste.
+  await pool.query('update club.config set habituales_same_day_redeem = true');
 });
 after(async () => { await pool?.end(); await server?.stop(); });
 
@@ -399,7 +402,7 @@ test('ajustes: validación en el servidor y referencias sin distinguir mayúscul
   const errs = JSON.parse(bad.detail);
   assert.deepEqual(Object.keys(errs).sort(), ['habituales.goal', 'mecanicos.giftQty', 'mecanicos.goal', 'mecanicos.refs']);
   const cfg = await A('club_save_config', { habituales: { goal: 8 }, mecanicos: { goal: 4, giftQty: 6, refs: [{ ref: ' X-1 ', label: 'Uno' }] } });
-  assert.deepEqual(cfg, { habituales: { goal: 8 }, tickets: { habituales: 'optional', mecanicos: 'required', series: false }, mecanicos: { goal: 4, giftQty: 6, refs: [{ ref: 'X-1', label: 'Uno' }] } });
+  assert.deepEqual(cfg, { habituales: { goal: 8, sameDayRedeem: true }, tickets: { habituales: 'optional', mecanicos: 'required', series: false }, mecanicos: { goal: 4, giftQty: 6, refs: [{ ref: 'X-1', label: 'Uno' }] } });
   assert.deepEqual((await S1('club_get_config')).mecanicos.refs, [{ ref: 'X-1', label: 'Uno' }], 'el personal ve las referencias');
   assert.deepEqual((await as(phone1)('club_get_config')).mecanicos.refs, [], 'el cliente no');
   // Cambiar la meta no reescribe el pasado: lo guardado conserva sus sellos
@@ -852,4 +855,205 @@ test('comprobante: con el modo apagado no se pide ni se reserva nada', async () 
   } finally {
     await A('club_save_config', { habituales: { goal: 10 }, tickets: { habituales: 'optional', mecanicos: 'required', series: false }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } });
   }
+});
+
+/* ------------------------------------------------ café: undécima visita, sin gastar sello */
+
+// Los movimientos son inmutables a propósito; para simular «ayer» una prueba los atrasa como superusuario
+// (sin disparadores), igual que haría un administrador de la base con un respaldo.
+async function backdate(code, days = 1) {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    await c.query('set local session_replication_role = replica');
+    await c.query('update club.events set ts = ts - make_interval(days => $2) where code = $1', [code, days]);
+    await c.query('commit');
+  } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+}
+const setSameDay = (on) => pool.query('update club.config set habituales_same_day_redeem = $1', [on]);
+const countRedeems = async (code, program = 'habituales') => (await pool.query("select count(*)::int n from club.events where code = $1 and type = 'redeem' and program = $2", [code, program])).rows[0].n;
+const tenStamps = async (code) => { for (let i = 0; i < 10; i++) await add(S1, code, 'habituales', 'purchase'); };
+
+test('café: el décimo sello lo desbloquea, pero no se entrega en la misma operación ni el mismo día', async () => {
+  await setSameDay(false);
+  try {
+    const code = await newCard();
+    for (let i = 0; i < 9; i++) await add(S1, code, 'habituales', 'purchase');
+    await rejects(add(S1, code, 'habituales', 'redeem'), 'NOT_READY');
+    const tenth = await add(S1, code, 'habituales', 'purchase');
+    assert.equal(stampsOf(tenth.customer, 'habituales'), 10, 'el décimo sello desbloquea el café');
+    await rejects(add(S1, code, 'habituales', 'redeem'), 'SAME_VISIT');
+    await rejects(add(S2, code, 'habituales', 'redeem'), 'SAME_VISIT');
+    assert.equal(await countRedeems(code), 0);
+    assert.equal(stampsOf(await S1('club_get_card', code), 'habituales'), 10, 'el premio sigue disponible');
+  } finally { await setSameDay(true); }
+});
+
+test('café: en la undécima visita (otro día) se entrega, no suma sello y la tarjeta vuelve a cero', async () => {
+  await setSameDay(false);
+  try {
+    const code = await newCard();
+    await tenStamps(code);
+    await backdate(code, 1);                                       // el último sello fue ayer
+    const redeemOp = op();
+    const r = await add(S2, code, 'habituales', 'redeem', { op: redeemOp });
+    const ev = r.customer.events.find((e) => e.id === redeemOp);
+    assert.deepEqual([ev.type, ev.consumedPurchase, ev.afterStamps ?? ev.after?.stamps], ['redeem', true, 0]);
+    assert.equal(stampsOf(r.customer, 'habituales'), 0);
+    assert.equal(summarize(r.customer, 'habituales', DEFAULT_CONFIG_FOR_TESTS).redemptions, 1);
+    // un reintento con el mismo identificador no entrega otro café
+    const again = await add(S2, code, 'habituales', 'redeem', { op: redeemOp });
+    assert.equal(await countRedeems(code), 1);
+    assert.equal(stampsOf(again.customer, 'habituales'), 0);
+    // sin sellos no queda café que entregar
+    await rejects(add(S1, code, 'habituales', 'redeem'), 'NOT_READY');
+    // y la compra siguiente es el sello 1 del ciclo nuevo (la del canje no sumó)
+    assert.equal(stampsOf((await add(S1, code, 'habituales', 'purchase')).customer, 'habituales'), 1);
+  } finally { await setSameDay(true); }
+});
+
+test('café: el día cambia a las 00:00 de Caracas, no en UTC', async () => {
+  await setSameDay(false);
+  try {
+    const code = await newCard();
+    await tenStamps(code);
+    // último sello a las 23:30 de ayer en Caracas → hoy ya es otra visita
+    const c = await pool.connect();
+    try {
+      await c.query('begin'); await c.query('set local session_replication_role = replica');
+      await c.query("update club.events set ts = (((now() at time zone 'America/Caracas')::date - 1)::timestamp + interval '23 hours 30 minutes') at time zone 'America/Caracas' where code = $1", [code]);
+      await c.query('commit');
+    } finally { c.release(); }
+    assert.equal(stampsOf((await add(S1, code, 'habituales', 'redeem')).customer, 'habituales'), 0);
+    // y con el último sello hoy a las 00:01 en Caracas, aún es la misma visita
+    const code2 = await newCard();
+    await tenStamps(code2);
+    const c2 = await pool.connect();
+    try {
+      await c2.query('begin'); await c2.query('set local session_replication_role = replica');
+      await c2.query("update club.events set ts = ((now() at time zone 'America/Caracas')::date::timestamp + interval '1 minute') at time zone 'America/Caracas' where code = $1", [code2]);
+      await c2.query('commit');
+    } finally { c2.release(); }
+    const nowCaracas = (await pool.query("select (now() at time zone 'America/Caracas')::time >= time '00:01' as late")).rows[0].late;
+    if (nowCaracas) await rejects(add(S1, code2, 'habituales', 'redeem'), 'SAME_VISIT');
+  } finally { await setSameDay(true); }
+});
+
+test('café: con el permiso de Ajustes puede entregarse el mismo día (y solo el administrador lo cambia)', async () => {
+  const cfgBase = { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } };
+  await rejects(S1('club_save_config', { ...cfgBase, habituales: { goal: 10, sameDayRedeem: false } }), 'NOT_ADMIN');
+  const bad = await A('club_save_config', { ...cfgBase, habituales: { goal: 10, sameDayRedeem: 'si' } }).catch((e) => e);
+  assert.equal(bad.message, 'INVALID');
+  assert.deepEqual(Object.keys(JSON.parse(bad.detail)), ['habituales.sameDayRedeem']);
+  try {
+    const off = await A('club_save_config', { ...cfgBase, habituales: { goal: 10, sameDayRedeem: false } });
+    assert.equal(off.habituales.sameDayRedeem, false);
+    assert.equal((await call('anon', null, 'club_get_config')).habituales.sameDayRedeem, false, 'se publica en la configuración');
+    assert.deepEqual([off.habituales.goal, off.mecanicos.goal, off.mecanicos.giftQty, off.mecanicos.refs.length], [10, 5, 5, 1], 'metas y premios no cambian');
+    const code = await newCard();
+    await tenStamps(code);
+    await rejects(add(S1, code, 'habituales', 'redeem'), 'SAME_VISIT');
+    const on = await A('club_save_config', { ...cfgBase, habituales: { goal: 10, sameDayRedeem: true } });
+    assert.equal(on.habituales.sameDayRedeem, true);
+    assert.equal(stampsOf((await add(S1, code, 'habituales', 'redeem')).customer, 'habituales'), 0);
+    // si no se envía la clave, se conserva el valor actual
+    const kept = await A('club_save_config', { ...cfgBase });
+    assert.equal(kept.habituales.sameDayRedeem, true);
+  } finally { await setSameDay(true); }
+});
+
+test('café: el comprobante de la undécima visita no se repite ni entrega otro café ni suma al ciclo nuevo', async () => {
+  await setSameDay(false);
+  const cfgT = (h) => ({ habituales: { goal: 10 }, tickets: { habituales: h, mecanicos: 'required', series: false }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } });
+  await A('club_save_config', cfgT('required'));
+  try {
+    const code = await newCard();
+    for (let i = 1; i <= 10; i++) await add(S1, code, 'habituales', 'purchase', { ticket: `HK${i}` });
+    await backdate(code, 1);
+    await rejects(add(S1, code, 'habituales', 'redeem', { ticket: '' }), 'TICKET_REQUIRED');
+    await rejects(add(S1, code, 'habituales', 'redeem', { ticket: 'hk3' }), 'DUPLICATE_TICKET');
+    assert.equal(await countRedeems(code), 0);
+    await add(S1, code, 'habituales', 'redeem', { ticket: 'HK11' });
+    assert.equal(await countRedeems(code), 1);
+    assert.deepEqual((await ticketRows(code)).filter((t) => t.ticket === 'HK11').length, 1, 'el comprobante quedó reservado a esta tarjeta');
+    // repetirlo, como compra o como canje, con otro empleado y otro identificador
+    await rejects(add(S2, code, 'habituales', 'purchase', { ticket: 'hk11' }), 'DUPLICATE_TICKET');
+    await rejects(add(S2, code, 'habituales', 'redeem', { ticket: 'HK11' }), 'DUPLICATE_TICKET');
+    await rejects(add(S2, code, 'habituales', 'redeem', { ticket: 'HK12' }), 'NOT_READY');
+    assert.equal(stampsOf(await S1('club_get_card', code), 'habituales'), 0, 'no sumó sello al ciclo nuevo');
+    assert.equal(await countRedeems(code), 1);
+  } finally {
+    await A('club_save_config', cfgT('optional'));
+    await setSameDay(true);
+  }
+});
+
+test('café: dos empleados con el mismo comprobante al mismo tiempo → un solo café', async () => {
+  await setSameDay(false);
+  const cfgT = (h) => ({ habituales: { goal: 10 }, tickets: { habituales: h, mecanicos: 'required', series: false }, mecanicos: { goal: 5, giftQty: 5, refs: [{ ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }] } });
+  await A('club_save_config', cfgT('optional'));
+  try {
+    // misma tarjeta, identificadores distintos
+    const code = await newCard();
+    await tenStamps(code); await backdate(code, 1);
+    const same = await Promise.allSettled([
+      add(S1, code, 'habituales', 'redeem', { ticket: 'CC-1' }),
+      add(S2, code, 'habituales', 'redeem', { ticket: 'CC-1' }),
+    ]);
+    assert.equal(same.filter((r) => r.status === 'fulfilled').length, 1);
+    assert.equal(await countRedeems(code), 1);
+    // dos tarjetas listas con el mismo comprobante: solo una lo recibe
+    const [a, b] = [await newCard(), await newCard()];
+    for (const c of [a, b]) { await tenStamps(c); await backdate(c, 1); }
+    const two = await Promise.allSettled([
+      add(S1, a, 'habituales', 'redeem', { ticket: 'CC-2' }),
+      add(S2, b, 'habituales', 'redeem', { ticket: 'CC-2' }),
+    ]);
+    assert.equal(two.filter((r) => r.status === 'fulfilled').length, 1);
+    assert.equal((await countRedeems(a)) + (await countRedeems(b)), 1);
+    const loser = two[0].status === 'rejected' ? a : b;
+    assert.equal(stampsOf(await S1('club_get_card', loser), 'habituales'), 10, 'la tarjeta rechazada conserva su café');
+  } finally { await setSameDay(true); }
+});
+
+test('Mecánicos: la sexta compra válida entrega las cinco empacaduras, sin regla de día y sin sumar al ciclo nuevo', async () => {
+  const code = await newCard();
+  await add(S1, code, 'mecanicos', 'access', { active: true });
+  for (let i = 0; i < 5; i++) await add(S1, code, 'mecanicos', 'purchase', { valid: true });
+  await rejects(add(S1, code, 'mecanicos', 'redeem', { valid: false, giftRef: 'EMP-GR-01' }), 'INVALID_PURCHASE');
+  const r = await add(S2, code, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01' });   // el mismo día
+  assert.equal(stampsOf(r.customer, 'mecanicos'), 0);
+  assert.equal(summarize(r.customer, 'mecanicos', DEFAULT_CONFIG_FOR_TESTS).redemptions, 1);
+  assert.equal(stampsOf((await add(S1, code, 'mecanicos', 'purchase', { valid: true })).customer, 'mecanicos'), 1, 'la compra siguiente es el sello 1');
+});
+
+/* ------------------------------------------- el cliente no recibe referencias internas */
+
+test('privacidad: ninguna respuesta destinada al cliente trae la referencia de empacadura; el personal sí', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const phone = newPhone();
+  const { code } = await as(uid)('club_signup', 'Cliente Referencias', 'Taller Ref', phone, true);
+  await add(S1, code, 'mecanicos', 'access', { active: true });
+  for (let i = 0; i < 5; i++) await add(S1, code, 'mecanicos', 'purchase', { valid: true });
+  await add(S1, code, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01' });
+  const leaks = (v) => /giftRef|giftLabel|EMP-GR-01|Empacadura portafiltro grupo/i.test(JSON.stringify(v));
+  const mine = await as(uid)('club_get_card', code);
+  const redeem = mine.events.find((e) => e.type === 'redeem');
+  assert.equal(redeem.giftQty, 5, 'el cliente sí ve cuántas empacaduras recibió');
+  assert.equal(leaks(mine), false, 'club_get_card');
+  assert.equal(leaks(await as(uid)('club_my_cards')), false, 'club_my_cards');
+  // recuperación desde otro teléfono
+  const fresh = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [fresh]);
+  const { token } = await S1('club_issue_recovery', code, false);
+  const rec = await as(fresh)('club_recover', phone, token);
+  assert.equal(rec.ok, true);
+  assert.equal(leaks(rec), false, 'club_recover');
+  // la configuración pública tampoco las trae
+  assert.equal(leaks(await call('anon', null, 'club_get_config')), false, 'club_get_config anónimo');
+  assert.equal(leaks(await as(uid)('club_get_config')), false, 'club_get_config del cliente');
+  // el personal conserva la referencia en la tarjeta y en la configuración
+  const staffCard = await S1('club_get_card', code);
+  assert.equal(staffCard.events.find((e) => e.type === 'redeem').giftRef, 'EMP-GR-01');
+  assert.ok(leaks(await S1('club_get_config')), 'el personal ve las referencias autorizadas');
+  assert.ok(leaks(await S1('club_find_customers', code)), 'la búsqueda del personal trae la tarjeta completa');
 });

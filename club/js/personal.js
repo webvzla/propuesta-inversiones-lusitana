@@ -4,7 +4,7 @@
 
 import { CONFIG } from './config.js';
 import { store } from './store.js';
-import { PROGRAMS, summarize, historyOf, extractCode, validateConfig, parseRefs, formatRefs, LIMITS } from './core.js';
+import { PROGRAMS, summarize, historyOf, extractCode, validateConfig, parseRefs, formatRefs, LIMITS, redeemWaits } from './core.js';
 import {
   esc, fmtDate, slotsHtml, statusText, eventLabel, toast, confirmDialog, newOpId, waPhone, mechanicGiftText,
 } from './ui.js';
@@ -280,6 +280,7 @@ const intents = new Map();
 const COOLDOWN_MS = 800;
 const BUSINESS_ERRORS = {
   NOT_READY: 'Todavía no alcanza la meta.',
+  SAME_VISIT: 'El café se entrega en la próxima visita con compra, no el mismo día del último sello.',
   REWARD_READY: 'La tarjeta está completa: primero entrega el premio.',
   INVALID_PURCHASE: 'Marca que la compra incluye repuestos de máquinas de café o rebanadoras.',
   NO_ACCESS: 'Este cliente no tiene activado el Club Mecánicos.',
@@ -337,9 +338,13 @@ async function renderResult(root, box, code, onChange) {
     </section>`;
   };
 
+  const waits = redeemWaits(sH, cfg);
   const habitualesBlock = section(sH, sH.ready
-    ? `<p class="pending">El café sigue pendiente hasta que confirmes la entrega. Mientras tanto no se suman sellos.</p>
-       <button type="button" class="btn gold block" data-act="redeem">Confirmar entrega del café</button>`
+    ? (waits
+      ? `<p class="pending" data-wait="1">Café desbloqueado. Se entrega desde la próxima visita con compra, no el mismo día del último sello.</p>
+         <button type="button" class="btn gold block" data-act="redeem" disabled>Entregar el café (próxima visita)</button>`
+      : `<p class="pending">Esta visita con compra se usa para el café: no suma sello y la tarjeta vuelve a cero.</p>
+         <button type="button" class="btn gold block" data-act="redeem">Entregar el café</button>`)
     : '<button type="button" class="btn block" data-act="purchase">Sumar sello</button>');
 
   const validRow = '<label class="check-row"><input type="checkbox" id="valid-mec"> <span>Esta compra incluye repuestos de máquinas de café o rebanadoras</span></label>';
@@ -423,11 +428,12 @@ async function renderResult(root, box, code, onChange) {
     box.querySelectorAll('.prog [data-act=purchase], .prog [data-act=redeem]').forEach((b) => {
       const program = programOf(b);
       const mode = cfg.tickets[program];
-      const usesTicket = mode !== 'off' && !(program === 'habituales' && b.dataset.act === 'redeem');
+      const usesTicket = mode !== 'off';
       let ok = true;
       if (usesTicket && mode === 'required' && !ticketVal()) ok = false;
       if (usesTicket && ticketVal() && cfg.tickets.series && !seriesVal()) ok = false;
       if (program === 'mecanicos') ok = ok && validBox?.checked === true && (b.dataset.act !== 'redeem' || refs.length > 0);
+      if (program === 'habituales' && b.dataset.act === 'redeem' && redeemWaits(sH, cfg)) ok = false;
       b.disabled = !ok;
     });
   };
@@ -465,12 +471,12 @@ async function renderResult(root, box, code, onChange) {
       const valid = program === 'mecanicos' && validBox?.checked === true;
       run(key, { program, type: 'purchase', note: note(), valid, ticket: ticketVal(), series: seriesVal() }, (u) => {
         const a = summarize(u, program, cfg);
-        if (a.ready) return program === 'mecanicos' ? `${a.goal} de ${a.goal} · ${name} recibirá las empacaduras en su próxima compra` : `Sello ${a.goal} de ${a.goal} · café gratis habilitado para ${name}`;
+        if (a.ready) return program === 'mecanicos' ? `${a.goal} de ${a.goal} · ${name} recibirá las empacaduras en su próxima compra` : `Sello ${a.goal} de ${a.goal} · café desbloqueado para ${name}: se entrega en su próxima visita con compra`;
         return `Sello registrado · ${PROGRAMS[program].short} · ${name} · ${a.filled} de ${a.goal}`;
       });
     } else if (act === 'redeem' && program === 'habituales') {
-      const ok = await confirmDialog({ title: `Confirmar el café de ${name}`, text: 'Confirma que ya se lo entregaste. La tarjeta vuelve a cero.', ok: 'Café entregado' });
-      if (ok) run(key, { program, type: 'redeem', note: note() }, () => `Café entregado · la tarjeta de ${name} vuelve a cero`);
+      const ok = await confirmDialog({ title: `Entregar el café a ${name}`, text: 'Confirma que ya se lo entregaste. Esta visita se usa para el café y no suma sello. La tarjeta vuelve a cero.', ok: 'Café entregado' });
+      if (ok) run(key, { program, type: 'redeem', note: note(), ticket: ticketVal(), series: seriesVal() }, () => `Café entregado · la tarjeta de ${name} vuelve a cero`);
     } else if (act === 'redeem') {
       if (!(await confirmRepeat(s))) return;
       const giftRef = box.querySelector('input[name=gift-ref]:checked')?.value ?? '';
@@ -556,7 +562,9 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
     <h2>${esc(PROGRAMS.habituales.name)}</h2>
     <div class="field${bad('habituales.goal')}"><label for="f-hgoal">Sellos para el café gratis</label>
       <input id="f-hgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.habituales.goal)}">
-      <small>Cada visita con compra suma un sello. Al llegar a la meta el café queda disponible en ese momento.</small>${err('habituales.goal')}</div>
+      <small>Cada visita con compra suma un sello. Al llegar a la meta el café se desbloquea y se entrega en la próxima visita con compra.</small>${err('habituales.goal')}</div>
+    <div class="check-row"><input type="checkbox" id="f-sameday"${cfg.habituales.sameDayRedeem === true ? ' checked' : ''}> <label for="f-sameday">Permitir entregar el café el mismo día del último sello</label></div>
+    <small>Apagado (lo normal): el café se entrega desde otro día natural, hora de Caracas. Enciéndelo solo si Lusitana lo decide así o para hacer pruebas.</small>${err('habituales.sameDayRedeem')}
     <h2>${esc(PROGRAMS.mecanicos.name)}</h2>
     <div class="field${bad('mecanicos.goal')}"><label for="f-mgoal">Sellos para el premio</label>
       <input id="f-mgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.mecanicos.goal)}">
@@ -589,7 +597,7 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
     e.preventDefault();
     const refsText = body.querySelector('#f-refs').value;
     const next = {
-      habituales: { goal: Number(body.querySelector('#f-hgoal').value) },
+      habituales: { goal: Number(body.querySelector('#f-hgoal').value), sameDayRedeem: body.querySelector('#f-sameday').checked },
       tickets: { habituales: body.querySelector('#f-thab').value, mecanicos: body.querySelector('#f-tmec').value, series: body.querySelector('#f-tseries').checked },
       mecanicos: {
         goal: Number(body.querySelector('#f-mgoal').value),

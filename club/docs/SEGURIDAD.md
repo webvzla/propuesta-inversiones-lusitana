@@ -82,3 +82,10 @@ Todo esto se hace en los paneles; yo no puedo hacerlo desde aquí ni contrato na
 - Site URL = la dirección pública definitiva.
 - Revisar y completar el aviso de privacidad (`js/privacidad.js`).
 - Borrar con la cuenta de administrador las tarjetas de prueba y restaurar metas (10 y 5) tras las pruebas.
+
+## Referencias de empacadura y café: migración 3 (`20261219000000_club_next_visit.sql`)
+
+- **Qué ve el cliente.** La tarjeta que devuelve el servidor al cliente (`club_get_card`, `club_my_cards`, `club_signup`, `club_recover`) ya no lleva `giftRef` ni `giftLabel`. Conserva `giftQty` (cuántas empacaduras recibió) y las fechas. El personal sigue viendo la referencia en la tarjeta y en Ajustes, y `club_get_config` no le da las referencias a nadie que no sea personal. Se probó contra el servidor real y en `test/db/db.test.mjs`.
+- **Café de Habituales.** El décimo sello lo desbloquea; el servidor rechaza con `SAME_VISIT` entregarlo el mismo día natural (hora de Caracas). El interruptor `habituales_same_day_redeem` solo lo cambia el administrador (`club_save_config`). La visita del canje se gasta en él: no suma sello al ciclo siguiente.
+- **Comprobante del canje.** Se valida antes de mirar los sellos y se reserva con el resto de comprobantes: repetirlo no entrega otro premio ni suma sello (`DUPLICATE_TICKET`; `TICKET_OTHER_CARD` si lo tiene otra tarjeta).
+- **Reversión y copia:** `supabase/rollback/BACKUP-antes-de-next-visit.md`.

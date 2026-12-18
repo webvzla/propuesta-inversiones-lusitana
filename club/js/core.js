@@ -15,12 +15,13 @@ export const LIMITS = {
  * - needsAccess: la tarjeta solo existe para quien el personal activó.
  * - validPurchaseRequired: el sello solo cuenta si la compra incluye repuestos de
  *   máquinas de café o rebanadoras (el personal lo confirma al registrarla).
- * - redeemUsesPurchase: el canje se hace EN una compra válida y esa compra se gasta
- *   en el canje: no suma al ciclo siguiente.
+ * - redeemUsesPurchase: el canje se hace EN una compra (la visita siguiente a la meta) y esa compra se
+ *   gasta en el canje: no suma al ciclo siguiente. Pasa en los dos clubes.
+ * - gift: el premio son empacaduras de una referencia autorizada (solo Mecánicos).
  */
 export const PROGRAMS = {
-  habituales: { id: 'habituales', name: 'Club Clientes Habituales', short: 'Habituales', needsAccess: false, validPurchaseRequired: false, redeemUsesPurchase: false },
-  mecanicos: { id: 'mecanicos', name: 'Club Mecánicos', short: 'Mecánicos', needsAccess: true, validPurchaseRequired: true, redeemUsesPurchase: true },
+  habituales: { id: 'habituales', name: 'Club Clientes Habituales', short: 'Habituales', needsAccess: false, validPurchaseRequired: false, redeemUsesPurchase: true, gift: false },
+  mecanicos: { id: 'mecanicos', name: 'Club Mecánicos', short: 'Mecánicos', needsAccess: true, validPurchaseRequired: true, redeemUsesPurchase: true, gift: true },
 };
 export const PROGRAM_IDS = Object.keys(PROGRAMS);
 
@@ -34,8 +35,15 @@ export const PROGRAM_IDS = Object.keys(PROGRAMS);
 export const TICKET_MODES = ['off', 'optional', 'required'];
 export const DEFAULT_TICKETS = { habituales: 'optional', mecanicos: 'required', series: false };
 
+/** Zona horaria de la tienda: una «visita» es un día natural en Caracas. */
+export const VISIT_TZ = 'America/Caracas';
+const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: VISIT_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Día natural (AAAA-MM-DD) en Caracas. Igual que (ts at time zone 'America/Caracas')::date en el servidor. */
+export const visitDay = (ts) => dayFmt.format(new Date(ts));
+
 export const DEFAULT_CONFIG = {
-  habituales: { goal: 10 },
+  // sameDayRedeem: por defecto el café NO se entrega el mismo día en que se completa el décimo sello.
+  habituales: { goal: 10, sameDayRedeem: false },
   mecanicos: { goal: 5, giftQty: 5, refs: [] },
   tickets: { ...DEFAULT_TICKETS },
 };
@@ -140,6 +148,9 @@ export function validateConfig(config) {
   const { goalMin: gMin, goalMax: gMax } = LIMITS;
   const goalMsg = `La meta debe ser un número entero entre ${gMin} y ${gMax}.`;
   if (!isInt(Number(config?.habituales?.goal), gMin, gMax)) errors['habituales.goal'] = goalMsg;
+  if (config?.habituales?.sameDayRedeem !== undefined && typeof config.habituales.sameDayRedeem !== 'boolean') {
+    errors['habituales.sameDayRedeem'] = 'Indica si el café puede entregarse el mismo día del último sello.';
+  }
   const m = config?.mecanicos ?? {};
   if (!isInt(Number(m.goal), gMin, gMax)) errors['mecanicos.goal'] = goalMsg;
   if (!isInt(Number(m.giftQty), LIMITS.giftQtyMin, LIMITS.giftQtyMax)) {
@@ -201,11 +212,22 @@ export function summarize(customer, program, config) {
     filled: Math.min(stamps, goal),
     remaining: Math.max(goal - stamps, 0),
     ready: stamps >= goal,
+    readySince: stamps >= goal && act.length ? act[act.length - 1].ts : null, // cuándo se desbloqueó el premio
     redemptions: act.filter((e) => e.type === 'redeem').length,
     totalPurchases: bought.length,
     lastPurchaseAt: bought.length ? bought[bought.length - 1].ts : null,
     lastEvent: act.length ? act[act.length - 1] : null,
   };
+}
+
+/**
+ * ¿Hoy todavía no se puede canjear? El premio se desbloquea con el último sello y se entrega en una visita
+ * posterior: no el mismo día (Caracas), salvo que Lusitana lo permita en Ajustes (`habituales.sameDayRedeem`).
+ * Solo aplica a Habituales; el canje de Mecánicos ya se hace en una compra aparte por sus propias reglas.
+ */
+export function redeemWaits(summary, config, now = Date.now()) {
+  return summary.program === 'habituales' && summary.ready && config?.habituales?.sameDayRedeem !== true
+    && summary.readySince != null && visitDay(summary.readySince) === visitDay(now);
 }
 
 /**
@@ -221,7 +243,7 @@ export function summarize(customer, program, config) {
  *   active   true/false para `access`
  *
  * Lanza `Error` con `code`: BAD_PROGRAM, BAD_TYPE, NO_ACCESS, INVALID_PURCHASE,
- * REWARD_READY, NOT_READY, BAD_REF, NOTHING_TO_VOID, TICKET_REQUIRED, BAD_TICKET, SERIES_REQUIRED, BAD_SERIES,
+ * REWARD_READY, NOT_READY, SAME_VISIT (el premio se entrega en una visita posterior), BAD_REF, NOTHING_TO_VOID, TICKET_REQUIRED, BAD_TICKET, SERIES_REQUIRED, BAD_SERIES,
  * DUPLICATE_TICKET (ya está en este club de esta tarjeta) y TICKET_OTHER_CARD (lo tiene otra tarjeta).
  *
  * `otherCard(series, ticket)` lo aporta quien guarda los datos: devuelve `{ts, by, type, name}` si OTRA tarjeta
@@ -290,12 +312,14 @@ export function applyEvent(customer, config, { program, type, id, note = '', now
 
   // redeem
   if (!state.ready) throw fail('NOT_READY', 'Todavía no alcanza la meta.');
-  const event = { ...base, goal, after: { stamps: 0 } };
-  if (rule.redeemUsesPurchase) {
-    if (valid !== true) throw fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.');
+  if (redeemWaits(state, config, now)) throw fail('SAME_VISIT', 'El premio se entrega en la próxima visita con compra, no el mismo día del último sello.');
+  // El canje se hace en una compra y esa compra se gasta en él: no suma sello al ciclo siguiente.
+  const event = { ...base, goal, valid: valid === true, after: { stamps: 0 }, consumedPurchase: true, ...tk };
+  if (rule.gift) {
+    if (rule.validPurchaseRequired && valid !== true) throw fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.');
     const found = (config[program].refs ?? []).find((r) => r.ref.toLowerCase() === String(giftRef).trim().toLowerCase());
     if (!found) throw fail('BAD_REF', 'Elige una referencia de empacadura autorizada.');
-    Object.assign(event, { valid: true, consumedPurchase: true, giftQty: config[program].giftQty, giftRef: found.ref, giftLabel: found.label, ...tk });
+    Object.assign(event, { valid: true, giftQty: config[program].giftQty, giftRef: found.ref, giftLabel: found.label });
   }
   return add(event);
 }

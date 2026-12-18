@@ -41,3 +41,34 @@ Panel de Cloudflare → Workers y Pages → `club-lusitana` → Implementaciones
 - Los 24 archivos públicos del Worker coinciden bit a bit (SHA-256) con `club-dist` del commit `fc77508`; `/_headers` y una ruta inexistente dan 404; `/index.html` redirige a `/`; cabeceras de seguridad presentes.
 - El Worker del catálogo sigue en su despliegue del 2026-12-16 (`5d216ef8…`).
 - Desde el servidor de pruebas no se pudo abrir la página real en un navegador (la red de esta sesión no llega a Supabase). Lo visual y funcional se probó con una base PostgreSQL local y navegadores simulados (ver el resumen de pruebas).
+
+---
+
+# Tercera actualización, 2026-12-19 (café en la undécima visita y referencias fuera del cliente)
+
+Mismo Worker `club-lusitana`, misma URL. No se creó ningún Worker nuevo ni se tocó el catálogo.
+
+| | Versión | Despliegue |
+|---|---|---|
+| Antes (commit `fc77508`) | `aa92a633-86b5-4bf4-b096-4dd6eea9ad53` (n.º 7) | `2aadf23d-11f3-4c58-b0f6-1039fd4f08ff` |
+| Ahora | `fc936f17-516c-43d3-b89d-512def59ca56` (n.º 8) | `32245496-6814-4a39-9b01-b0644b222582` |
+
+Copia estable previa: rama `claude/club-estable-2026-12-19` (`970e830`). Cambiaron 5 archivos: `js/core.js`, `js/ui.js`, `js/personal.js`, `js/store-api.js`, `js/store-local.js`.
+
+## Orden seguido
+1. Copia de seguridad de la base y procedimiento de reversión (`supabase/rollback/BACKUP-antes-de-next-visit.md`).
+2. Migración `20261219000000_club_next_visit` aplicada en el proyecto `asnzoseboxzazxsutrad` (registrada como `20261218221935`).
+3. Verificación en vivo (permisos, datos, prueba funcional deshecha).
+4. Despliegue del Worker.
+
+Entre 2 y 4 la web de la versión 7 siguió funcionando con la base nueva: el servidor solo añade una regla (`SAME_VISIT`) y quita campos de la tarjeta del cliente que esa web ya no mostraba.
+
+## Volver atrás
+- **Web:** Cloudflare → Workers y Pages → `club-lusitana` → Implementaciones → versión n.º 7 → «Revertir».
+- **Base de datos:** `supabase/rollback/20261219000000_club_next_visit.rollback.sql`, y comprobar las huellas de `BACKUP-antes-de-next-visit.md`.
+- Si se revierte solo la base y no la web, el panel mostraría el interruptor del café pero el servidor lo ignoraría. Revierte ambas.
+
+## Qué se comprobó
+- Los 24 archivos servidos coinciden bit a bit (SHA-256) con `club-dist`; `/_headers` y una ruta inexistente dan 404; cabeceras de seguridad presentes.
+- El Worker del catálogo sigue en su despliegue del 2026-12-16 (`5d216ef8…`).
+- En la base real: las cuatro funciones coinciden con las del repositorio, el script de permisos devuelve 0 problemas, las huellas de eventos, tarjetas y comprobantes no cambiaron, el catálogo sigue con 36 productos y no quedó ningún dato de prueba.

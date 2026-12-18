@@ -6,7 +6,7 @@ entrega premios, desde un panel con PIN.
 
 | Tarjeta | Quién | Cómo suma | Premio |
 | --- | --- | --- | --- |
-| **Club Clientes Habituales** | Cualquier cliente | Cada visita con compra en la tienda (chucherías, refrescos, ferretería u otros): 1 sello. **10 espacios** | Al registrar la décima compra, **café gratis** al instante. Si queda pendiente, el premio se conserva (y no se suman más sellos) hasta que el personal confirme la entrega. Entonces la tarjeta vuelve a cero |
+| **Club Clientes Habituales** | Cualquier cliente | Cada visita con compra en la tienda (chucherías, refrescos, ferretería u otros): 1 sello. **10 espacios** | El décimo sello **desbloquea el café gratis**; se entrega en la **undécima visita con compra** (otro día; no con la misma operación del décimo sello). Esa visita se usa para el café y **no suma sello**: la tarjeta vuelve a cero. El premio se conserva (sin más sellos) hasta que el personal confirme la entrega |
 | **Club Mecánicos** | Solo mecánicos que el personal activó | Cada compra con repuestos de máquinas de café o rebanadoras: 1 sello. **5 espacios** | Con los cinco sellos la tarjeta dice «En tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro». En la **sexta compra válida** el personal registra la entrega; esa compra se gasta en el premio y **no suma** al ciclo nuevo, que empieza en cero |
 
 Los descuentos habituales en repuestos y el café de cortesía de los mecánicos se siguen manejando
@@ -24,8 +24,10 @@ Ver [`docs/SETUP-SUPABASE.md`](docs/SETUP-SUPABASE.md) y [`docs/BACKEND.md`](doc
 1. Escanea el QR de prueba (`qr/prueba/cartel.png`) o abre la vista previa. Haz el alta: obtienes la
    tarjeta Habituales con su QR y su código `LUS-XXXX-XXXX`.
 2. Toca **Abrir el panel del personal** (barra superior), PIN `1234`, y busca el código.
-3. **Habituales:** pulsa *Sumar sello* diez veces. En la décima aparece *Confirmar entrega del café*;
-   la tarjeta del cliente ya muestra «Café gratis disponible». Al confirmar, vuelve a cero.
+3. **Habituales:** pulsa *Sumar sello* diez veces. En la décima la tarjeta del cliente muestra «Café gratis
+   desbloqueado» y el botón del café queda desactivado hasta la próxima visita. En la demo, atrasa un día los
+   movimientos (o activa en Ajustes «Permitir entregar el café el mismo día») y pulsa *Entregar el café*:
+   la tarjeta vuelve a cero y esa visita no suma sello.
 4. **Mecánicos:** pulsa *Activar tarjeta Club Mecánicos*. En el teléfono aparece la pestaña
    *Mecánicos*. Marca «incluye repuestos de máquinas de café o rebanadoras» y suma cinco sellos. En la
    sexta compra, el panel ofrece *Entregar 5 empacaduras*: elige la referencia y confirma.
@@ -102,7 +104,7 @@ node club/tools/make-qr.mjs --url https://club.ejemplo.com/            # definit
 - Un cliente nunca recibe la tarjeta de Mecánicos sin que el personal la active.
 - El personal suma la compra en cada club por separado: una compra de repuestos de un mecánico puede
   sumar en Mecánicos, en Habituales, en ambos o en ninguno.
-- Con el café pendiente (10 de 10) no se suman más sellos hasta confirmar la entrega.
+- Con el café pendiente (10 de 10) no se suman más sellos hasta confirmar la entrega, que solo se puede hacer desde otro día natural (hora de Caracas) salvo que el administrador lo permita en Ajustes.
 - Para entregar las empacaduras hay que elegir una referencia de la lista autorizada. La demo trae
   una de ejemplo (`EJEMPLO-1`); **Lusitana debe cargar las reales** en Ajustes.
 - Meta, cantidad de empacaduras y referencias se cambian desde Ajustes sin tocar código.
