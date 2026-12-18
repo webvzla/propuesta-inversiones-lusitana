@@ -76,6 +76,8 @@ Pasos, con una cuenta de Cloudflare de Lusitana (o la del desarrollador, traspas
 Desde esta sesión de nube hay que permitir el acceso a `api.cloudflare.com` (y guardar el token como credencial del entorno,
 nunca en el repositorio) antes de poder subir la carpeta.
 
+> **Antes de abrir al público:** aplicar `20261218000000_club_mfa.sql` (con autorización), activar CAPTCHA y segundo factor siguiendo el orden de `SEGURIDAD.md` §3, y completar el aviso de privacidad. La lista de pruebas con dos teléfonos, más completa que la de abajo, está en `PRUEBA-DOS-TELEFONOS.md`.
+
 ## 5. Lista de comprobación con dos teléfonos reales
 
 Antes de imprimir el QR definitivo (un teléfono hace de cliente, otro de mostrador):

@@ -363,3 +363,28 @@ test('MFA: una baja del personal con factor sigue sin acceso', async () => {
   await withFactor(retired);
   try { const who = await call('authenticated', retired, 'club_whoami', [], { aal: 'aal2' }); assert.equal(who.staff, false); } finally { await clearFactors(retired); }
 });
+
+/* ============================================================ el catálogo no se toca */
+
+test('las migraciones del Club no mencionan ni modifican nada del catálogo y solo crean objetos club_*', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '../../supabase/migrations');
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql'))) {
+    const sql = readFileSync(join(dir, f), 'utf8').replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(sql, /catalogo/i, `${f}: no toca el catálogo`);
+    // todo lo que se crea en el esquema public es una función club_*
+    for (const m of sql.matchAll(/create\s+(?:or\s+replace\s+)?(table|view|function|trigger|policy|index|type)\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi)) {
+      assert.equal(m[1].toLowerCase() === 'function' && m[2].startsWith('club_'), true, `${f}: public.${m[2]} no es una función club_*`);
+    }
+    assert.doesNotMatch(sql, /\b(drop|alter|truncate|delete\s+from|update)\s+(table\s+)?(if\s+exists\s+)?public\.(?!club_)/i, `${f}: no modifica objetos ajenos de public`);
+  }
+});
+
+test('con las dos migraciones aplicadas, el esquema public solo contiene las 13 funciones club_*', async () => {
+  const { rows } = await pool.query(`select count(*)::int n from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname like 'club\\_%'`);
+  assert.equal(rows[0].n, 13);
+  const { rows: tables } = await pool.query("select count(*)::int n from pg_tables where schemaname = 'public'");
+  assert.equal(tables[0].n, 0, 'el Club no crea tablas en public');
+});

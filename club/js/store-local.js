@@ -86,6 +86,7 @@ export const store = {
     return customer;
   },
 
+  async deleteCustomer(code) { const db = readDb(); delete db.customers[code]; writeDb(db); },
   async getCustomer(code) { return readDb().customers[code] ?? null; },
 
   async findCustomers(query) {

@@ -61,6 +61,20 @@ const assert = require('node:assert/strict');
     assert.equal(await L.inputValue('#f-name'), 'Lee Aviso', 'el formulario no se perdió');
     console.log('Privacidad ok: enlace desde el alta y página del aviso');
 
+    /* ---------- Borrado a petición del cliente: solo administrador ---------- */
+    const code = (await good.textContent('#code')).trim();
+    const Cj = await open('Pixel 7');
+    await login(Cj, ACCOUNTS.staff2); await Cj.waitForSelector('#lookup');
+    await Cj.fill('#f-code', code); await Cj.click('#lookup button[type=submit]'); await Cj.waitForSelector('.client');
+    assert.equal(await Cj.locator('[data-act=erase]').count(), 0, 'el personal normal no ve el botón de borrar');
+    const Ad = await open('iPhone 13');
+    await login(Ad, ACCOUNTS.admin); await Ad.waitForSelector('#lookup');
+    await Ad.fill('#f-code', code); await Ad.click('#lookup button[type=submit]'); await Ad.waitForSelector('.client');
+    await Ad.click('[data-act=erase]'); await Ad.waitForSelector('.dialog'); await Ad.click('.dialog [data-r="1"]');
+    await Ad.waitForSelector('.toast');
+    assert.equal((await stack.pool.query('select count(*)::int n from club.customers where code = $1', [code])).rows[0].n, 0, 'la tarjeta se borró del servidor');
+    console.log('Borrado ok: solo el administrador, con confirmación');
+
     /* ---------- MFA: inscribir desde la pestaña Seguridad ---------- */
     const S = await open('iPhone 13');
     await login(S, ACCOUNTS.staff); await S.waitForSelector('#lookup');   // sin factor: entra con la contraseña sola

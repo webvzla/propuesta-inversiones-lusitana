@@ -10,11 +10,12 @@ Qué hay en el repositorio:
 | Pieza | Archivo |
 | --- | --- |
 | Base de datos, reglas y permisos | `supabase/migrations/20261213000000_club_lusitana.sql` |
+| Segundo factor (MFA) y cierre de funciones internas | `supabase/migrations/20261218000000_club_mfa.sql` (revisión completa: `SEGURIDAD.md`) |
 | Almacenamiento de la interfaz contra el servidor | `js/store-api.js` (mismo contrato que `js/store-local.js`) |
 | Elige local o servidor | `js/store.js` + `storage` en `js/config.js` |
 | Carpeta publicable, con la clave pública | `tools/build-site.mjs` |
-| Pruebas de la base de datos | `test/db/db.test.mjs` (40) |
-| Prueba de extremo a extremo con dos navegadores | `test/e2e-api.cjs` |
+| Pruebas de la base de datos | `test/db/db.test.mjs` (47) y `test/db/security.test.mjs` (28: RLS, permisos, carga, recuperación, MFA, catálogo) |
+| Prueba de extremo a extremo con dos navegadores | `test/e2e-api.cjs` y `test/e2e-security.cjs` |
 
 ## Cómo está construido
 

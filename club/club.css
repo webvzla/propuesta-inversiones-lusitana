@@ -265,4 +265,5 @@ body.cooling [data-act]{pointer-events:none;opacity:.55}
 .legal p,.legal li{line-height:1.55}
 .legal .plain{list-style:none;margin:0;padding:0}.legal .plain li{margin:0 0 .6rem}
 .legal .muted{color:var(--muted);font-size:.85rem}
-.check label a{color:var(--gold)}
+.check label a{color:var(--gold);display:inline-flex;align-items:center;min-height:44px;padding:0 .2rem}
+.erase{color:var(--bad);display:block;margin:1.2rem auto 0}

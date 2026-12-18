@@ -369,6 +369,7 @@ async function renderResult(root, box, code, onChange) {
       <input id="f-note" maxlength="${LIMITS.noteMax}" placeholder="Pieza o comentario"></div>
     ${habitualesBlock}
     ${mecanicosBlock}
+    ${store.deleteCustomer && store.isAdmin() ? '<button type="button" class="link small erase" data-act="erase">Borrar esta tarjeta y todos sus datos (a petición del cliente)</button>' : ''}
   </article>`;
 
   box.querySelector('#rec-open')?.addEventListener('click', () => recoveryPanel(box.querySelector('#rec-box'), customer));
@@ -444,6 +445,13 @@ async function renderResult(root, box, code, onChange) {
   box.querySelector('.client').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn || btn.disabled || locked) return;
+    if (btn.dataset.act === 'erase') {   // derecho de borrado: solo administrador; el servidor lo vuelve a comprobar
+      const ok = await confirmDialog({ title: `Borrar la tarjeta de ${customer.name}`, text: 'Se borran su ficha, sus sellos y todos sus movimientos. No se puede deshacer. Hazlo solo si el cliente lo pidió.', ok: 'Borrar tarjeta', danger: true });
+      if (!ok) return;
+      try { await store.deleteCustomer(code); box.innerHTML = ''; toast('Tarjeta borrada', 'ok'); onChange?.(); }
+      catch { toast('No se pudo borrar. Revisa la conexión o tus permisos.', 'bad'); }
+      return;
+    }
     const program = programOf(btn);
     const s = program === 'mecanicos' ? sM : sH;
     const act = btn.dataset.act;

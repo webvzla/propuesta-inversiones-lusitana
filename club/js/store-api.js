@@ -164,6 +164,9 @@ export const store = {
 
   async getConfig() { return rpc('club_get_config'); },
 
+  /** Derecho de borrado: solo administrador (el servidor lo comprueba). */
+  async deleteCustomer(code) { await rpc('club_admin_delete_customer', { p_code: code }); },
+
   async saveConfig(config) {
     const next = {
       habituales: { goal: Number(config.habituales.goal) },

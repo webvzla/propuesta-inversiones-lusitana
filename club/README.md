@@ -58,14 +58,19 @@ probar en teléfonos reales.
 | `index.html` | Única página: tarjetas del cliente (`/`) y panel del personal (`#personal`) |
 | `js/core.js` | Reglas de los dos clubes. 54 pruebas en `test/core.test.js` |
 | `js/store-local.js` | Almacenamiento de demostración (navegador) |
-| `js/store-api.js` | Almacenamiento real contra Supabase (mismo contrato). `js/store.js` elige uno u otro según `storage` |
+| `js/store-api.js` | Almacenamiento real contra Supabase (mismo contrato), CAPTCHA (Turnstile) y segundo factor. `js/store.js` elige uno u otro según `storage` |
+| `js/privacidad.js` | Aviso de privacidad **editable** (borrador) → página `#privacidad` y `docs/AVISO-PRIVACIDAD.md` |
 | `js/config.js` | Nombre, metas iniciales, PIN de demo, contacto, `demo` y `storage: 'local' \| 'api'`, datos del servidor |
-| `supabase/migrations/` | Base de datos, reglas y permisos del servidor |
+| `supabase/migrations/` | Base de datos, reglas y permisos del servidor: `…club_lusitana.sql` (aplicada) y `…club_mfa.sql` (segundo factor; **pendiente de aplicar**, necesita autorización) |
 | `tools/build-site.mjs` | Prepara la carpeta que se publica, con la URL y la clave pública del proyecto |
 | `tools/make-qr.mjs` | Genera el QR fijo y el cartel imprimible |
 | `qr/prueba/` | QR y cartel de prueba (no se han tocado: siguen apuntando a la misma vista previa) |
 | `docs/BACKEND.md` | Cómo está construido el servidor, permisos, recuperación, qué no está probado |
 | `docs/SETUP-SUPABASE.md` | Accesos y pasos que faltan para conectar el proyecto de Lusitana |
+| `docs/SEGURIDAD.md` | Revisión de seguridad, riesgos que quedan y qué activar a mano (CAPTCHA, MFA, contraseñas) |
+| `docs/PRUEBA-DOS-TELEFONOS.md` | Pruebas obligatorias con dos teléfonos físicos, paso a paso |
+| `docs/PREGUNTAS-LUSITANA.md` | Preguntas y decisiones para presentar a Lusitana |
+| `docs/AVISO-PRIVACIDAD.md` | El aviso de privacidad en texto (se genera desde `js/privacidad.js`) |
 | `docs/WALLET.md` | Requisitos para Apple Wallet y Google Wallet |
 
 No toca la web principal, la cafetera 3D ni el catálogo.
@@ -80,9 +85,12 @@ node club/test/e2e.cjs                 # flujo completo en móvil, modo demo (ne
 # Servidor real, en local (necesita postgresql-16, el binario de PostgREST y Playwright)
 cd club && npm i
 node test/csp-smoke.cjs                                          # la política de seguridad de _headers no rompe la página
-node --test test/db/db.test.mjs                                  # base de datos: permisos, reglas, duplicados, comprobantes, recuperación
+node --test test/db/db.test.mjs test/db/security.test.mjs       # base de datos: permisos, RLS, reglas, duplicados, comprobantes, recuperación, MFA
+PGRST_BIN=/ruta/postgrest node test/e2e-security.cjs            # CAPTCHA, segundo factor, aviso de privacidad y borrado
+PGRST_BIN=/ruta/postgrest node test/mobile-audit.cjs            # revisión móvil: desbordes, toques de 44 px, letra de 16 px
+node tools/privacy-doc.mjs --check                              # el aviso en texto coincide con js/privacidad.js
 PGRST_BIN=/ruta/postgrest node test/e2e-api.cjs                  # dos navegadores independientes contra Postgres + PostgREST
-node tools/build-site.mjs --url https://<proyecto>.supabase.co --key sb_publishable_xxx   # carpeta publicable
+node tools/build-site.mjs --url https://<proyecto>.supabase.co --key sb_publishable_xxx [--captcha-site-key 0x…]   # carpeta publicable
 
 # QR fijo y cartel (A4, A5 y PNG si hay Playwright)
 node club/tools/make-qr.mjs --url https://club.ejemplo.com/ --prueba   # de prueba, con banda roja
