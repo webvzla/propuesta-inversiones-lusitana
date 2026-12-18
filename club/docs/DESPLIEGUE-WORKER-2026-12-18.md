@@ -18,3 +18,26 @@ Cloudflare conserva las versiones. En el panel: Workers y Pages → `club-lusita
 - Presentes en lo servido: enlace al aviso de privacidad, pestaña Seguridad (MFA opcional), borrado de tarjeta para el administrador. `demo: false`, `storage: 'api'`, `captcha.siteKey` vacío.
 - El Worker del catálogo (`propuesta-inversiones-lusitana`) no se tocó: su último despliegue sigue siendo el del 2026-12-16 16:30 UTC.
 - Esta comprobación fue por HTTP desde el servidor de pruebas. No se probó el inicio de sesión real ni nada en teléfonos físicos.
+
+---
+
+# Segunda actualización, 2026-12-18 (casilla de regalo y ajustes visuales)
+
+Mismo Worker `club-lusitana`, misma URL. No se creó ningún Worker nuevo, no se tocó Supabase ni el catálogo.
+
+| | Versión | Despliegue |
+|---|---|---|
+| Antes (la de arriba, commit `dff8c50`) | `dc5fa76a-d9e8-4b67-9043-477649afc6ed` (n.º 6) | `63f5f963-4da8-4388-8d1d-9ba79ab0afda` |
+| Ahora (commit `fc77508`) | `aa92a633-86b5-4bf4-b096-4dd6eea9ad53` (n.º 7) | `2aadf23d-11f3-4c58-b0f6-1039fd4f08ff` |
+
+Copia estable previa a los cambios: rama `claude/club-estable-2026-12-18b` (`a3b3c59`).
+
+Cambiaron 4 archivos: `club.css`, `js/ui.js`, `js/cliente.js`, `js/personal.js`. Las reglas (`core.js`), la base de datos y las migraciones no cambian.
+
+## Volver a la versión anterior
+Panel de Cloudflare → Workers y Pages → `club-lusitana` → Implementaciones → versión n.º 6 → «Revertir». Por API: `POST …/workers/scripts/club-lusitana/deployments` con `{"strategy":"percentage","versions":[{"version_id":"dc5fa76a-d9e8-4b67-9043-477649afc6ed","percentage":100}]}`.
+
+## Qué se comprobó
+- Los 24 archivos públicos del Worker coinciden bit a bit (SHA-256) con `club-dist` del commit `fc77508`; `/_headers` y una ruta inexistente dan 404; `/index.html` redirige a `/`; cabeceras de seguridad presentes.
+- El Worker del catálogo sigue en su despliegue del 2026-12-16 (`5d216ef8…`).
+- Desde el servidor de pruebas no se pudo abrir la página real en un navegador (la red de esta sesión no llega a Supabase). Lo visual y funcional se probó con una base PostgreSQL local y navegadores simulados (ver el resumen de pruebas).
