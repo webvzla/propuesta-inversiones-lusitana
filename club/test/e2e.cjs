@@ -96,7 +96,7 @@ const ok = (m) => console.log('  ✓', m);
   await staff.bringToFront(); await settle();
   assert.equal(await staff.locator('.prog.mecanicos [data-act=redeem]').isDisabled(), true, 'el canje exige confirmar que es compra válida');
   await staff.check('#valid-mec');
-  await staff.selectOption('#gift-ref', 'EJEMPLO-1');
+  await staff.check('input[name=gift-ref][value="EJEMPLO-1"]');
   assert.equal(await staff.locator('.prog.mecanicos [data-act=redeem]').isDisabled(), true, 'sin comprobante no se entrega');
   await staff.fill('#f-ticket', 'REDIM-6');
   await press('mecanicos', 'redeem'); await waitOn('mecanicos', 0);
@@ -133,7 +133,7 @@ const ok = (m) => console.log('  ✓', m);
   console.log('7. Café pendiente: se conserva');
   await phone.reload(); await phone.waitForSelector('.placa');
   await phone.click('[data-program=habituales]');
-  assert.match(await phone.textContent('.reward'), /Tu café gratis está listo/);
+  assert.match(await phone.textContent('.reward'), /Regalo pendiente/);
   await staff.reload(); await staff.waitForSelector('#lookup'); await openCustomer(code);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 1);
   ok('tras recargar ambas pantallas el premio sigue disponible');
@@ -151,7 +151,8 @@ const ok = (m) => console.log('  ✓', m);
   console.log('9. Doble pulsación y reintentos');
   await settle();
   const before = await on('habituales');
-  await staff.dblclick('.prog.habituales [data-act=purchase]');
+  // doble pulsación sin depender de dónde cae el segundo toque (puede caer sobre el fondo del aviso y cancelarlo)
+  await staff.evaluate(() => { const b = document.querySelector('.prog.habituales [data-act=purchase]'); b.click(); b.click(); });
   await confirmAll(); await sleep(1200);
   assert.equal(await on('habituales'), before + 1, 'doble pulsación = un solo sello');
   const replay = await staff.evaluate(async (c) => {
@@ -208,7 +209,7 @@ const ok = (m) => console.log('  ✓', m);
   await shot(staff, '10-personal-ajustes-aplicados');
   for (let i = 2; i <= 5; i++) { await buyMec(); await waitOn('mecanicos', i); }
   await settle();
-  assert.deepEqual(await staff.locator('#gift-ref option').allTextContents(), ['EMP-A · Empacadura A', 'EMP-B · Empacadura B']);
+  assert.deepEqual(await staff.locator('#gift-ref .pick b').allTextContents(), ['EMP-A', 'EMP-B']);
   // sin referencias no se puede entregar
   await staff.click('[data-tab=ajustes]'); await staff.fill('#f-refs', ''); await staff.click('#cfg button[type=submit]'); await staff.waitForSelector('.toast');
   await staff.click('[data-tab=registrar]'); await staff.waitForSelector('#lookup'); await openCustomer(code);

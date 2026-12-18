@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { store } from './store.js';
 import { PROGRAMS, summarize, historyOf, validateSignup, extractCode } from './core.js';
-import { esc, icons, fmtDate, slotsHtml, statusText, rewardCopy, eventLabel, toast, confirmDialog, copyText } from './ui.js';
+import { esc, icons, fmtDate, slotsHtml, statusText, rewardCopy, eventLabel, ordinal, toast, confirmDialog, copyText } from './ui.js';
 import { qrSvg } from './qr.js';
 
 const waLink = (text) => `https://wa.me/${CONFIG.contact.whatsappNumber}?text=${encodeURIComponent(text)}`;
@@ -45,8 +45,11 @@ async function renderSignup(root, { values = {}, errors = {} } = {}) {
   root.innerHTML = `${header()}
   <section class="intro">
     <h1>Únete al ${esc(CONFIG.programName)}</h1>
-    <p>Cada visita con compra en la tienda suma un sello en tu tarjeta. Con <b>${cfg.habituales.goal} sellos</b>, te toca:</p>
-    <p class="reward-line">Un café gratis</p>
+    <p>Cada visita con compra suma un sello en tu tarjeta.</p>
+    <ul class="gifts">
+      <li><i class="gi">${icons.cup}</i><p><b>Clientes habituales.</b> Con ${cfg.habituales.goal} sellos, tu café gratis se entrega en tu ${esc(ordinal(cfg.habituales.goal + 1, 'visita'))} con compra.</p></li>
+      <li class="mec"><i class="gi">${icons.wrench}</i><p><b>Mecánicos.</b> Con ${cfg.mecanicos.goal} compras de repuestos de máquinas de café o rebanadoras, ${cfg.mecanicos.giftQty} empacaduras de portafiltro en tu ${esc(ordinal(cfg.mecanicos.goal + 1, 'compra'))} de repuestos.</p></li>
+    </ul>
     <p class="mech-hint">¿Eres mecánico? Pide en el mostrador que activen tu tarjeta del Club Mecánicos.</p>
   </section>
   <form id="signup" class="card-form" novalidate>
@@ -199,7 +202,7 @@ async function renderRestoreByCode(root, notice, error) {
 /* ---------- Tarjetas ---------- */
 
 const eventLine = (e) =>
-  `<li class="${e.type}"><span>${esc(eventLabel(e))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`;
+  `<li class="${e.type}"><span>${esc(eventLabel(e, { staff: false }))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`;
 
 function pickProgram(summaries) {
   const saved = store.lastTab();
@@ -230,11 +233,12 @@ async function renderCard(root, customer, me, chosen) {
     <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
     <div class="placa-head"><img class="seal" src="assets/sello.webp" alt="" width="40" height="40"><div><b>${esc(meta.name)}</b><span>${program === 'mecanicos' ? 'Mecánico autorizado' : 'Tarjeta de socio'}</span></div></div>
     <div class="titular"><h1>${esc(customer.name)}</h1><p>${esc(customer.business)}</p></div>
-    ${slotsHtml(s, { newFrom })}
+    ${slotsHtml(s, { newFrom, config: cfg })}
     <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s, cfg))}</p>
     <div class="qrbox">
       <div class="qr">${qrSvg(customer.code, { alt: `Código QR de la tarjeta ${customer.code}` })}</div>
-      <div class="qr-text"><code id="code">${esc(customer.code)}</code><span>Muestra este QR o este código en el mostrador cada vez que compres.</span></div>
+      <code id="code">${esc(customer.code)}</code>
+      <span class="qr-note">Muestra este QR o este código en el mostrador cada vez que compres.</span>
     </div>
   </article>
 

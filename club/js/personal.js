@@ -106,7 +106,7 @@ async function renderMfa(root, mode, error = '', started = null) {
     <p>Protege el panel aunque alguien robe tu contraseña. Se hace una sola vez.</p></section>
     <ol class="steps">
       <li>Instala una aplicación de autenticación en tu teléfono (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>
-      <li>Añade una cuenta nueva y escanea este código:<div class="qrbox" id="mfa-qr">${qrSvg(info.uri, { alt: 'Código QR para tu aplicación de autenticación' })}</div>
+      <li>Añade una cuenta nueva y escanea este código:<div class="mfa-qrbox" id="mfa-qr">${qrSvg(info.uri, { alt: 'Código QR para tu aplicación de autenticación' })}</div>
         <details><summary>No puedo escanearlo</summary><p>Escribe esta clave en la aplicación:</p><p class="mono secret" id="mfa-secret">${esc(info.secret)}</p></details></li>
       <li>Escribe el código de 6 cifras que muestra la aplicación.</li>
     </ol>
@@ -133,7 +133,7 @@ async function renderPanel(root) {
   root.innerHTML = `<header class="topbrand"><img class="seal" src="assets/sello.webp" alt="" width="44" height="44">
     <div><b>Panel del personal</b><span>${esc(CONFIG.programName)}</span></div>
     <button type="button" class="link out" id="logout">Salir</button></header>
-  <div class="tabs" role="tablist" aria-label="Secciones del panel">
+  <div class="tabs staff" style="--n:${tabs().length}" role="tablist" aria-label="Secciones del panel">
     ${tabs().map(([id, label]) => `<button role="tab" type="button" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}
   </div>
   <div id="tabbody"></div>`;
@@ -313,7 +313,7 @@ function ticketField(cfg) {
   return `<div class="field"><label for="f-ticket">Comprobante de la compra (ticket, factura o nota)</label>
       <div class="row">${t.series ? '<input id="f-series" class="mono" maxlength="12" placeholder="Serie o caja" autocomplete="off" autocapitalize="characters" aria-label="Serie o caja">' : ''}
       <input id="f-ticket" class="mono" maxlength="30" placeholder="Número" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}. Un comprobante solo vale para una tarjeta y no suma dos veces en el mismo club.</small></div>`;
+      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}.</small></div>`;
 }
 
 async function renderResult(root, box, code, onChange) {
@@ -329,7 +329,7 @@ async function renderResult(root, box, code, onChange) {
     const last = historyOf(customer, s.program, 2);
     return `<section class="prog ${s.program}${s.ready ? ' ready' : ''}" data-program="${s.program}" aria-label="${esc(meta.name)}">
       <h3>${esc(meta.name)}</h3>
-      ${slotsHtml(s, { small: true })}
+      ${slotsHtml(s, { small: true, config: cfg })}
       <p class="status${s.ready ? ' ready' : ''}">${esc(statusText(s, cfg))}</p>
       ${inner}
       ${last.length ? `<ul class="mini-history">${last.map((e) => `<li class="${e.type}"><span>${esc(eventLabel(e))}${esc(ticketLabel(e))}${e.note ? ` · ${esc(e.note)}` : ''}</span><time>${esc(fmtDate(e.ts))}</time></li>`).join('')}</ul>` : ''}
@@ -346,10 +346,12 @@ async function renderResult(root, box, code, onChange) {
   const mecanicosBlock = sM.access
     ? section(sM, (sM.ready
       ? `${validRow}
-         <div class="field"><label for="gift-ref">Empacaduras que se entregan (${cfg.mecanicos.giftQty})</label>
-           <select id="gift-ref"${refs.length ? '' : ' disabled'}>${refs.length ? refs.map((r) => `<option value="${esc(r.ref)}">${esc(r.ref)}${r.label ? ` · ${esc(r.label)}` : ''}</option>`).join('') : '<option>Sin referencias autorizadas</option>'}</select>
-           ${refs.length ? '' : '<small class="warn">Agrega las referencias autorizadas en Ajustes para poder entregar el regalo.</small>'}</div>
-         <p class="pending">Esta es la compra del premio: se registra la entrega, la tarjeta vuelve a cero y esta compra no suma sello.</p>
+         <fieldset class="gift-pick" id="gift-ref"><legend>Empacaduras que se entregan (${cfg.mecanicos.giftQty})</legend>
+           ${refs.length
+    ? refs.map((r, i) => `<label class="pick"><input type="radio" name="gift-ref" value="${esc(r.ref)}"${i === 0 ? ' checked' : ''}><span><b>${esc(r.ref)}</b>${r.label ? `<small>${esc(r.label)}</small>` : ''}</span></label>`).join('')
+    : '<small class="warn">Agrega las referencias autorizadas en Ajustes para poder entregar el regalo.</small>'}
+         </fieldset>
+         <p class="pending">Compra del regalo: no suma sello y la tarjeta vuelve a cero.</p>
          <button type="button" class="btn gold block" data-act="redeem" disabled>Entregar ${cfg.mecanicos.giftQty} empacaduras</button>`
       : `${validRow}<button type="button" class="btn block" data-act="purchase" disabled>Sumar sello</button>`)
       + '<button type="button" class="link small" data-act="deactivate">Desactivar Club Mecánicos para este cliente</button>')
@@ -444,7 +446,7 @@ async function renderResult(root, box, code, onChange) {
 
   box.querySelector('.client').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
-    if (!btn || btn.disabled || locked) return;
+    if (!btn || btn.disabled || locked || document.querySelector('.dialog-back')) return; // un segundo toque no abre otro aviso encima
     if (btn.dataset.act === 'erase') {   // derecho de borrado: solo administrador; el servidor lo vuelve a comprobar
       const ok = await confirmDialog({ title: `Borrar la tarjeta de ${customer.name}`, text: 'Se borran su ficha, sus sellos y todos sus movimientos. No se puede deshacer. Hazlo solo si el cliente lo pidió.', ok: 'Borrar tarjeta', danger: true });
       if (!ok) return;
@@ -471,7 +473,7 @@ async function renderResult(root, box, code, onChange) {
       if (ok) run(key, { program, type: 'redeem', note: note() }, () => `Café entregado · la tarjeta de ${name} vuelve a cero`);
     } else if (act === 'redeem') {
       if (!(await confirmRepeat(s))) return;
-      const giftRef = box.querySelector('#gift-ref').value;
+      const giftRef = box.querySelector('input[name=gift-ref]:checked')?.value ?? '';
       const ok = await confirmDialog({
         title: `Entregar las empacaduras a ${name}`,
         text: `${cfg.mecanicos.giftQty} × ${giftRef}. Esta compra se usa para el premio y no suma sello. La tarjeta vuelve a cero.`,
@@ -540,7 +542,7 @@ async function tabClientes(root, body) {
 
 /* ---------- Ajustes ---------- */
 
-const TICKET_OPTIONS = [['required', 'Obligatorio en cada compra'], ['optional', 'Opcional (si se escribe, no se repite)'], ['off', 'No se pide']];
+const TICKET_OPTIONS = [['required', 'Obligatorio'], ['optional', 'Opcional'], ['off', 'No se pide']];
 const ticketOptions = (current) => TICKET_OPTIONS.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${esc(l)}</option>`).join('');
 
 async function tabAjustes(root, body, errors = {}, draft = null) {
@@ -571,7 +573,7 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
       <select id="f-tmec">${ticketOptions(cfg.tickets.mecanicos)}</select>${err('tickets.mecanicos')}</div>
     <div class="field${bad('tickets.habituales')}"><label for="f-thab">Club Clientes Habituales</label>
       <select id="f-thab">${ticketOptions(cfg.tickets.habituales)}</select>
-      <small>Las compras pequeñas pueden no tener comprobante: por eso puede ser opcional.</small>${err('tickets.habituales')}</div>
+      <small>Las compras pequeñas pueden no tener comprobante: por eso puede ser opcional. Si se escribe, no se repite.</small>${err('tickets.habituales')}</div>
     <div class="check-row"><input type="checkbox" id="f-tseries"${cfg.tickets.series ? ' checked' : ''}> <label for="f-tseries">Nuestros comprobantes se distinguen por serie o caja</label></div>
     <small>Si lo activas, además del número se pide la serie o caja, y el número solo es único dentro de su serie.</small>${err('tickets.series')}
     <p class="aside left">El cambio se aplica a todas las tarjetas. Los premios ya entregados conservan la meta con la que se entregaron.</p>

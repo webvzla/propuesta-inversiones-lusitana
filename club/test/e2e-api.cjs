@@ -161,7 +161,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal((await P.textContent('.status')).trim(), 'En tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro');
     await shot(P, '04-mecanicos-completa');
     ok('5 sellos: el teléfono muestra el mensaje exacto del regalo');
-    await settle(); await S.check('#valid-mec'); await S.selectOption('#gift-ref', 'EMP-GR-02');
+    await settle(); await S.check('#valid-mec'); await S.check('input[name=gift-ref][value="EMP-GR-02"]');
     await S.fill('#f-ticket', 'CANJE-6');
     await press('mecanicos', 'redeem'); await waitOn('mecanicos', 0);
     assert.equal(await cardStamps('mecanicos'), 0);
