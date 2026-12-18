@@ -35,7 +35,10 @@ export const ACCOUNTS = {
   stranger: { email: 'intruso@ejemplo.test', password: 'clave-intruso-1234' }, // cuenta válida, pero no es personal
 };
 
-export async function startStack({ postgrestBin = process.env.PGRST_BIN, port = 0 } = {}) {
+export const MFA_CODE = '123456';       // el código TOTP que acepta la pasarela de pruebas
+export const CAPTCHA_TOKEN = 'token-captcha-ok'; // el token que acepta cuando captcha: true
+
+export async function startStack({ postgrestBin = process.env.PGRST_BIN, port = 0, captcha = false } = {}) {
   if (!postgrestBin || !existsSync(postgrestBin)) throw new Error('Falta PGRST_BIN (binario de PostgREST).');
   const pgs = await startPg();
   const secret = randomBytes(32).toString('hex');
@@ -64,16 +67,19 @@ export async function startStack({ postgrestBin = process.env.PGRST_BIN, port = 
   }
 
   const anonKey = sign({ role: 'anon', iss: 'prueba', exp: 4102444800 }, secret);
-  const refresh = new Map(); // refresh_token → uid
-  const session = async (uid) => {
+  const refresh = new Map(); // refresh_token → { uid, aal }
+  const challenges = new Set();
+  const session = async (uid, aal = 'aal1') => {
     const { rows } = await admin.query('select id, email, is_anonymous from auth.users where id = $1', [uid]);
     const u = rows[0];
     const now = Math.floor(Date.now() / 1000);
-    const claims = { aud: 'authenticated', role: 'authenticated', sub: u.id, email: u.email ?? undefined, is_anonymous: u.is_anonymous, iat: now, exp: now + 3600, session_id: randomUUID() };
-    const rt = randomBytes(12).toString('hex'); refresh.set(rt, u.id);
+    const claims = { aud: 'authenticated', role: 'authenticated', sub: u.id, email: u.email ?? undefined, is_anonymous: u.is_anonymous, iat: now, exp: now + 3600, session_id: randomUUID(), aal, amr: [{ method: aal === 'aal2' ? 'totp' : 'password', timestamp: now }] };
+    const rt = randomBytes(12).toString('hex'); refresh.set(rt, { uid: u.id, aal });
     return { access_token: sign(claims, secret), token_type: 'bearer', expires_in: 3600, expires_at: claims.exp, refresh_token: rt,
-      user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email ?? '', is_anonymous: u.is_anonymous, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } };
+      user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email ?? '', is_anonymous: u.is_anonymous, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString(), factors: (await admin.query("select id, factor_type, status, 'Lusitana' as friendly_name from auth.mfa_factors where user_id = $1", [u.id])).rows } };
   };
+  const bearerUid = (req) => JSON.parse(Buffer.from((req.headers.authorization ?? '').split('.')[1] ?? 'e30', 'base64url').toString()).sub;
+  const captchaFailed = (body) => captcha && body?.gotrue_meta_security?.captcha_token !== CAPTCHA_TOKEN;
 
   const log = []; // llamadas a la API, para comprobar qué viaja por la red
   const server = http.createServer(async (req, res) => {
@@ -91,22 +97,41 @@ export async function startStack({ postgrestBin = process.env.PGRST_BIN, port = 
         const op = url.pathname.slice('/auth/v1/'.length);
         const body = JSON.parse((await readBody(req)).toString() || '{}');
         if (op === 'signup' && !body.email && !body.phone) { // alta anónima
+          if (captchaFailed(body)) return json(res, 400, { code: 400, error_code: 'captcha_failed', msg: 'captcha verification process failed' });
           const { rows } = await admin.query('insert into auth.users (is_anonymous) values (true) returning id');
           return json(res, 200, await session(rows[0].id));
         }
         if (op === 'token' && url.searchParams.get('grant_type') === 'password') {
+          if (captchaFailed(body)) return json(res, 400, { code: 400, error_code: 'captcha_failed', msg: 'captcha verification process failed' });
           const rec = passwords.get(String(body.email).toLowerCase());
           if (!rec || rec.password !== body.password) return json(res, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
           return json(res, 200, await session(rec.id));
         }
         if (op === 'token' && url.searchParams.get('grant_type') === 'refresh_token') {
-          const uid = refresh.get(body.refresh_token);
-          if (!uid) return json(res, 400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
-          refresh.delete(body.refresh_token); return json(res, 200, await session(uid));
+          const prev = refresh.get(body.refresh_token);
+          if (!prev) return json(res, 400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
+          refresh.delete(body.refresh_token); return json(res, 200, await session(prev.uid, prev.aal));
         }
+        // Segundo factor (TOTP) simulado: inscribir, retar y verificar (el código bueno es MFA_CODE)
+        if (op === 'factors' && req.method === 'POST') {
+          const uid = bearerUid(req);
+          const { rows } = await admin.query("insert into auth.mfa_factors (user_id, factor_type, status) values ($1, 'totp', 'unverified') returning id", [uid]);
+          return json(res, 200, { id: rows[0].id, type: 'totp', friendly_name: body.friendly_name ?? '', totp: { qr_code: '', secret: 'JBSWY3DPEHPK3PXP', uri: `otpauth://totp/Lusitana:prueba?secret=JBSWY3DPEHPK3PXP&issuer=Lusitana` } });
+        }
+        let m = op.match(/^factors\/([0-9a-f-]{36})\/challenge$/);
+        if (m) { const id = randomUUID(); challenges.add(id); return json(res, 200, { id, type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 }); }
+        m = op.match(/^factors\/([0-9a-f-]{36})\/verify$/);
+        if (m) {
+          if (!challenges.has(body.challenge_id) || body.code !== MFA_CODE) return json(res, 400, { code: 400, error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' });
+          const uid = bearerUid(req);
+          await admin.query("update auth.mfa_factors set status = 'verified' where id = $1 and user_id = $2", [m[1], uid]);
+          return json(res, 200, await session(uid, 'aal2'));
+        }
+        m = op.match(/^factors\/([0-9a-f-]{36})$/);
+        if (m && req.method === 'DELETE') { await admin.query('delete from auth.mfa_factors where id = $1 and user_id = $2', [m[1], bearerUid(req)]); return json(res, 200, { id: m[1] }); }
         if (op === 'logout') { res.writeHead(204); return res.end(); }
         if (op === 'user') {
-          const uid = JSON.parse(Buffer.from((req.headers.authorization ?? '').split('.')[1] ?? 'e30', 'base64url').toString()).sub;
+          const uid = bearerUid(req);
           const s = await session(uid); return json(res, 200, s.user);
         }
         return json(res, 404, { msg: 'no soportado en la pasarela de pruebas: ' + op });
@@ -119,7 +144,7 @@ export async function startStack({ postgrestBin = process.env.PGRST_BIN, port = 
       let data = await readFile(file);
       if (rel === '/js/config.js') {
         const origin = `http://${req.headers.host}`;
-        data = Buffer.from(`${data}\nCONFIG.demo = false; CONFIG.storage = 'api'; CONFIG.supabase = { url: ${JSON.stringify(origin)}, key: ${JSON.stringify(anonKey)} };\n`);
+        data = Buffer.from(`${data}\nCONFIG.demo = false; CONFIG.storage = 'api'; CONFIG.supabase = { url: ${JSON.stringify(origin)}, key: ${JSON.stringify(anonKey)} };${captcha ? "\nCONFIG.captcha = { siteKey: '1x00000000000000000000AA' };" : ''}\n`);
       }
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(data);
     } catch (e) {

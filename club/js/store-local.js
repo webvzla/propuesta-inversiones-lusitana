@@ -136,6 +136,7 @@ export const store = {
   isStaff() { return session.get(KEY_SESSION) === '1'; },
   isAdmin() { return session.get(KEY_SESSION) === '1'; },
   staffName() { return 'Demo'; },
+  mfaStep() { return null; }, // la demo no tiene segundo factor
 
   // --- Memoria del teléfono del cliente
   rememberCard(code) { local.set(KEY_ME, JSON.stringify({ code, seen: {} })); },

@@ -9,12 +9,16 @@ import {
   esc, fmtDate, slotsHtml, statusText, eventLabel, toast, confirmDialog, newOpId, waPhone, mechanicGiftText,
 } from './ui.js';
 import { startCamera, decodeFile, cameraErrorMessage } from './scanner.js';
+import { qrSvg } from './qr.js';
 
 const state = { tab: 'registrar', code: null, camera: null, query: '' };
 
 export async function renderPersonal(root) {
   stopCamera();
-  if (!store.isStaff()) return renderLogin(root);
+  if (!store.isStaff()) {
+    const step = store.mfaStep?.(); // sesión abierta pero falta el segundo factor (p. ej. al recargar la página)
+    return step ? renderMfa(root, step) : renderLogin(root);
+  }
   return renderPanel(root);
 }
 
@@ -55,17 +59,74 @@ function renderLogin(root, error = '') {
     busy = true; form.querySelector('button[type=submit]').disabled = true;
     try {
       const ok = await store.staffLogin(byPin ? { pin: form.elements.pin.value } : { email: form.elements.email.value, password: form.elements.password.value });
-      if (ok) renderPanel(root);
+      if (ok === 'mfa' || ok === 'enroll') renderMfa(root, ok === 'mfa' ? 'verify' : 'enroll');
+      else if (ok) renderPanel(root);
       else renderLogin(root, byPin ? 'PIN incorrecto.' : 'Correo o contraseña incorrectos, o esta cuenta no tiene acceso al panel.');
-    } catch {
-      renderLogin(root, 'Sin conexión con el servidor. Inténtalo otra vez.');
+    } catch (e) {
+      renderLogin(root, e.code === 'CAPTCHA' ? 'No se pudo completar la verificación de seguridad. Inténtalo otra vez.' : 'Sin conexión con el servidor. Inténtalo otra vez.');
     }
+  });
+}
+
+/* ---------- Segundo factor (MFA) ---------- */
+
+const codeField = (id, err = '') => `<div class="field${err ? ' bad' : ''}">
+  <label for="${id}">Código de 6 cifras</label>
+  <input id="${id}" name="code" class="mono" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" aria-describedby="${id}-e">
+  <p class="err" id="${id}-e" role="alert">${esc(err)}</p></div>`;
+
+/** mode 'verify': pedir el código de la aplicación. mode 'enroll': inscribir el factor (QR + primer código). */
+async function renderMfa(root, mode, error = '', started = null) {
+  stopCamera();
+  const head = `<header class="topbrand"><img class="seal" src="assets/sello.webp" alt="" width="44" height="44">
+    <div><b>Panel del personal</b><span>${esc(CONFIG.programName)}</span></div>
+    <button type="button" class="link out" id="logout">Salir</button></header>`;
+  const leave = async () => { await store.staffLogout(); renderLogin(root); };
+  if (mode === 'verify') {
+    root.innerHTML = `${head}<section class="intro"><h1>Verifica que eres tú</h1>
+      <p>Abre tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator, 1Password…) y escribe el código de 6 cifras de «${esc(CONFIG.programName)}».</p></section>
+      <form id="mfa" class="card-form" novalidate>${codeField('f-mfa', error)}<button class="btn block" type="submit">Continuar</button></form>`;
+    root.querySelector('#logout').addEventListener('click', leave);
+    const form = root.querySelector('#mfa'); form.elements.code.focus();
+    let busy = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); if (busy) return; busy = true; form.querySelector('button[type=submit]').disabled = true;
+      try {
+        if (await store.mfaVerify(form.elements.code.value)) renderPanel(root);
+        else renderMfa(root, 'verify', 'Ese código no es correcto o ya venció. Espera al siguiente e inténtalo otra vez.');
+      } catch { renderMfa(root, 'verify', 'Sin conexión con el servidor. Inténtalo otra vez.'); }
+    });
+    return;
+  }
+  // inscribir
+  let info = started;
+  try { info ??= await store.mfaEnrollStart(); } catch { info = null; }
+  if (!info) { root.innerHTML = `${head}<section class="intro"><h1>No se pudo preparar el segundo factor</h1><p>Revisa tu conexión e inténtalo otra vez. Si sigue igual, el administrador debe activar la verificación en dos pasos (MFA) en Supabase.</p></section>`; root.querySelector('#logout').addEventListener('click', leave); return; }
+  root.innerHTML = `${head}<section class="intro"><h1>Activa la verificación en dos pasos</h1>
+    <p>Protege el panel aunque alguien robe tu contraseña. Se hace una sola vez.</p></section>
+    <ol class="steps">
+      <li>Instala una aplicación de autenticación en tu teléfono (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>
+      <li>Añade una cuenta nueva y escanea este código:<div class="qrbox" id="mfa-qr">${qrSvg(info.uri, { alt: 'Código QR para tu aplicación de autenticación' })}</div>
+        <details><summary>No puedo escanearlo</summary><p>Escribe esta clave en la aplicación:</p><p class="mono secret" id="mfa-secret">${esc(info.secret)}</p></details></li>
+      <li>Escribe el código de 6 cifras que muestra la aplicación.</li>
+    </ol>
+    <form id="mfa" class="card-form" novalidate>${codeField('f-mfa', error)}<button class="btn block" type="submit">Activar</button></form>
+    <p class="notice">Guarda la clave en un lugar seguro: si pierdes el teléfono, el administrador de Supabase tendrá que quitar tu factor para que vuelvas a entrar.</p>`;
+  root.querySelector('#logout').addEventListener('click', leave);
+  const form = root.querySelector('#mfa'); form.elements.code.focus();
+  let busy = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return; busy = true; form.querySelector('button[type=submit]').disabled = true;
+    try {
+      if (await store.mfaEnrollFinish(info.factorId, form.elements.code.value)) { toast('Verificación en dos pasos activada.', 'ok'); renderPanel(root); }
+      else renderMfa(root, 'enroll', 'Ese código no es correcto o ya venció. Escribe el que muestra ahora la aplicación.', info);
+    } catch { renderMfa(root, 'enroll', 'Sin conexión con el servidor. Inténtalo otra vez.', info); }
   });
 }
 
 /* ---------- Panel ---------- */
 
-const TABS = [['registrar', 'Registrar'], ['clientes', 'Clientes'], ['ajustes', 'Ajustes']];
+const tabs = () => [['registrar', 'Registrar'], ['clientes', 'Clientes'], ['ajustes', 'Ajustes'], ...(store.mfaStatus ? [['seguridad', 'Seguridad']] : [])];
 
 async function renderPanel(root) {
   stopCamera();
@@ -73,7 +134,7 @@ async function renderPanel(root) {
     <div><b>Panel del personal</b><span>${esc(CONFIG.programName)}</span></div>
     <button type="button" class="link out" id="logout">Salir</button></header>
   <div class="tabs" role="tablist" aria-label="Secciones del panel">
-    ${TABS.map(([id, label]) => `<button role="tab" type="button" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}
+    ${tabs().map(([id, label]) => `<button role="tab" type="button" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}
   </div>
   <div id="tabbody"></div>`;
   root.querySelector('#logout').addEventListener('click', async () => {
@@ -87,7 +148,21 @@ async function renderPanel(root) {
   const body = root.querySelector('#tabbody');
   if (state.tab === 'registrar') await tabRegistrar(root, body);
   else if (state.tab === 'clientes') await tabClientes(root, body);
+  else if (state.tab === 'seguridad' && store.mfaStatus) await tabSeguridad(root, body);
   else await tabAjustes(root, body);
+}
+
+/* ---------- Seguridad ---------- */
+
+async function tabSeguridad(root, body) {
+  let status = null;
+  try { status = await store.mfaStatus(); } catch { /* sin conexión */ }
+  body.innerHTML = `<section class="card-form"><h2>Verificación en dos pasos</h2>
+    ${status === null ? '<p class="err" style="display:block">No se pudo consultar el estado. Revisa la conexión.</p>'
+    : status.enrolled ? '<p><b>Activada.</b> Para entrar al panel se pide, además de la contraseña, el código de tu aplicación de autenticación.</p><p class="notice">Si cambias de teléfono o lo pierdes, pide al administrador que quite tu factor en Supabase (Authentication → Users) y vuelve a inscribirlo aquí.</p>'
+    : '<p><b>Todavía no está activada.</b> Actívala para que una contraseña robada no baste para sumar sellos ni canjear premios.</p><button class="btn block" type="button" id="mfa-start">Activar verificación en dos pasos</button>'}
+  </section>`;
+  body.querySelector('#mfa-start')?.addEventListener('click', () => renderMfa(root, 'enroll'));
 }
 
 /* ---------- Registrar ---------- */

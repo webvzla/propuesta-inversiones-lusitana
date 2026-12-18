@@ -14,6 +14,10 @@ export const CONFIG = {
   // La clave es la «publishable» (pública por diseño): los permisos los decide el servidor.
   supabase: { url: '', key: '' },
 
+  // CAPTCHA (Cloudflare Turnstile). Vacío = apagado. Lo rellena tools/build-site.mjs con --captcha-site-key
+  // (la clave de SITIO es pública; la clave SECRETA solo va en el panel de Supabase). Ver docs/SEGURIDAD.md.
+  captcha: { siteKey: '' },
+
   programName: 'Club de Talleres Lusitana',
   businessName: 'Inversiones Lusitana',
 

@@ -68,25 +68,69 @@ async function rpc(fn, args = {}) {
   return res.data;
 }
 
+/* ---------- CAPTCHA (Cloudflare Turnstile) ----------
+   Apagado mientras CONFIG.captcha.siteKey esté vacío. Con clave, cada alta anónima y cada entrada del
+   personal llevan un token de un solo uso que Supabase comprueba (Authentication → Attack Protection).
+   El widget solo se muestra si Cloudflare duda de que sea una persona. */
+let turnstileLib;
+function loadTurnstile() {
+  if (globalThis.turnstile?.render) return Promise.resolve(globalThis.turnstile);
+  return (turnstileLib ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => (globalThis.turnstile?.render ? resolve(globalThis.turnstile) : reject(err('NETWORK', 'No cargó la verificación.')));
+    s.onerror = () => { turnstileLib = null; reject(err('NETWORK', 'No cargó la verificación.')); };
+    document.head.append(s);
+  }));
+}
+
+/** Devuelve un token de verificación, o undefined si el CAPTCHA no está activado. */
+export async function captchaToken() {
+  const sitekey = CONFIG.captcha?.siteKey;
+  if (!sitekey) return undefined;
+  const ts = await loadTurnstile();
+  return new Promise((resolve, reject) => {
+    const box = document.createElement('div');
+    box.className = 'captcha-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Verificación de seguridad');
+    document.body.append(box);
+    let widget; let done = false;
+    const finish = (fn, v) => { if (done) return; done = true; try { ts.remove?.(widget); } catch { /* ya quitado */ } box.remove(); fn(v); };
+    try {
+      widget = ts.render(box, {
+        sitekey, appearance: 'interaction-only', theme: 'light', language: 'es',
+        callback: (token) => finish(resolve, token),
+        'error-callback': () => finish(reject, err('CAPTCHA', 'La verificación falló.')),
+        'timeout-callback': () => finish(reject, err('CAPTCHA', 'La verificación caducó.')),
+        'expired-callback': () => finish(reject, err('CAPTCHA', 'La verificación caducó.')),
+      });
+    } catch (e) { finish(reject, err('CAPTCHA', String(e?.message ?? e))); }
+    setTimeout(() => finish(reject, err('CAPTCHA', 'La verificación tardó demasiado.')), 60000);
+  });
+}
+const isCaptchaError = (m) => /captcha/i.test(String(m ?? ''));
+
 /** El cliente necesita una sesión (anónima) para tener tarjeta; se crea al darse de alta o recuperar. */
 async function ensureCustomerSession() {
   const c = await client('cliente');
   const { data } = await c.auth.getSession();
   if (data.session) return;
-  const { error } = await c.auth.signInAnonymously();
-  if (error) throw err(/rate|limit/i.test(error.message) ? 'RATE_LIMIT' : 'NETWORK', error.message);
+  const captcha = await captchaToken();
+  const { error } = await c.auth.signInAnonymously(captcha ? { options: { captchaToken: captcha } } : undefined);
+  if (error) throw err(isCaptchaError(error.message) ? 'CAPTCHA' : /rate|limit/i.test(error.message) ? 'RATE_LIMIT' : 'NETWORK', error.message);
 }
 
 /* ---------- Estado del personal ---------- */
 
-let staffInfo = { staff: false, admin: false, name: '' };
+const NO_STAFF = { staff: false, admin: false, name: '', mfa: 'off' };
+let staffInfo = { ...NO_STAFF };
 
 async function loadStaffInfo() {
   try {
     const c = await client('personal');
     const { data } = await c.auth.getSession();
-    staffInfo = data.session ? { name: '', ...(await rpc2(c, 'club_whoami')) } : { staff: false, admin: false, name: '' };
-  } catch { staffInfo = { staff: false, admin: false, name: '' }; }
+    staffInfo = data.session ? { ...NO_STAFF, ...(await rpc2(c, 'club_whoami')) } : { ...NO_STAFF };
+  } catch { staffInfo = { ...NO_STAFF }; }
 }
 async function rpc2(c, fn) { const { data, error } = await c.rpc(fn); if (error) throw toError(error); return data; }
 
@@ -162,20 +206,67 @@ export const store = {
   async recentEvents(limit = 8) { return rpc('club_recent_events', { p_limit: limit }); },
 
   /* --- Acceso del personal: cuentas reales validadas por el servidor --- */
+  /** true = dentro; false = datos incorrectos o cuenta sin permiso; 'mfa' / 'enroll' = falta el segundo factor. */
   async staffLogin({ email, password } = {}) {
     const c = await client('personal');
-    const { error } = await c.auth.signInWithPassword({ email: String(email ?? '').trim(), password: String(password ?? '') });
+    const captcha = await captchaToken();
+    const { error } = await c.auth.signInWithPassword({ email: String(email ?? '').trim(), password: String(password ?? ''), ...(captcha ? { options: { captchaToken: captcha } } : {}) });
     if (error) {
+      if (isCaptchaError(error.message)) throw err('CAPTCHA', error.message);
       if (/invalid|credentials|not.?found/i.test(error.message)) return false;
       throw err('NETWORK', error.message);
     }
     await loadStaffInfo();
-    if (!staffInfo.staff) { await c.auth.signOut(); return false; } // cuenta válida pero sin permiso de personal
-    return true;
+    if (staffInfo.staff) return true;
+    const step = store.mfaStep();
+    if (step) return step === 'verify' ? 'mfa' : 'enroll';
+    await c.auth.signOut(); return false; // cuenta válida pero sin permiso de personal
   },
   async staffLogout() {
     try { await (await client('personal')).auth.signOut(); } catch { /* ya cerrada */ }
-    staffInfo = { staff: false, admin: false, name: '' };
+    staffInfo = { ...NO_STAFF };
+  },
+
+  /* --- Segundo factor del personal (TOTP: Google Authenticator, Microsoft Authenticator, 1Password…) --- */
+  /** Qué paso falta con la sesión actual: 'verify' (pedir el código), 'enroll' (inscribir el factor) o null. */
+  mfaStep() { return staffInfo.mfa === 'needs_verify' ? 'verify' : staffInfo.mfa === 'needs_enroll' ? 'enroll' : null; },
+  /** Estado para la pestaña Seguridad: { enrolled, level } (level: 'aal1' | 'aal2'). */
+  async mfaStatus() {
+    const c = await client('personal');
+    const { data, error } = await c.auth.mfa.listFactors();
+    if (error) throw err('NETWORK', error.message);
+    return { enrolled: (data?.totp ?? []).some((f) => f.status === 'verified'), required: staffInfo.mfa === 'needs_enroll' };
+  },
+  /** Empieza la inscripción: devuelve el enlace otpauth:// (para el QR) y la clave para escribirla a mano. */
+  async mfaEnrollStart() {
+    const c = await client('personal');
+    const { data: list } = await c.auth.mfa.listFactors();
+    for (const f of (list?.all ?? []).filter((x) => x.status === 'unverified')) await c.auth.mfa.unenroll({ factorId: f.id }); // restos de intentos anteriores
+    const { data, error } = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Lusitana ${new Date().toISOString().slice(0, 10)}`, issuer: CONFIG.programName });
+    if (error) throw err('NETWORK', error.message);
+    return { factorId: data.id, uri: data.totp.uri, secret: data.totp.secret };
+  },
+  /** Confirma un factor nuevo con su primer código. true si el código era bueno. */
+  async mfaEnrollFinish(factorId, code) {
+    const c = await client('personal');
+    const { error } = await c.auth.mfa.challengeAndVerify({ factorId, code: String(code ?? '').replace(/\s/g, '') });
+    if (error) { if (/invalid|incorrect|verification|code/i.test(error.message)) return false; throw err('NETWORK', error.message); }
+    await c.auth.refreshSession();
+    await loadStaffInfo();
+    return staffInfo.staff;
+  },
+  /** Segundo paso de la entrada: el código de 6 cifras de la aplicación. true si era bueno. */
+  async mfaVerify(code) {
+    const c = await client('personal');
+    const { data: list, error: e1 } = await c.auth.mfa.listFactors();
+    if (e1) throw err('NETWORK', e1.message);
+    const factor = (list?.totp ?? []).find((f) => f.status === 'verified');
+    if (!factor) throw err('NO_FACTOR', 'No hay un segundo factor inscrito.');
+    const { error } = await c.auth.mfa.challengeAndVerify({ factorId: factor.id, code: String(code ?? '').replace(/\s/g, '') });
+    if (error) { if (/invalid|incorrect|verification|code/i.test(error.message)) return false; throw err('NETWORK', error.message); }
+    await c.auth.refreshSession();
+    await loadStaffInfo();
+    return staffInfo.staff;
   },
   isStaff() { return staffInfo.staff; },
   isAdmin() { return staffInfo.admin; },

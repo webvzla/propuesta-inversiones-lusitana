@@ -31,3 +31,21 @@ test('rechaza claves secretas, claves service_role y direcciones que no son HTTP
   assert.notEqual(run(['--url', 'http://abcdefgh.supabase.co', '--key', 'sb_publishable_abc']).status, 0);
   assert.notEqual(run(['--url', 'https://abcdefgh.supabase.co']).status, 0);
 });
+
+test('CAPTCHA: sin clave queda apagado y la política no abre nada a Cloudflare; con clave se abre solo lo necesario', () => {
+  const off = run(['--url', 'https://abcdefgh.supabase.co', '--key', 'sb_publishable_abc123_XYZ']);
+  assert.match(readFileSync(join(off.cwd, 'club-dist/js/config.js'), 'utf8'), /captcha: \{ siteKey: '' \}/);
+  assert.doesNotMatch(readFileSync(join(off.cwd, 'club-dist/_headers'), 'utf8'), /challenges\.cloudflare\.com/);
+
+  const on = run(['--url', 'https://abcdefgh.supabase.co', '--key', 'sb_publishable_abc123_XYZ', '--captcha-site-key', '0x4AAAAAAAabcdefghijklmnop']);
+  assert.equal(on.status, 0, on.stderr);
+  assert.match(readFileSync(join(on.cwd, 'club-dist/js/config.js'), 'utf8'), /captcha: \{ siteKey: "0x4AAAAAAAabcdefghijklmnop" \}/);
+  const h = readFileSync(join(on.cwd, 'club-dist/_headers'), 'utf8');
+  assert.match(h, /script-src 'self' https:\/\/challenges\.cloudflare\.com;/);
+  assert.match(h, /frame-src https:\/\/challenges\.cloudflare\.com;/);
+  assert.match(h, /connect-src 'self' https:\/\/abcdefgh\.supabase\.co wss:\/\/abcdefgh\.supabase\.co https:\/\/challenges\.cloudflare\.com;/);
+  assert.doesNotMatch(h, /unsafe-eval|script-src[^;]*unsafe-inline/);
+
+  const bad = run(['--url', 'https://abcdefgh.supabase.co', '--key', 'sb_publishable_abc123_XYZ', '--captcha-site-key', 'cualquier-cosa']);
+  assert.notEqual(bad.status, 0); assert.match(bad.stderr, /clave de SITIO/);
+});

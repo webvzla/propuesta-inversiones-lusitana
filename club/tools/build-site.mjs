@@ -2,6 +2,7 @@
 // Prepara la carpeta que se publica (solo lo que el navegador necesita) con los datos del servidor real.
 //
 //   node club/tools/build-site.mjs --url https://<proyecto>.supabase.co --key <clave publishable> [--out club-dist]
+//                                  [--captcha-site-key <clave de SITIO de Cloudflare Turnstile>]
 //
 // - Pone storage: 'api' y demo: false en config.js (sin PIN, sin datos de prueba, sin atajos de la demo).
 // - Rechaza claves secretas: en la web solo va la clave pública (publishable / anon).
@@ -31,6 +32,9 @@ if (key.split('.').length === 3) {
   die('La clave debe empezar por sb_publishable_ (o ser la clave anon antigua).');
 }
 
+const captcha = String(args['captcha-site-key'] ?? '');
+if (captcha && !/^[0-3]x[A-Za-z0-9_-]{20,}$/.test(captcha)) die('--captcha-site-key no parece una clave de SITIO de Turnstile (empieza por 0x…). La clave secreta no va en la web: se pone solo en Supabase.');
+
 const out = join(process.cwd(), args.out ?? 'club-dist');
 if (existsSync(out)) rmSync(out, { recursive: true });
 mkdirSync(out, { recursive: true });
@@ -41,16 +45,19 @@ const swap = (from, to) => { if (!cfg.includes(from)) die(`config.js ya no conti
 swap('demo: true,', 'demo: false,');
 swap("storage: 'local',", "storage: 'api',");
 swap("supabase: { url: '', key: '' },", `supabase: { url: ${JSON.stringify(url)}, key: ${JSON.stringify(key)} },`);
+if (captcha) swap("captcha: { siteKey: '' },", `captcha: { siteKey: ${JSON.stringify(captcha)} },`);
 writeFileSync(join(out, 'js/config.js'), cfg);
 
 // Cabeceras para Cloudflare Pages (también las entiende Netlify). Solo se permite hablar con este servidor y las tipografías.
 // La cámara queda permitida únicamente para esta página (lector de QR del panel).
 const host = new URL(url).host;
+const ts = 'https://challenges.cloudflare.com';
 const csp = [
-  "default-src 'self'", "script-src 'self'",
+  "default-src 'self'", captcha ? `script-src 'self' ${ts}` : "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com',
   "img-src 'self' data: blob:", "media-src 'self' blob:",
-  `connect-src 'self' ${url} wss://${host}`,
+  `connect-src 'self' ${url} wss://${host}${captcha ? ` ${ts}` : ''}`,
+  ...(captcha ? [`frame-src ${ts}`] : []),
   "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
 ].join('; ');
 writeFileSync(join(out, '_headers'), `/*

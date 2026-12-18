@@ -4,7 +4,8 @@
   "scripts": {
     "test": "node --test test/core.test.js test/build-site.test.mjs",
     "test:db": "node --test test/db/db.test.mjs test/db/security.test.mjs",
-    "test:e2e-api": "node test/e2e-api.cjs"
+    "test:e2e-api": "node test/e2e-api.cjs",
+    "test:e2e-security": "node test/e2e-security.cjs"
   },
   "devDependencies": {
     "pg": "^8.13.0"

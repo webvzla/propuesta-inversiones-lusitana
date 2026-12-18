@@ -93,6 +93,8 @@ async function renderSignup(root, { values = {}, errors = {} } = {}) {
         await renderSignup(root, { values: data, errors: err.errors });
       } else if (err.code === 'TOO_MANY' || err.code === 'RATE_LIMIT') {
         toast('Demasiados intentos desde este teléfono. Escríbenos por WhatsApp y te ayudamos.', 'bad');
+      } else if (err.code === 'CAPTCHA') {
+        toast('No se pudo completar la verificación de seguridad. Recarga la página e inténtalo otra vez.', 'bad');
       } else if (err.code === 'NETWORK') {
         toast('Sin conexión con el servidor. Revisa tu internet e inténtalo otra vez.', 'bad');
       } else {
@@ -153,6 +155,7 @@ async function renderRestoreByPhone(root, notice, error) {
     } catch (err) {
       const msg = err.code === 'BAD_CODE' ? 'El teléfono o el código no son correctos, o el código ya venció. Pide uno nuevo por WhatsApp.'
         : err.code === 'RATE_LIMIT' ? 'Demasiados intentos. Espera un momento e inténtalo otra vez.'
+        : err.code === 'CAPTCHA' ? 'No se pudo completar la verificación de seguridad. Recarga la página e inténtalo otra vez.'
         : 'Sin conexión con el servidor. Revisa tu internet e inténtalo otra vez.';
       await renderRestoreByPhone(root, notice, msg);
     }
