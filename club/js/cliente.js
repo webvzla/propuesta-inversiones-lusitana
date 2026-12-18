@@ -17,6 +17,7 @@ function header() {
 function contactFooter() {
   const c = CONFIG.contact;
   return `<footer class="contact"><p>${esc(c.address)}<br>${esc(c.hours)}</p>
+    <p><a class="link small" href="#privacidad">Aviso de privacidad</a></p>
     <a class="btn ghost wa" href="${waLink('Hola, Inversiones Lusitana. Tengo una consulta sobre el Club de Talleres.')}" target="_blank" rel="noopener">${icons.wa}<span>Escribir por WhatsApp <span class="nowrap">${esc(c.whatsappLabel)}</span></span></a></footer>`;
 }
 
@@ -54,7 +55,7 @@ async function renderSignup(root, { values = {}, errors = {} } = {}) {
     ${field('phone', 'Teléfono (WhatsApp)', 'type="tel" inputmode="tel" autocomplete="tel" required', 'Con código de área, por ejemplo 0414 123 4567.')}
     <div class="check${errors.consent ? ' bad' : ''}">
       <input type="checkbox" id="f-consent" name="consent" ${values.consent ? 'checked' : ''} aria-describedby="e-consent">
-      <label for="f-consent">Acepto que ${esc(CONFIG.businessName)} guarde mi nombre, negocio y teléfono para llevar mi tarjeta.${CONFIG.demo ? ' <em>En esta demostración los datos solo se guardan en tu navegador.</em>' : ''}</label>
+      <label for="f-consent">Acepto que ${esc(CONFIG.businessName)} guarde mi nombre, negocio y teléfono para llevar mi tarjeta. <a href="./#privacidad" target="_blank" rel="noopener">Aviso de privacidad</a>.${CONFIG.demo ? ' <em>En esta demostración los datos solo se guardan en tu navegador.</em>' : ''}</label>
       <p class="err" id="e-consent">${esc(errors.consent ?? '')}</p>
     </div>
     <button class="btn block" type="submit">Obtener mi tarjeta</button>

@@ -49,3 +49,11 @@ test('CAPTCHA: sin clave queda apagado y la política no abre nada a Cloudflare;
   const bad = run(['--url', 'https://abcdefgh.supabase.co', '--key', 'sb_publishable_abc123_XYZ', '--captcha-site-key', 'cualquier-cosa']);
   assert.notEqual(bad.status, 0); assert.match(bad.stderr, /clave de SITIO/);
 });
+
+test('el aviso de privacidad: el documento sale de js/privacidad.js y la construcción avisa de los campos sin completar', () => {
+  const doc = spawnSync('node', [join(dirname(tool), 'privacy-doc.mjs'), '--check'], { encoding: 'utf8' });
+  assert.equal(doc.status, 0, doc.stderr);
+  const r = run(['--url', 'https://abcdefgh.supabase.co', '--key', 'sb_publishable_abc123_XYZ']);
+  assert.equal(r.status, 0);
+  assert.match(r.stderr, /aviso de privacidad .* sin completar/i, 'avisa pero no frena');
+});

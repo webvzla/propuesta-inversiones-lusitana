@@ -75,4 +75,9 @@ writeFileSync(join(out, '_headers'), `/*
 /club.css
   Cache-Control: no-cache
 `);
+{ // aviso de privacidad: avisa (no frena) si aún tiene campos entre corchetes
+  const { pendingFields, PRIVACY } = await import(new URL('../js/privacidad.js', import.meta.url).href).catch(() => ({}));
+  const pend = pendingFields ? pendingFields(PRIVACY) : [];
+  if (pend.length) console.warn(`AVISO: el aviso de privacidad (js/privacidad.js) tiene ${pend.length} campo(s) sin completar: ${pend.join(', ')}.\nCompleta y revisa el texto antes de abrir el Club al público.`);
+}
 console.log(`Listo: ${out}\nPublica esa carpeta en la dirección estable de Lusitana (HTTPS).`);

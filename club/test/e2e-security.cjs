@@ -48,6 +48,19 @@ const assert = require('node:assert/strict');
     await badStaff.waitForSelector('#e-login:not(:empty)');
     assert.match(await badStaff.textContent('#e-login'), /verificación de seguridad/);
 
+    /* ---------- Aviso de privacidad ---------- */
+    const L = await open('iPhone SE');
+    await L.goto(stack.origin + '/'); await L.waitForSelector('#signup');
+    const link = L.locator('label[for=f-consent] a');
+    assert.equal(await link.getAttribute('target'), '_blank', 'el aviso se abre aparte para no perder lo escrito');
+    await L.fill('#f-name', 'Lee Aviso');
+    const [popup] = await Promise.all([L.context().waitForEvent('page'), link.click()]);
+    await popup.waitForSelector('.legal');
+    assert.match(await popup.textContent('.legal'), /Qué datos guardamos/); assert.match(await popup.textContent('.legal'), /Supabase/);
+    assert.equal(await popup.locator('#privacy-draft').count(), 1, 'mientras tenga corchetes se avisa que es un borrador');
+    assert.equal(await L.inputValue('#f-name'), 'Lee Aviso', 'el formulario no se perdió');
+    console.log('Privacidad ok: enlace desde el alta y página del aviso');
+
     /* ---------- MFA: inscribir desde la pestaña Seguridad ---------- */
     const S = await open('iPhone 13');
     await login(S, ACCOUNTS.staff); await S.waitForSelector('#lookup');   // sin factor: entra con la contraseña sola

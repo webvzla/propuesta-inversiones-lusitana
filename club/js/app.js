@@ -5,6 +5,7 @@ import { CONFIG } from './config.js';
 import { store } from './store.js';
 import { renderCliente, refreshCard } from './cliente.js';
 import { renderPersonal } from './personal.js';
+import { renderPrivacidad } from './privacidad.js';
 import { esc } from './ui.js';
 
 const root = document.getElementById('app');
@@ -22,14 +23,14 @@ function drawDemoBar(view) {
 }
 
 async function route() {
-  const view = location.hash === '#personal' ? 'personal' : 'cliente';
+  const view = location.hash === '#personal' ? 'personal' : location.hash === '#privacidad' ? 'privacidad' : 'cliente';
   document.body.dataset.view = view;
-  store.setView?.(view);
-  document.title = view === 'personal' ? `Panel del personal · ${CONFIG.programName}` : CONFIG.programName;
+  store.setView?.(view === 'personal' ? 'personal' : 'cliente');
+  document.title = view === 'personal' ? `Panel del personal · ${CONFIG.programName}` : view === 'privacidad' ? `Aviso de privacidad · ${CONFIG.programName}` : CONFIG.programName;
   drawDemoBar(view);
   delete root.dataset.sig;
   try {
-    await (view === 'personal' ? renderPersonal(root) : renderCliente(root));
+    await (view === 'personal' ? renderPersonal(root) : view === 'privacidad' ? renderPrivacidad(root) : renderCliente(root));
   } catch (e) {
     console.error(e);
     root.innerHTML = `<section class="intro"><h1>No se pudo cargar la página</h1><p>Recarga e inténtalo otra vez. Si sigue igual, escríbenos por WhatsApp al ${esc(CONFIG.contact.whatsappLabel)}.</p></section>`;
