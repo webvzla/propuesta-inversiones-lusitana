@@ -22,7 +22,8 @@ const MIGRATIONS_DIR = join(here, '../../supabase/migrations');
 export const MIGRATIONS = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort().map((f) => join(MIGRATIONS_DIR, f));
 export const MIGRATION = MIGRATIONS[0];
 
-export async function startPg() {
+/** `upTo`: aplica solo las migraciones cuyo nombre empieza por un prefijo ≤ al dado (p. ej. '20261213'). */
+export async function startPg({ upTo } = {}) {
   const dir = mkdtempSync(join(process.env.PGTEST_BASE || tmpdir(), 'lus-pg-'));
   chmodSync(dir, 0o777);
   const data = join(dir, 'data');
@@ -37,7 +38,7 @@ export async function startPg() {
   };
   psql('postgres', 'create database club;');
   psql('club', readFileSync(join(here, 'stubs.sql'), 'utf8'));
-  for (const m of MIGRATIONS) psql('club', readFileSync(m, 'utf8'));
+  for (const m of MIGRATIONS) if (!upTo || m.split('/').pop().slice(0, upTo.length) <= upTo) psql('club', readFileSync(m, 'utf8'));
   return {
     port, dir, url: `postgres://postgres@127.0.0.1:${port}/club`, psql,
     async stop() { run(`${BIN}/pg_ctl`, ['-D', data, '-m', 'immediate', 'stop']); rmSync(dir, { recursive: true, force: true }); },

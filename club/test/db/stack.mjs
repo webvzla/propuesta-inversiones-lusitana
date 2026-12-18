@@ -16,7 +16,7 @@ import pg from 'pg';
 import { startPg } from './pg-local.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const CLUB = join(here, '../..');
+const CLUB = process.env.CLUB_WEB_DIR || join(here, '../..'); // CLUB_WEB_DIR: sirve otra versión de la web contra esta base (p. ej. la ya desplegada)
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 const b64 = (x) => Buffer.from(x).toString('base64url');
