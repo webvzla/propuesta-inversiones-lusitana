@@ -388,3 +388,46 @@ test('con las dos migraciones aplicadas, el esquema public solo contiene las 13 
   const { rows: tables } = await pool.query("select count(*)::int n from pg_tables where schemaname = 'public'");
   assert.equal(tables[0].n, 0, 'el Club no crea tablas en public');
 });
+
+/* ============================================================ permisos por defecto de funciones nuevas */
+
+test('permisos por defecto: una función nueva nace abierta y el ALTER DEFAULT PRIVILEGES del esquema no lo evita; el revoke manual sí', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const check = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../supabase/checks/club_permisos.sql'), 'utf8');
+  const problems = async () => (await pool.query(check)).rows;
+  assert.deepEqual(await problems(), [], 'el estado actual no tiene ningún problema');
+
+  const priv = async (fn) => (await pool.query("select has_function_privilege('public', $1, 'execute') as p, has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as u", [fn])).rows[0];
+  await pool.query("create function club.zz_nueva() returns int language sql set search_path = '' as 'select 1'");
+  try {
+    assert.deepEqual(await priv('club.zz_nueva()'), { p: true, a: true, u: true }, 'nace ejecutable por todos, pese al ALTER DEFAULT PRIVILEGES de la migración');
+    const found = await problems();
+    assert.deepEqual(found.map((r) => r.problema), ['FUNCION_INTERNA_ABIERTA'], 'la comprobación la detecta');
+    assert.match(found[0].objeto, /zz_nueva/);
+    await pool.query('revoke all on function club.zz_nueva() from public, anon, authenticated');
+    assert.deepEqual(await priv('club.zz_nueva()'), { p: false, a: false, u: false });
+    assert.deepEqual(await problems(), [], 'tras revocar, la comprobación queda limpia');
+  } finally { await pool.query('drop function if exists club.zz_nueva()'); }
+});
+
+test('la comprobación de permisos detecta tablas sin RLS, tablas abiertas a la API y funciones de la API abiertas a visitantes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const check = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../supabase/checks/club_permisos.sql'), 'utf8');
+  const names = async () => (await pool.query(check)).rows.map((r) => r.problema).sort();
+  try {
+    await pool.query('create table club.zz_t (id int)');
+    assert.deepEqual(await names(), ['TABLA_SIN_RLS'], 'sin RLS');
+    await pool.query('alter table club.zz_t enable row level security; grant select on club.zz_t to authenticated');
+    assert.deepEqual(await names(), ['TABLA_CON_PERMISOS_PARA_LA_API']);
+    await pool.query('revoke all on club.zz_t from authenticated');
+    assert.deepEqual(await names(), []);
+    await pool.query("create function public.club_zz() returns int language sql security definer set search_path = '' as 'select 1'");
+    assert.ok((await names()).includes('API_ABIERTA_A_VISITANTES'));
+    await pool.query('revoke all on function public.club_zz() from public, anon');
+    assert.deepEqual(await names(), []);
+  } finally { await pool.query('drop table if exists club.zz_t; drop function if exists public.club_zz()'); }
+});

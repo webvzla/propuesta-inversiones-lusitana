@@ -39,6 +39,16 @@ No es una auditoría externa. Lo que depende de servicios reales (GoTrue de Supa
 - Que Supabase acepte `aal` y los factores TOTP como en las pruebas (la pasarela de pruebas imita GoTrue).
 - Que Turnstile entregue el token y Supabase lo valide.
 
+### Permisos predeterminados de las funciones nuevas (problema conocido y cómo se evita)
+- **Qué pasa:** en Postgres toda función nueva nace ejecutable por `PUBLIC`; en el esquema `public` de Supabase además por `anon` y `authenticated`. Comprobado en el proyecto real el 2026-12-18: una función de prueba creada en `club` nació ejecutable por los tres y dejó de serlo tras un `revoke`.
+- **Por qué no basta el `alter default privileges` de la migración 2:** un permiso por defecto *de un esquema* solo puede añadir, no quitar, a los permisos por defecto globales. Esa última línea de `20261218000000_club_mfa.sql` no tiene efecto. No se editó la migración tras aplicarla, para que el repositorio coincida con el historial del proyecto. Las funciones que ya existen sí quedaron cerradas por el `revoke all on all functions`.
+- **Qué hacer con funciones futuras (3 cosas):**
+  1. Seguir `supabase/plantilla-migracion.sql`: cada función o tabla nueva lleva su `revoke` explícito en la misma migración.
+  2. Ejecutar `supabase/checks/club_permisos.sql` en el proyecto después de cada migración. Solo lee; sin filas = en orden. Hoy devuelve 0 problemas.
+  3. `test/db/security.test.mjs` aplica todas las migraciones y ejecuta esa misma comprobación: una migración que olvide el `revoke` hace fallar la prueba antes de llegar al proyecto.
+- **Lo que no se hizo a propósito:** un cambio *global* (`alter default privileges for role postgres revoke execute on functions from public`) cerraría todo por defecto, pero también cambiaría el comportamiento de las funciones del catálogo y de Supabase. No se toca sin autorización expresa.
+- **Alertas del asesor de Supabase que no son del Club:** `catalogo_es_admin` (ejecutable por visitantes, es parte del catálogo), `catalogo_toca` (sin `search_path` fijo) y políticas de `catalogo_*` y de las fotos que ahora también alcanzan a sesiones anónimas. Todas están condicionadas a ser administrador del catálogo; las anoto para quien mantiene el catálogo y no se modificaron.
+
 ## 3. Qué activar a mano (orden recomendado)
 
 Todo esto se hace en los paneles; yo no puedo hacerlo desde aquí ni contrato nada.
