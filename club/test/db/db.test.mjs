@@ -118,7 +118,7 @@ test('una sesión de cliente (anónima) no puede hacer nada del personal', async
   await rejects(as(phone1)('club_issue_recovery', code, false), 'NOT_STAFF');
   await rejects(as(phone1)('club_save_config', {}), 'NOT_ADMIN');
   await rejects(as(phone1)('club_admin_delete_customer', code), 'NOT_ADMIN');
-  assert.deepEqual(await as(phone1)('club_whoami'), { staff: false, admin: false });
+  assert.deepEqual(await as(phone1)('club_whoami'), { staff: false, admin: false, mfa: 'off' });
 });
 
 test('el personal dado de baja pierde el acceso de inmediato', async () => {
@@ -129,8 +129,8 @@ test('el personal dado de baja pierde el acceso de inmediato', async () => {
 
 test('solo el administrador cambia los ajustes; el personal normal no', async () => {
   await rejects(S1('club_save_config', { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [] } }), 'NOT_ADMIN', 'PT403');
-  assert.deepEqual(await S1('club_whoami'), { staff: true, admin: false, name: 'Caja Uno' });
-  assert.deepEqual(await A('club_whoami'), { staff: true, admin: true, name: 'Jefa' });
+  assert.deepEqual(await S1('club_whoami'), { staff: true, admin: false, name: 'Caja Uno', mfa: 'off' });
+  assert.deepEqual(await A('club_whoami'), { staff: true, admin: true, name: 'Jefa', mfa: 'off' });
 });
 
 /* ------------------------------------------------------------ alta y acceso */

@@ -1,6 +1,6 @@
 // Arranca un Postgres temporal para las pruebas (necesita los binarios de postgresql-16).
 import { spawnSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, chmodSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,10 @@ const freePort = () => new Promise((res) => {
   const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); });
 });
 
-export const MIGRATION = join(here, '../../supabase/migrations/20261213000000_club_lusitana.sql');
+const MIGRATIONS_DIR = join(here, '../../supabase/migrations');
+/** Todas las migraciones, en orden de nombre (igual que en Supabase). */
+export const MIGRATIONS = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort().map((f) => join(MIGRATIONS_DIR, f));
+export const MIGRATION = MIGRATIONS[0];
 
 export async function startPg() {
   const dir = mkdtempSync(join(process.env.PGTEST_BASE || tmpdir(), 'lus-pg-'));
@@ -34,7 +37,7 @@ export async function startPg() {
   };
   psql('postgres', 'create database club;');
   psql('club', readFileSync(join(here, 'stubs.sql'), 'utf8'));
-  psql('club', readFileSync(MIGRATION, 'utf8'));
+  for (const m of MIGRATIONS) psql('club', readFileSync(m, 'utf8'));
   return {
     port, dir, url: `postgres://postgres@127.0.0.1:${port}/club`, psql,
     async stop() { run(`${BIN}/pg_ctl`, ['-D', data, '-m', 'immediate', 'stop']); rmSync(dir, { recursive: true, force: true }); },
