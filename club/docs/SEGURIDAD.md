@@ -77,6 +77,16 @@ Todo esto se hace en los paneles; yo no puedo hacerlo desde aquí ni contrato na
 - Una cuenta por persona; nada de cuenta compartida «caja». Alta con *Users → Add user* + *Auto Confirm User*, y luego `select club.add_staff('correo', 'Nombre', 'staff');`. Baja: `select club.deactivate_staff('correo');`
 - Las contraseñas las escribe cada persona en el panel de Supabase, nunca por chat.
 
+### C2. Orden recomendado para producción (resumen)
+1. Plan de pago de Supabase y comprobar copias de seguridad (D).
+2. Cuentas del personal, una por persona, contraseña de 12+ caracteres (C).
+3. Subdominio definitivo y Site URL (`docs/DOMINIO-SUBDOMINIO.md`).
+4. Segundo factor: el administrador primero; después, opcionalmente, `mfa_required = true` (B). **No lo actives hasta que el administrador haya inscrito su factor y tenga guardado el acceso de propietario de Supabase.**
+5. CAPTCHA: primero subir la web con la clave de sitio y solo después activarlo en Supabase (A).
+6. Avisos del asesor de Supabase: repetir la revisión y comparar con la sección 2.
+7. Referencias reales de empacaduras y limpieza de las tarjetas de prueba.
+8. Prueba con dos teléfonos físicos (`docs/PRUEBA-DOS-TELEFONOS.md`) y, solo entonces, el QR definitivo.
+
 ### D. Resto antes de abrir al público
 - Plan de pago de Supabase (copias de seguridad y sin pausa por inactividad). **Confirma el precio vigente en supabase.com/pricing; yo no he visto ni confirmado ningún cargo.**
 - Site URL = la dirección pública definitiva.
@@ -107,3 +117,8 @@ Todo esto se hace en los paneles; yo no puedo hacerlo desde aquí ni contrato na
 - **Límite que conviene conocer.** El comprobante del décimo sello solo distingue esa compra de la undécima si el sello se registró con comprobante. Si Lusitana deja los comprobantes de Habituales como «opcionales» y no los escribe, el café exige uno, pero no puede comprobar que sea de otra compra distinta a la del sello. Por eso va en la hoja de preguntas pedirlos siempre.
 - **Interruptor.** `habituales_same_day_redeem` pasa a «verdadero» por defecto y en la fila actual; el administrador puede volver a exigir otro día natural en Ajustes (entonces vuelve `SAME_VISIT`).
 - **Reversión y copia:** `supabase/rollback/BACKUP-antes-de-same-day-redeem.md`. La web anterior (Worker versión 8) funciona con la base nueva: solo vería rechazos por comprobante si intenta entregar el café sin él.
+
+### Aplicada en el proyecto real (2026-12-19)
+- Migración 5 aplicada y verificada: la función `club_add_event` coincide con la esperada (`4276f7f7…`), los permisos no cambiaron y ninguna función interna queda abierta a visitantes.
+- Ajustes vivos: comprobante obligatorio en ambos clubes, metas 10 y 5, café el mismo día permitido, MFA obligatorio apagado.
+- Prueba funcional dentro de una transacción deshecha: comprobante ausente (`TICKET_REQUIRED`), comprobante en otra tarjeta (`TICKET_OTHER_CARD`), repetido (`DUPLICATE_TICKET`), café con el comprobante del décimo sello (`DUPLICATE_TICKET`), café sin comprobante (`TICKET_REQUIRED`), café el mismo día con comprobante distinto (entregado, tarjeta a cero, la compra no suma), segundo café (`NOT_READY`), reintento con el mismo identificador (sin duplicar), canje de Mecánicos con referencia, un cliente intentando sumarse un sello (`NOT_STAFF`) y respuestas al cliente sin referencias. No quedó ningún dato: mismas 2 tarjetas, 9 movimientos y 7 comprobantes.
