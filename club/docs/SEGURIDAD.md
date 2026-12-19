@@ -89,3 +89,13 @@ Todo esto se hace en los paneles; yo no puedo hacerlo desde aquí ni contrato na
 - **Café de Habituales.** El décimo sello lo desbloquea; el servidor rechaza con `SAME_VISIT` entregarlo el mismo día natural (hora de Caracas). El interruptor `habituales_same_day_redeem` solo lo cambia el administrador (`club_save_config`). La visita del canje se gasta en él: no suma sello al ciclo siguiente.
 - **Comprobante del canje.** Se valida antes de mirar los sellos y se reserva con el resto de comprobantes: repetirlo no entrega otro premio ni suma sello (`DUPLICATE_TICKET`; `TICKET_OTHER_CARD` si lo tiene otra tarjeta).
 - **Reversión y copia:** `supabase/rollback/BACKUP-antes-de-next-visit.md`.
+
+## Mecánicos sin acceso: el servidor no envía nada al cliente — migración 4 (`20261220000000_club_hide_mechanic.sql`)
+
+- **Qué pasaba.** La pestaña Mecánicos se ocultaba en la pantalla, pero el servidor seguía enviando al teléfono del cliente su historial de Mecánicos y la fecha de activación aunque el acceso estuviera retirado (eran datos suyos y de nadie más, pero se veían en la respuesta de red).
+- **Qué hace ahora.** Mientras `mechanic_active` sea falso, la tarjeta que recibe el cliente (`club_get_card`, `club_my_cards`, `club_signup`, `club_recover`) solo trae `mechanic: {"active": false}` y los movimientos de Habituales. Nada se borra: los sellos, los movimientos y los comprobantes siguen en la base. Al reactivar al mecánico, la tarjeta vuelve a incluirlos y el progreso reaparece idéntico.
+- **Personal.** `club_get_card`, `club_find_customers` y `club_recent_events` no cambian: historial completo, también el de un mecánico desactivado.
+- **Escritura.** Sin cambios: el personal no puede sumar ni canjear en Mecánicos a un cliente sin acceso (`NO_ACCESS`) y un cliente no puede registrarse nada (`NOT_STAFF`).
+- **Fuera de alcance.** `club_get_config` es público y lleva las metas y el regalo de ambos clubes (el registro los explica a cualquiera); no son datos de ningún cliente.
+- **Pruebas:** `test/db/db.test.mjs` (dos pruebas nuevas), `test/db/rollback.test.mjs` (reversión y reaplicación), `test/e2e-api.cjs` paso 6a.
+- **Reversión y copia:** `supabase/rollback/BACKUP-antes-de-hide-mechanic.md`. La web desplegada (Worker versión 8) funciona igual con o sin esta migración, así que no hay que redesplegar.

@@ -63,7 +63,7 @@ probar en teléfonos reales.
 | `js/store-api.js` | Almacenamiento real contra Supabase (mismo contrato), CAPTCHA (Turnstile) y segundo factor. `js/store.js` elige uno u otro según `storage` |
 | `js/privacidad.js` | Aviso de privacidad **editable** (borrador) → página `#privacidad` y `docs/AVISO-PRIVACIDAD.md` |
 | `js/config.js` | Nombre, metas iniciales, PIN de demo, contacto, `demo` y `storage: 'local' \| 'api'`, datos del servidor |
-| `supabase/migrations/` | Base de datos, reglas y permisos del servidor: `…club_lusitana.sql` (aplicada) y `…club_mfa.sql` (segundo factor; **pendiente de aplicar**, necesita autorización) |
+| `supabase/migrations/` | Base de datos, reglas y permisos del servidor: `…club_lusitana.sql`, `…club_mfa.sql` (segundo factor), `…club_next_visit.sql` (café en la visita siguiente, sin referencias al cliente) y `…club_hide_mechanic.sql` (sin acceso de Mecánicos el servidor no envía nada de ese club al cliente); cada una con su reversión en `supabase/rollback/` |
 | `tools/build-site.mjs` | Prepara la carpeta que se publica, con la URL y la clave pública del proyecto |
 | `tools/make-qr.mjs` | Genera el QR fijo y el cartel imprimible |
 | `qr/prueba/` | QR y cartel de prueba (no se han tocado: siguen apuntando a la misma vista previa) |

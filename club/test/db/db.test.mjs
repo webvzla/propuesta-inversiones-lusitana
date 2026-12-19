@@ -249,6 +249,80 @@ test('Mecánicos: desactivar conserva los sellos y bloquea nuevas compras', asyn
   await rejects(add(S1, code, 'mecanicos', 'purchase', { valid: true }), 'NO_ACCESS');
 });
 
+test('sin acceso de Mecánicos el cliente no recibe nada de ese club; el personal lo ve todo; al reactivar vuelve igual', async () => {
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const me = as(uid);
+  const signed = await signup(uid);
+  const code = signed.code;
+  const mecEvents = (card) => card.events.filter((e) => e.program === 'mecanicos');
+  const rowsInDb = async () => (await pool.query("select count(*)::int n from club.events where code = $1 and program = 'mecanicos'", [code])).rows[0].n;
+  const everyCardOfClient = async () => [signed, await me('club_get_card', code), (await me('club_my_cards')).find((c) => c.code === code)];
+
+  // nunca autorizado: ninguna respuesta lleva datos de Mecánicos
+  await add(S1, code, 'habituales', 'purchase');
+  for (const c of await everyCardOfClient()) { assert.deepEqual(c.mechanic, { active: false }); assert.equal(mecEvents(c).length, 0); }
+
+  // activado, con compras: el cliente ve su progreso y su historial de Mecánicos
+  await add(S1, code, 'mecanicos', 'access', { active: true });
+  for (let i = 0; i < 3; i++) await add(S1, code, 'mecanicos', 'purchase', { valid: true });
+  const withAccess = await me('club_get_card', code);
+  assert.equal(withAccess.mechanic.active, true);
+  assert.ok(withAccess.mechanic.ts, 'con acceso se ve desde cuándo');
+  assert.equal(stampsOf(withAccess, 'mecanicos'), 3);
+  const before = await rowsInDb();
+  assert.equal(before, 4, 'activación + 3 compras');
+
+  // retirado: el servidor ya no envía historial, sellos ni fecha de activación
+  await add(S1, code, 'mecanicos', 'access', { active: false });
+  const bodies = [await me('club_get_card', code), (await me('club_my_cards')).find((c) => c.code === code)];
+  for (const c of bodies) {
+    assert.deepEqual(c.mechanic, { active: false }, 'solo el indicador, sin fecha');
+    assert.equal(mecEvents(c).length, 0, 'ni un movimiento de Mecánicos');
+    assert.equal(stampsOf(c, 'mecanicos'), 0);
+    assert.doesNotMatch(JSON.stringify(c), /mecanicos/, 'ni la palabra Mecánicos aparece en el JSON del cliente');
+    assert.equal(stampsOf(c, 'habituales'), 1, 'Habituales sigue intacto');
+  }
+  // recuperar la tarjeta en otro teléfono tampoco los trae
+  const { token } = await S1('club_issue_recovery', code, false);
+  const fresh = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [fresh]);
+  const rec = await as(fresh)('club_recover', signed.phone, token);
+  assert.equal(rec.ok, true);
+  assert.equal(mecEvents(rec.customer).length, 0);
+  assert.deepEqual(rec.customer.mechanic, { active: false });
+
+  // la base conserva todo y el personal lo ve completo
+  assert.equal(await rowsInDb(), before + 1, 'solo se añade el aviso de desactivación; nada se borra');
+  const staffView = await S1('club_get_card', code);
+  assert.equal(staffView.mechanic.active, false);
+  assert.equal(mecEvents(staffView).filter((e) => e.type === 'purchase').length, 3);
+  assert.equal(stampsOf(staffView, 'mecanicos'), 3);
+  assert.ok(staffView.mechanic.ts, 'el personal conserva la fecha de activación');
+  assert.equal((await S1('club_find_customers', code)).find((c) => c.code === code).events.filter((e) => e.program === 'mecanicos').length, before + 1);
+  await rejects(add(S1, code, 'mecanicos', 'purchase', { valid: true }), 'NO_ACCESS');
+
+  // devuelto: reaparece idéntico
+  await add(S1, code, 'mecanicos', 'access', { active: true });
+  const back = await me('club_get_card', code);
+  assert.equal(back.mechanic.active, true);
+  assert.equal(stampsOf(back, 'mecanicos'), 3, 'mismos sellos');
+  assert.equal(mecEvents(back).filter((e) => e.type === 'purchase').length, 3);
+});
+
+test('el cliente nunca recibe la referencia interna de empacadura; el personal sí', async () => {
+  await A('club_save_config', { habituales: { goal: 10 }, mecanicos: { goal: 5, giftQty: 5, refs: [
+    { ref: 'EMP-GR-01', label: 'Empacadura portafiltro grupo' }, { ref: 'emp-gr-02', label: 'Empacadura portafiltro 58 mm' }] } });
+  const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
+  const { code } = await signup(uid);
+  await add(S1, code, 'mecanicos', 'access', { active: true });
+  for (let i = 0; i < 5; i++) await add(S1, code, 'mecanicos', 'purchase', { valid: true });
+  await add(S1, code, 'mecanicos', 'redeem', { valid: true, giftRef: 'EMP-GR-01' });
+  const mine = [await as(uid)('club_get_card', code), ...(await as(uid)('club_my_cards'))];
+  for (const c of mine) assert.doesNotMatch(JSON.stringify(c), /EMP-GR|giftRef|giftLabel|Empacadura portafiltro/);
+  const redeem = mine[0].events.find((e) => e.type === 'redeem');
+  assert.equal(redeem.giftQty, 5, 'el cliente sí ve cuántas empacaduras recibió');
+  assert.match(JSON.stringify(await S1('club_get_card', code)), /EMP-GR-01/, 'el personal sí ve la referencia');
+});
+
 test('anular: deshace el último movimiento de ese club, también un canje', async () => {
   const uid = randomUUID(); await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [uid]);
   const { code } = await signup(uid);

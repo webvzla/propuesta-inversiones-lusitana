@@ -218,6 +218,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('al retirar el acceso, el teléfono (sin recargar) deja solo la tarjeta de Habituales y sin pestañas');
     await P.reload(); await P.waitForSelector('.placa');
     assert.equal(await P.locator('.tabs').count(), 0, 'tras recargar tampoco aparece la pestaña');
+    // y no es solo la pantalla: lo que el servidor envió al teléfono tras retirar el acceso no trae nada de Mecánicos
+    await sleep(400);
+    const cardBodies = clientBodies.filter((r) => ['club_get_card', 'club_my_cards'].includes(r.fn)).slice(-2);
+    assert.ok(cardBodies.length > 0);
+    for (const r of cardBodies) assert.doesNotMatch(r.body, /mecanicos/, `${r.fn}: sin acceso no viaja nada de Mecánicos`);
+    ok('las respuestas del servidor al teléfono, sin acceso, no traen movimientos ni sellos de Mecánicos');
     assert.equal(await mecEvents(), mecBefore + 1, 'el historial de Mecánicos sigue completo; solo se añade el aviso de desactivación');
     const purchases = async () => (await stack.pool.query("select count(*)::int n from club.events where code = $1 and program = 'mecanicos' and type = 'purchase'", [code])).rows[0].n;
     assert.equal(await purchases(), mecPurchasesBefore, 'las compras de Mecánicos siguen en la base');
