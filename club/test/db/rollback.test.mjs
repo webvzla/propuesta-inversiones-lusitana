@@ -204,3 +204,66 @@ test('revertir «ocultar Mecánicos» deja la tarjeta como estaba, sin tocar dat
     assert.deepEqual(await data(), d0);
   } finally { await pool.end(); await server.stop(); }
 });
+
+const SAMEDAY = MIGRATIONS.find((m) => m.endsWith('_club_same_day_redeem.sql'));
+const SAMEDAY_ROLLBACK = join(here, '../../supabase/rollback/20261221000000_club_same_day_redeem.rollback.sql');
+
+test('revertir «café en la undécima compra» deja la función como estaba, sin tocar datos; y se puede reaplicar', async () => {
+  const server = await startPg({ upTo: '20261220' }); // migraciones 1 a 4: lo que hoy corre en producción
+  const pool = new pg.Pool({ connectionString: server.url, max: 4 });
+  const as = async (uid, sql, args = []) => {
+    const c = await pool.connect();
+    try {
+      await c.query('begin'); await c.query('set local role authenticated');
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: 'authenticated' })]);
+      const r = await c.query(sql, args); await c.query('commit'); return r.rows[0]?.r;
+    } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+  };
+  const cafe = (n, ticket) => as(JEFA, "select public.club_add_event($1, $2, 'habituales', 'redeem', '', false, '', null, $3, '') as r", [card.code, n, ticket]);
+  let card;
+  try {
+    await pool.query("insert into auth.users (id, email, email_confirmed_at) values ($1, 'jefa@lusitana.test', now())", [JEFA]);
+    await pool.query("select club.add_staff('jefa@lusitana.test', 'Jefa', 'admin')");
+    await pool.query('insert into auth.users (id, is_anonymous) values ($1, true)', [CLI]);
+    card = await as(CLI, "select public.club_signup('Rosa', 'Taller Rosa', '0414-555-0103', true) as r");
+    for (let i = 1; i <= 10; i++) await as(JEFA, "select public.club_add_event($1, $2, 'habituales', 'purchase', '', false, '', null, $3, '') as r", [card.code, `compra-sd-${i}`, `S${i}`]);
+
+    const before = await snapshot(pool);
+    const flag = async () => (await pool.query('select habituales_same_day_redeem s from club.config')).rows[0].s;
+    const data = async () => (await pool.query(`select (select count(*) from club.customers)::int c, (select count(*) from club.events)::int e,
+      (select count(*) from club.tickets)::int t, (select count(*) from club.staff)::int s,
+      (select md5(string_agg(row(e.*)::text, '|' order by e.code, e.seq)) from club.events e) h,
+      (select md5(string_agg(row(t.*)::text, '|' order by t.code, t.ticket)) from club.tickets t) ht,
+      (select row(habituales_goal, mecanicos_goal, gift_qty, ticket_habituales, ticket_mecanicos, use_series)::text from club.config) cfg`)).rows[0];
+    const d0 = await data();
+    assert.equal(await flag(), false, 'hoy en producción exige otro día');
+    await assert.rejects(cafe('cafe-antes-1', 'S11'), (e) => e.message === 'SAME_VISIT');
+
+    server.psql('club', readFileSync(SAMEDAY, 'utf8'));
+    const during = await snapshot(pool);
+    const sinSD = (cols) => cols.filter((c) => c.column_name !== 'habituales_same_day_redeem');
+    assert.deepEqual(sinSD(during.cols), sinSD(before.cols), 'no cambia la estructura (solo el valor por defecto de ese ajuste)');
+    assert.deepEqual(during.fns.filter((f, i) => f.acl !== before.fns[i].acl), [], 'los permisos no cambian');
+    assert.deepEqual(during.fns.filter((f, i) => f.def !== before.fns[i].def).map((f) => f.sig.split('(')[0]), ['public.club_add_event'], 'solo cambia club_add_event');
+    assert.deepEqual(await data(), d0, 'aplicar la migración no toca datos, metas ni premios');
+    assert.equal(await flag(), true, 'el café ya no exige otro día');
+    assert.equal((await pool.query("select column_default d from information_schema.columns where table_schema = 'club' and table_name = 'config' and column_name = 'habituales_same_day_redeem'")).rows[0].d, 'true');
+    await assert.rejects(cafe('cafe-sin-001', ''), (e) => e.message === 'TICKET_REQUIRED');
+    await assert.rejects(cafe('cafe-igual-01', 's10'), (e) => e.message === 'DUPLICATE_TICKET');
+    assert.equal((await cafe('cafe-once-11', 'S11')).customer.events.at(-1).after.stamps, 0, 'undécima compra, mismo día: café entregado y tarjeta a cero');
+
+    // la reversión: función y configuración como antes, y los datos nuevos (el café ya entregado) se conservan
+    server.psql('club', readFileSync(SAMEDAY_ROLLBACK, 'utf8'));
+    const after = await snapshot(pool);
+    assert.deepEqual(after.fns, before.fns, 'funciones y permisos como antes');
+    assert.deepEqual(after.cols, before.cols);
+    assert.equal(await flag(), false);
+    assert.equal((await pool.query("select column_default d from information_schema.columns where table_schema = 'club' and table_name = 'config' and column_name = 'habituales_same_day_redeem'")).rows[0].d, 'false');
+    assert.equal((await data()).e, d0.e + 1, 'el café entregado se conserva');
+
+    server.psql('club', readFileSync(SAMEDAY, 'utf8'));
+    assert.deepEqual(await snapshot(pool), during, 'reaplicar da el mismo resultado');
+    server.psql('club', readFileSync(SAMEDAY, 'utf8'));
+    assert.deepEqual(await snapshot(pool), during, 'aplicar dos veces no cambia nada');
+  } finally { await pool.end(); await server.stop(); }
+});

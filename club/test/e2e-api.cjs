@@ -128,32 +128,51 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const habNow = await dbCount(code, 'habituales', 'purchase');
 
     console.log('5. Club Habituales: décima compra → café; entrega → tarjeta a cero');
-    for (let i = habNow; i < 10; i++) { await settle(); await press('habituales', 'purchase'); await waitOn('habituales', i + 1); }
+    for (let i = habNow; i < 10; i++) { await settle(); if (i === 9) await fillStable(S, '#f-ticket', 'SELLO-10'); await press('habituales', 'purchase'); await waitOn('habituales', i + 1); }
     assert.equal(await S.locator('.prog[data-program=habituales] [data-act=purchase]').count(), 0, 'con el premio pendiente no se puede sumar');
     assert.equal(await cardStamps('habituales'), 10);
     assert.match(await P.textContent('.status'), /Café gratis desbloqueado/);
     await shot(P, '03-cafe-disponible');
     ok('décima compra: el cliente ve «Café gratis desbloqueado» al abrir la tarjeta');
-    // el décimo sello desbloquea el café, pero no se entrega con esa operación ni el mismo día
-    assert.equal(await S.locator('.prog[data-program=habituales] [data-act=redeem]').isDisabled(), true);
-    assert.match(await S.textContent('.prog[data-program=habituales] [data-wait]'), /no el mismo día del último sello/);
+    // el décimo sello desbloquea el café; la undécima compra lo entrega, también el mismo día, con un comprobante distinto
+    assert.equal(await S.locator('.prog[data-program=habituales] [data-wait]').count(), 0, 'no se exige otro día natural');
+    assert.equal(await S.locator('.prog[data-program=habituales] [data-act=redeem]').isDisabled(), true, 'sin comprobante el botón del café está apagado');
+    const tenthTicket = (await stack.pool.query("select ticket from club.events where code = $1 and program = 'habituales' and type = 'purchase' and ticket is not null order by seq desc limit 1", [code])).rows[0]?.ticket;
+    ok('décimo sello: el café queda disponible y el botón de entrega pide el comprobante de la undécima compra');
+    // el comprobante del último sello no sirve; el servidor también lo rechaza si se fuerza el botón
+    assert.equal(tenthTicket, 'SELLO-10');
+    {
+      await fillStable(S, '#f-ticket', tenthTicket);
+      await S.evaluate(() => { document.querySelector('.prog[data-program=habituales] [data-act=redeem]').disabled = false; });
+      await S.click('.prog[data-program=habituales] [data-act=redeem]'); await confirmAll();
+      await S.waitForSelector('.toast.bad');
+      assert.match(await S.textContent('.toast.bad'), /ya se registró/);
+      assert.equal(await dbCount(code, 'habituales', 'redeem'), 0, 'repetir un comprobante no entrega el café');
+      ok('el mismo comprobante de un sello anterior se rechaza al entregar el café');
+    }
+    // sin comprobante, forzando el botón: el servidor lo rechaza
+    await fillStable(S, '#f-ticket', '');
     await S.evaluate(() => { document.querySelector('.prog[data-program=habituales] [data-act=redeem]').disabled = false; });
     await S.click('.prog[data-program=habituales] [data-act=redeem]'); await confirmAll();
-    await S.waitForSelector('.toast.bad');
-    assert.match(await S.textContent('.toast.bad'), /próxima visita con compra/);
-    assert.equal(await dbCount(code, 'habituales', 'redeem'), 0, 'el servidor rechazó la entrega del mismo día');
+    await sleep(600);
+    assert.equal(await dbCount(code, 'habituales', 'redeem'), 0, 'sin comprobante no se entrega el café');
     assert.equal(await cardStamps('habituales'), 10, 'el café sigue pendiente');
-    ok('el servidor rechaza entregar el café el mismo día del décimo sello (SAME_VISIT)');
-    // «mañana»: se atrasa un día lo registrado para simular la visita siguiente
-    { const c = await stack.pool.connect(); try { await c.query('begin'); await c.query('set local session_replication_role = replica'); await c.query('update club.events set ts = ts - interval \'1 day\' where code = $1', [code]); await c.query('commit'); } finally { c.release(); } }
+    ok('sin comprobante, ni forzando el botón se entrega el café');
+    // con uno distinto y válido: se entrega ahora mismo, la compra se gasta en el café y la tarjeta vuelve a cero
     await S.reload(); await S.waitForSelector('#lookup'); await openCustomer(code);
-    assert.equal(await S.locator('.prog[data-program=habituales] [data-wait]').count(), 0);
+    await settle(); await fillStable(S, '#f-ticket', 'CAFE-11-UNICO');
     await press('habituales', 'redeem'); await waitOn('habituales', 0);
-    const cafe = (await stack.pool.query("select consumed_purchase, after_stamps from club.events where code = $1 and type = 'redeem' and program = 'habituales'", [code])).rows;
-    assert.deepEqual(cafe, [{ consumed_purchase: true, after_stamps: 0 }], 'la visita del café se gastó en el café');
+    const cafe = (await stack.pool.query("select consumed_purchase, after_stamps, ticket from club.events where code = $1 and type = 'redeem' and program = 'habituales'", [code])).rows;
+    assert.deepEqual(cafe, [{ consumed_purchase: true, after_stamps: 0, ticket: 'CAFE-11-UNICO' }], 'la undécima compra se gastó en el café');
     assert.equal(await cardStamps('habituales'), 0);
     assert.equal(await dbCount(code, 'habituales', 'redeem'), 1);
-    ok('café entregado: la tarjeta del cliente vuelve a cero');
+    ok('café entregado en la undécima compra, el mismo día y con comprobante distinto: la tarjeta del cliente vuelve a cero');
+    // repetir el comprobante del café: ni otro café ni sello en el ciclo nuevo
+    await settle(); await fillStable(S, '#f-ticket', 'cafe-11-unico'); await press('habituales', 'purchase');
+    await S.waitForSelector('.toast.bad'); assert.match(await S.textContent('.toast.bad'), /ya se registró/);
+    assert.equal(await dbCount(code, 'habituales', 'purchase'), 10, 'el comprobante del café no suma un sello al ciclo nuevo');
+    assert.equal(await cardStamps('habituales'), 0);
+    ok('repetir el comprobante del café no suma sello ni entrega otro premio');
 
     console.log('6. Club Mecánicos: solo con acceso; ajustes solo del administrador');
     await S.click('[data-tab=ajustes]'); await S.waitForSelector('#cfg');

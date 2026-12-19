@@ -1,0 +1,170 @@
+-- Club Lusitana · quinta migración: el café de Habituales se entrega en la undécima compra, aunque sea el mismo día,
+-- siempre con un comprobante distinto y válido.
+--
+-- Qué hace
+--   1. club_add_event: el canje del café de Habituales exige comprobante siempre (aunque las compras de Habituales lo
+--      tengan opcional o apagado). El comprobante se valida y se reserva como cualquier otro: si ya está en esta tarjeta
+--      (DUPLICATE_TICKET) o en otra (TICKET_OTHER_CARD) se rechaza antes de mirar los sellos. Todo lo demás igual:
+--      la undécima compra se gasta en el canje, deja la tarjeta en 0 y no suma sello al ciclo siguiente; Mecánicos no cambia.
+--   2. habituales_same_day_redeem pasa a ser verdadero por defecto y en la fila actual: ya no se exige otro día natural.
+--      El interruptor sigue en Ajustes por si Lusitana decide volver a exigirlo (SAME_VISIT).
+--
+-- Qué NO toca: tablas, datos de clientes, movimientos, comprobantes, metas, premios, permisos, MFA ni el catálogo.
+-- Reversión: supabase/rollback/20261221000000_club_same_day_redeem.rollback.sql
+
+alter table club.config alter column habituales_same_day_redeem set default true;
+update club.config set habituales_same_day_redeem = true;
+
+create or replace function public.club_add_event(
+  p_code text, p_op text, p_program text, p_type text,
+  p_note text default '', p_valid boolean default false, p_gift_ref text default '', p_active boolean default null,
+  p_ticket text default '', p_series text default ''
+) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  c club.customers%rowtype;
+  cfg club.config%rowtype;
+  v_staff club.staff%rowtype;
+  v_goal int; v_stamps int; v_note text; v_last text; v_ref club.authorized_refs%rowtype;
+  v_needs_access boolean; v_valid_required boolean; v_redeem_uses_purchase boolean;
+  v_tmode text; v_ticket text; v_series text := ''; v_uses_purchase boolean;
+  v_prev record; v_reached timestamptz;
+begin
+  perform club.require_staff();
+  select * into v_staff from club.staff s where s.uid = auth.uid();
+
+  if p_op is null or p_op !~ '^[A-Za-z0-9_-]{8,64}$' then perform club.fail('BAD_OP', 'Falta el identificador de la acción.'); end if;
+  if p_program not in ('habituales', 'mecanicos') then perform club.fail('BAD_PROGRAM', 'Club desconocido: ' || coalesce(p_program, '')); end if;
+  if p_type not in ('purchase', 'redeem', 'void', 'access') then perform club.fail('BAD_TYPE', 'Movimiento desconocido: ' || coalesce(p_type, '')); end if;
+
+  -- Una sola acción a la vez por tarjeta: dos pulsaciones simultáneas se atienden una detrás de otra.
+  select * into c from club.customers x where x.code = p_code for update;
+  if not found then perform club.fail('NOT_FOUND', 'No existe esa tarjeta.'); end if;
+
+  if exists (select 1 from club.events e where e.code = p_code and e.id = p_op) then
+    return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', true);
+  end if;
+
+  select * into cfg from club.config;
+  v_needs_access := p_program = 'mecanicos';
+  v_valid_required := p_program = 'mecanicos';
+  v_redeem_uses_purchase := true;   -- el canje se hace en una compra, en los dos clubes
+  v_goal := case p_program when 'habituales' then cfg.habituales_goal else cfg.mecanicos_goal end;
+  v_note := left(btrim(coalesce(p_note, '')), 80);
+
+  if p_type = 'access' then
+    if not v_needs_access then perform club.fail('BAD_TYPE', 'Este club no necesita activación.'); end if;
+    if c.mechanic_active = (p_active is true) then
+      return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', true);
+    end if;
+    insert into club.events (code, id, program, type, note, staff_uid, staff_name, active)
+    values (p_code, p_op, p_program, 'access', v_note, auth.uid(), v_staff.name, p_active is true);
+    update club.customers set mechanic_active = (p_active is true), mechanic_since = now() where code = p_code;
+    perform club.audit('access', p_code, jsonb_build_object('active', p_active is true));
+    return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', false);
+  end if;
+
+  if p_type = 'void' then
+    select e.id into v_last from club.events e
+     where e.code = p_code and e.program = p_program and e.type in ('purchase', 'redeem')
+       and not exists (select 1 from club.events v where v.code = e.code and v.type = 'void' and v.voids = e.id)
+     order by e.seq desc limit 1;
+    if v_last is null then perform club.fail('NOTHING_TO_VOID', 'No hay movimientos que anular.'); end if;
+    insert into club.events (code, id, program, type, note, staff_uid, staff_name, voids)
+    values (p_code, p_op, p_program, 'void', v_note, auth.uid(), v_staff.name, v_last);
+    delete from club.tickets t where t.code = p_code and t.event_id = v_last;   -- el comprobante anulado se libera
+    return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', false);
+  end if;
+
+  -- purchase / redeem
+  if v_needs_access and not c.mechanic_active then perform club.fail('NO_ACCESS', 'Este cliente no tiene activada la tarjeta.'); end if;
+  v_stamps := club.stamps_of(p_code, p_program);
+
+  -- Comprobante: lo llevan las compras y el canje que se hace en una compra (Mecánicos).
+  -- Se valida ANTES de mirar sellos, para que repetir el comprobante de un canje no pueda ni entregar otro premio
+  -- ni sumar un sello al ciclo siguiente.
+  v_uses_purchase := p_type = 'purchase' or (p_type = 'redeem' and v_redeem_uses_purchase);
+  v_tmode := case p_program when 'habituales' then cfg.ticket_habituales else cfg.ticket_mecanicos end;
+  -- El café de Habituales siempre pide comprobante (aunque en las compras normales sea opcional o no se pida).
+  if p_program = 'habituales' and p_type = 'redeem' then v_tmode := 'required'; end if;
+  if v_uses_purchase and v_tmode <> 'off' then
+    v_ticket := club.norm_ticket(p_ticket);
+    if v_ticket = '' then
+      if v_tmode = 'required' then perform club.fail('TICKET_REQUIRED', 'Escribe el número del comprobante de esta compra.'); end if;
+      v_ticket := null;
+    else
+      if v_ticket !~ '^[A-Z0-9][A-Z0-9./-]{0,29}$' then
+        perform club.fail('BAD_TICKET', 'El comprobante solo puede llevar letras, números, punto, guion y barra (máx. 30).'); end if;
+      if cfg.use_series then
+        v_series := upper(regexp_replace(btrim(coalesce(p_series, '')), '\s+', '', 'g'));
+        if v_series = '' then perform club.fail('SERIES_REQUIRED', 'Indica la serie o caja del comprobante.'); end if;
+        if v_series !~ '^[A-Z0-9][A-Z0-9./-]{0,11}$' then perform club.fail('BAD_SERIES', 'La serie o caja solo puede llevar letras, números, punto, guion y barra (máx. 12).'); end if;
+      end if;
+      -- Las reservas del mismo comprobante se hacen de una en una (aunque sean de tarjetas distintas): así la segunda
+      -- ve la primera ya guardada y recibe un aviso claro, en vez de un bloqueo mutuo entre las dos inserciones.
+      -- (La tarjeta ya está bloqueada arriba; este es el único otro bloqueo que se toma, así que no hay ciclos.)
+      perform pg_advisory_xact_lock(hashtextextended('club.ticket|' || v_series || '|' || v_ticket, 0));
+      -- ¿Lo tiene ya OTRA tarjeta (en cualquier club)? Gana el primer registro.
+      select e.ts, e.staff_name, e.type, c2.name into v_prev
+        from club.tickets t
+        join club.events e on e.code = t.code and e.id = t.event_id
+        join club.customers c2 on c2.code = t.code
+       where t.code <> p_code and t.series = v_series and t.ticket = v_ticket
+       limit 1;
+      if found then
+        perform club.fail('TICKET_OTHER_CARD', 'Este comprobante ya se registró en otra tarjeta.',
+          jsonb_build_object('ts', (extract(epoch from v_prev.ts) * 1000)::bigint, 'by', v_prev.staff_name,
+                             'type', v_prev.type, 'name', v_prev.name)::text);
+      end if;
+      select e.ts, e.staff_name, e.type into v_prev
+        from club.tickets t join club.events e on e.code = t.code and e.id = t.event_id
+       where t.code = p_code and t.program = p_program and t.series = v_series and t.ticket = v_ticket;
+      if found then
+        perform club.fail('DUPLICATE_TICKET', 'Este comprobante ya se registró en esta tarjeta.',
+          jsonb_build_object('ts', (extract(epoch from v_prev.ts) * 1000)::bigint, 'by', v_prev.staff_name, 'type', v_prev.type)::text);
+      end if;
+    end if;
+  end if;
+
+  if p_type = 'purchase' then
+    if v_valid_required and p_valid is not true then
+      perform club.fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.'); end if;
+    if v_stamps >= v_goal then perform club.fail('REWARD_READY', 'La tarjeta está completa: primero se entrega el premio.'); end if;
+    insert into club.events (code, id, program, type, note, staff_uid, staff_name, valid, after_stamps, ticket, series)
+    values (p_code, p_op, p_program, 'purchase', v_note, auth.uid(), v_staff.name, p_valid is true, v_stamps + 1, v_ticket, v_series);
+    perform club.claim_ticket(p_code, p_program, v_series, v_ticket, p_op);
+    return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', false);
+  end if;
+
+  -- redeem: se hace en una compra y esa compra se gasta en el canje (no suma sello al ciclo siguiente).
+  if v_stamps < v_goal then perform club.fail('NOT_READY', 'Todavía no alcanza la meta.'); end if;
+  if p_program = 'habituales' and not cfg.habituales_same_day_redeem then
+    -- El premio se desbloquea con el último sello y se entrega en una visita posterior (otro día natural en Caracas).
+    select e.ts into v_reached from club.events e
+     where e.code = p_code and e.program = 'habituales' and e.type in ('purchase', 'redeem')
+       and not exists (select 1 from club.events v where v.code = e.code and v.type = 'void' and v.voids = e.id)
+     order by e.seq desc limit 1;
+    if (v_reached at time zone 'America/Caracas')::date >= (now() at time zone 'America/Caracas')::date then
+      perform club.fail('SAME_VISIT', 'El premio se entrega en la próxima visita con compra, no el mismo día del último sello.');
+    end if;
+  end if;
+  if p_program = 'mecanicos' then
+    if p_valid is not true then perform club.fail('INVALID_PURCHASE', 'La compra debe incluir repuestos de máquinas de café o rebanadoras.'); end if;
+    select * into v_ref from club.authorized_refs r where lower(r.ref) = lower(btrim(coalesce(p_gift_ref, '')));
+    if not found then perform club.fail('BAD_REF', 'Elige una referencia de empacadura autorizada.'); end if;
+    insert into club.events (code, id, program, type, note, staff_uid, staff_name, valid, after_stamps, goal,
+                             consumed_purchase, gift_qty, gift_ref, gift_label, ticket, series)
+    values (p_code, p_op, p_program, 'redeem', v_note, auth.uid(), v_staff.name, true, 0, v_goal,
+            true, cfg.gift_qty, v_ref.ref, v_ref.label, v_ticket, v_series);
+  else
+    insert into club.events (code, id, program, type, note, staff_uid, staff_name, valid, after_stamps, goal,
+                             consumed_purchase, ticket, series)
+    values (p_code, p_op, p_program, 'redeem', v_note, auth.uid(), v_staff.name, false, 0, v_goal,
+            true, v_ticket, v_series);
+  end if;
+  perform club.claim_ticket(p_code, p_program, v_series, v_ticket, p_op);
+  return jsonb_build_object('customer', club.card(p_code, true), 'duplicate', false);
+end $$;
+
+/* Igual que siempre: las funciones internas no se conceden a nadie (create or replace conserva los permisos de las públicas). */
+revoke all on all functions in schema club from public, anon, authenticated;

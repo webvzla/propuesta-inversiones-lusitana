@@ -27,8 +27,8 @@
 | 11 | B | En la tarjeta de A intenta otra vez `7001` en Habituales. | Rechazado como duplicado de la misma tarjeta. |
 | 12 | B | Habituales (meta 3): suma una tercera compra a A con `7003`. | Se completa la tarjeta: «café gratis desbloqueado». |
 | 13 | B | Intenta sumar otra compra con `7004`. | No suma mientras el café esté pendiente. |
-| 14 | B | Mira el botón del café. | Está desactivado: «se entrega desde la próxima visita con compra». El café no se entrega el mismo día del décimo sello. |
-| 14b | B | **Otro día** (o, solo para probar, en Ajustes activa «Permitir entregar el café el mismo día»): pulsa **Entregar el café**. | La tarjeta de A vuelve a 0 (tras recargar en A) y esa visita no suma sello. Deja el ajuste apagado al terminar. |
+| 14 | B | Mira el botón del café. | Está desactivado hasta que escribas un comprobante: la undécima compra lo entrega. No se exige otro día. |
+| 14b | B | Escribe en comprobante el **mismo número** del último sello y pulsa **Entregar el café**. Luego escribe uno **distinto** y vuelve a pulsar. | El primero se rechaza («ya se registró»). Con el distinto, la tarjeta de A vuelve a 0 (tras recargar en A) y esa compra no suma sello. |
 | 15 | B | Mecánicos de A: **Activar tarjeta Club Mecánicos**, y suma 2 compras de repuestos con comprobantes distintos (`8001`, `8002`). | En A aparece la tarjeta Mecánicos con 2/2 y el mensaje «En tu próxima compra de repuestos te regalamos 5 empacaduras de portafiltro». |
 | 16 | B | Sexta compra (la siguiente): comprobante `8003`, elige la referencia `PRUEBA-1`, pulsa **Entregar 5 empacaduras**. | Canje registrado, Mecánicos vuelve a 0 y **el canje no suma sello**. |
 | 16b | B | Con la tarjeta Mecánicos de A ya con acceso: **Desactivar Club Mecánicos para este cliente**. En A, actualiza o vuelve a abrir la tarjeta. | La pestaña Mecánicos desaparece y A solo ve Habituales. |

@@ -120,9 +120,9 @@ const ok = (m) => console.log('  ✓', m);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 0, 'con nueve sellos todavía no hay café');
   await press('habituales', 'purchase'); await waitOn('habituales', 10);
   await staff.waitForSelector('.prog.habituales.ready');
-  assert.match(await staff.textContent('.prog.habituales'), /Entregar el café \(próxima visita\)/);
-  assert.match(await staff.textContent('.prog.habituales [data-wait]'), /no el mismo día del último sello/);
-  assert.equal(await staff.locator('.prog.habituales [data-act=redeem]').isDisabled(), true, 'el café no se entrega con la misma operación del décimo sello');
+  assert.match(await staff.textContent('.prog.habituales'), /Entregar el café/);
+  assert.equal(await staff.locator('.prog.habituales [data-wait]').count(), 0, 'no se exige otro día natural');
+  assert.equal(await staff.locator('.prog.habituales [data-act=redeem]').isDisabled(), true, 'sin un comprobante distinto no se entrega el café');
   assert.equal(await staff.locator('.prog.habituales [data-act=purchase]').count(), 0, 'con el café pendiente no se suman sellos');
   await shot(staff, '07-personal-cafe-listo');
   await phoneShows();
@@ -140,24 +140,27 @@ const ok = (m) => console.log('  ✓', m);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 1);
   ok('tras recargar ambas pantallas el premio sigue disponible');
 
-  console.log('8. Undécima visita: entrega del café, la tarjeta vuelve a cero');
-  // El mismo día no se puede entregar: ni siquiera forzando el botón.
+  console.log('8. Undécima compra: entrega del café aunque sea el mismo día, con un comprobante distinto');
+  // Sin comprobante no se entrega: ni siquiera forzando el botón.
   await staff.evaluate(() => { document.querySelector('.prog.habituales [data-act=redeem]').disabled = false; });
   await staff.click('.prog.habituales [data-act=redeem]'); await confirmAll();
   await staff.waitForSelector('.toast.bad');
-  assert.match(await staff.textContent('.toast.bad'), /próxima visita con compra/);
-  assert.equal(await on('habituales'), 10, 'el intento del mismo día no cambió nada');
-  // «Mañana»: se atrasa un día lo registrado para simular la visita siguiente.
-  await staff.evaluate(() => { const k = 'lusitana-club:v1:db'; const d = JSON.parse(localStorage.getItem(k)); for (const c of Object.values(d.customers)) for (const e of c.events) e.ts -= 86400000; localStorage.setItem(k, JSON.stringify(d)); });
-  await staff.reload(); await staff.waitForSelector('#lookup'); await openCustomer(code);
-  assert.equal(await staff.locator('.prog.habituales [data-wait]').count(), 0, 'ya es otra visita');
+  assert.match(await staff.textContent('.toast.bad'), /comprobante/);
+  assert.equal(await on('habituales'), 10, 'el intento sin comprobante no cambió nada');
+  // Con uno distinto y válido, el mismo día: se entrega y la tarjeta vuelve a cero.
+  await staff.fill('#f-ticket', 'cafe-11');
   assert.equal(await staff.locator('.prog.habituales [data-act=redeem]').isDisabled(), false);
   await press('habituales', 'redeem'); await waitOn('habituales', 0);
   assert.equal(await staff.locator('.prog.habituales.ready').count(), 0);
+  // El comprobante del café no se reutiliza: ni suma sello ni entrega otro premio.
+  await settle(); await staff.fill('#f-ticket', 'CAFE-11'); await press('habituales', 'purchase');
+  await staff.waitForSelector('.toast.bad'); assert.match(await staff.textContent('.toast.bad'), /ya se registró/);
+  assert.equal(await on('habituales'), 0, 'el comprobante del café no suma sello al ciclo nuevo');
   assert.equal(await on('mecanicos'), 1, 'la tarjeta de mecánicos no se toca');
   await phoneShows(); await phone.click('[data-program=habituales]');
   await phone.waitForFunction(() => document.querySelectorAll('.slot.on').length === 0, null, { timeout: 5000 });
   assert.match(await phone.textContent('.history'), /Café entregado/);
+  await staff.bringToFront(); await settle(); await staff.fill('#f-ticket', 'sello-nuevo-1');
   await press('habituales', 'purchase'); await waitOn('habituales', 1);
   ok('café entregado, Habituales en cero, Mecánicos intacta, el ciclo nuevo empieza en 1');
 

@@ -169,7 +169,7 @@ export const store = {
 
   async saveConfig(config) {
     const next = {
-      habituales: { goal: Number(config.habituales.goal), sameDayRedeem: config.habituales.sameDayRedeem === true },
+      habituales: { goal: Number(config.habituales.goal), sameDayRedeem: config.habituales.sameDayRedeem !== false },
       mecanicos: {
         goal: Number(config.mecanicos.goal),
         giftQty: Number(config.mecanicos.giftQty),

@@ -42,8 +42,9 @@ const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: VISIT_TZ, year: 'num
 export const visitDay = (ts) => dayFmt.format(new Date(ts));
 
 export const DEFAULT_CONFIG = {
-  // sameDayRedeem: por defecto el café NO se entrega el mismo día en que se completa el décimo sello.
-  habituales: { goal: 10, sameDayRedeem: false },
+  // sameDayRedeem: el café se entrega en la undécima compra, aunque sea el mismo día del décimo sello, con un
+  // comprobante distinto. Apagado exige otro día natural (Caracas); queda como opción del administrador.
+  habituales: { goal: 10, sameDayRedeem: true },
   mecanicos: { goal: 5, giftQty: 5, refs: [] },
   tickets: { ...DEFAULT_TICKETS },
 };
@@ -221,12 +222,13 @@ export function summarize(customer, program, config) {
 }
 
 /**
- * ¿Hoy todavía no se puede canjear? El premio se desbloquea con el último sello y se entrega en una visita
- * posterior: no el mismo día (Caracas), salvo que Lusitana lo permita en Ajustes (`habituales.sameDayRedeem`).
+ * ¿Hoy todavía no se puede canjear? Solo si el administrador exigió otro día natural (`habituales.sameDayRedeem` apagado):
+ * entonces el premio se desbloquea con el último sello y se entrega desde el día siguiente (Caracas). Por defecto
+ * se entrega en la undécima compra aunque sea el mismo día, con un comprobante distinto.
  * Solo aplica a Habituales; el canje de Mecánicos ya se hace en una compra aparte por sus propias reglas.
  */
 export function redeemWaits(summary, config, now = Date.now()) {
-  return summary.program === 'habituales' && summary.ready && config?.habituales?.sameDayRedeem !== true
+  return summary.program === 'habituales' && summary.ready && config?.habituales?.sameDayRedeem === false
     && summary.readySince != null && visitDay(summary.readySince) === visitDay(now);
 }
 
@@ -281,7 +283,9 @@ export function applyEvent(customer, config, { program, type, id, note = '', now
   // Comprobante: lo llevan las compras y el canje que se hace en una compra (Mecánicos). Se comprueba antes que los sellos:
   // repetir el comprobante de un canje no puede ni entregar otro premio ni sumar un sello al ciclo siguiente.
   const rules = ticketRules(config);
-  const mode = rules[program];
+  // El café de Habituales siempre pide comprobante (aunque en las compras normales sea opcional): es lo que distingue la
+  // undécima compra del décimo sello cuando se entrega el mismo día.
+  const mode = program === 'habituales' && type === 'redeem' ? 'required' : rules[program];
   let ticket = null, series = '';
   if ((type === 'purchase' || rule.redeemUsesPurchase) && mode !== 'off') {
     const t = normalizeTicket(rawTicket);

@@ -61,9 +61,9 @@ async function signup(uid, name = 'Cliente Prueba', business = 'Taller Prueba', 
   return as(uid)('club_signup', name, business, phone, true);
 }
 let autoTicket = 0;
-// Mecánicos pide comprobante en cada compra: si la prueba no indica uno, se le pone uno nuevo cada vez.
+// Mecánicos pide comprobante en cada compra y el café de Habituales también: si la prueba no indica uno, se le pone uno nuevo cada vez.
 const add = (who, code, program, type, extra = {}) => {
-  const usesPurchase = program === 'mecanicos' && (type === 'purchase' || type === 'redeem');
+  const usesPurchase = (program === 'mecanicos' && (type === 'purchase' || type === 'redeem')) || (program === 'habituales' && type === 'redeem'); // el café siempre pide comprobante
   const ticket = extra.ticket !== undefined ? extra.ticket : usesPurchase ? `AUTO-${++autoTicket}` : '';
   return who('club_add_event', code, extra.op ?? op(), program, type, extra.note ?? '', extra.valid ?? false, extra.giftRef ?? '', extra.active ?? null, ticket, extra.series ?? '');
 };
@@ -1130,4 +1130,93 @@ test('privacidad: ninguna respuesta destinada al cliente trae la referencia de e
   assert.equal(staffCard.events.find((e) => e.type === 'redeem').giftRef, 'EMP-GR-01');
   assert.ok(leaks(await S1('club_get_config')), 'el personal ve las referencias autorizadas');
   assert.ok(leaks(await S1('club_find_customers', code)), 'la búsqueda del personal trae la tarjeta completa');
+});
+
+/* ---- café en la undécima compra: también el mismo día, siempre con un comprobante distinto y válido */
+
+test('café (mismo día): sin comprobante no se entrega; con el del décimo sello o el de otra tarjeta tampoco; con uno distinto sí', async () => {
+  assert.equal((await pool.query("select column_default from information_schema.columns where table_schema = 'club' and table_name = 'config' and column_name = 'habituales_same_day_redeem'")).rows[0].column_default, 'true', 'el valor por defecto ya no exige otro día');
+  await setSameDay(true);
+  const code = await newCard(); const other = await newCard();
+  for (let i = 1; i <= 10; i++) await add(S1, code, 'habituales', 'purchase', { ticket: `ZC-A${i}` });
+  await add(S1, other, 'habituales', 'purchase', { ticket: 'ZC-9001' });
+  const tenth = await S1('club_get_card', code);
+  assert.equal(stampsOf(tenth, 'habituales'), 10);
+  const redeems = () => countRedeems(code);
+  await rejects(add(S1, code, 'habituales', 'redeem', { ticket: '' }), 'TICKET_REQUIRED');
+  await rejects(add(S1, code, 'habituales', 'redeem', { ticket: '   ' }), 'TICKET_REQUIRED');
+  await rejects(add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-A10' }), 'DUPLICATE_TICKET');
+  await rejects(add(S2, code, 'habituales', 'redeem', { ticket: ' zc-a10 ' }), 'DUPLICATE_TICKET');
+  await rejects(add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-9001' }), 'TICKET_OTHER_CARD');
+  await rejects(add(S1, code, 'habituales', 'redeem', { ticket: 'mal!' }), 'BAD_TICKET');
+  assert.equal(await redeems(), 0, 'ningún intento fallido entrega el café');
+  assert.equal(stampsOf(await S1('club_get_card', code), 'habituales'), 10, 'el premio sigue disponible');
+  const done = (await add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-A11', op: 'opCAFE11MISMODIA' })).customer;
+  assert.equal(stampsOf(done, 'habituales'), 0, 'la tarjeta vuelve a cero');
+  const ev = done.events.find((e) => e.type === 'redeem');
+  assert.deepEqual([ev.consumedPurchase, ev.after.stamps, ev.ticket], [true, 0, 'ZC-A11']);
+  // reintento del mismo canje y comprobante repetido: ni otro café ni sello en el ciclo nuevo
+  const again = await add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-A11', op: 'opCAFE11MISMODIA' });
+  assert.equal(again.duplicate, true);
+  await rejects(add(S2, code, 'habituales', 'redeem', { ticket: 'ZC-A11' }), 'DUPLICATE_TICKET');
+  await rejects(add(S2, code, 'habituales', 'purchase', { ticket: 'ZC-A11' }), 'DUPLICATE_TICKET');
+  await rejects(add(S2, code, 'habituales', 'redeem', { ticket: 'ZC-A12' }), 'NOT_READY');
+  assert.equal(await redeems(), 1);
+  assert.equal(stampsOf(await S1('club_get_card', code), 'habituales'), 0, 'la undécima compra no suma al ciclo nuevo');
+  assert.equal(stampsOf((await add(S1, code, 'habituales', 'purchase', { ticket: 'ZC-A13' })).customer, 'habituales'), 1, 'la siguiente compra distinta es el sello 1');
+});
+
+test('café (mismo día): dos cajas a la vez con comprobantes distintos entregan un solo café; el mismo comprobante a la vez en dos tarjetas, solo en una', async () => {
+  await setSameDay(true);
+  // dos cajas, una tarjeta, dos comprobantes distintos y dos identificadores distintos
+  const code = await newCard();
+  for (let i = 1; i <= 10; i++) await add(S1, code, 'habituales', 'purchase', { ticket: `ZC-B${i}` });
+  const res = await Promise.allSettled([
+    add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-8101', op: 'opSIMULT0000A001' }),
+    add(S2, code, 'habituales', 'redeem', { ticket: 'ZC-8102', op: 'opSIMULT0000B001' }),
+  ]);
+  assert.equal(res.filter((r) => r.status === 'fulfilled').length, 1, 'solo una caja entrega el café');
+  assert.equal(res.find((r) => r.status === 'rejected').reason.message, 'NOT_READY');
+  assert.equal(await countRedeems(code), 1);
+  assert.equal(stampsOf(await S1('club_get_card', code), 'habituales'), 0);
+  // dos tarjetas listas, el mismo comprobante a la vez: gana el primero; el otro cliente conserva su premio
+  const a = await newCard(); const b = await newCard();
+  for (const c of [a, b]) for (let i = 0; i < 10; i++) await add(S1, c, 'habituales', 'purchase', { ticket: `ZC-${c === a ? 'DA' : 'DB'}${i}` });
+  const two = await Promise.allSettled([
+    add(S1, a, 'habituales', 'redeem', { ticket: 'ZC-8200', op: 'opSIMULT0000C001' }),
+    add(S2, b, 'habituales', 'redeem', { ticket: ' zc-8200 ', op: 'opSIMULT0000D001' }),
+  ]);
+  assert.equal(two.filter((r) => r.status === 'fulfilled').length, 1, 'solo una tarjeta usa el comprobante');
+  assert.equal(two.find((r) => r.status === 'rejected').reason.message, 'TICKET_OTHER_CARD');
+  const winner = two[0].status === 'fulfilled' ? a : b; const loser = winner === a ? b : a;
+  assert.equal(await countRedeems(winner) + await countRedeems(loser), 1);
+  assert.equal(stampsOf(await S1('club_get_card', loser), 'habituales'), 10, 'el cliente rechazado conserva su café disponible');
+  // el rechazado puede canjear con otro comprobante
+  assert.equal(stampsOf((await add(S1, loser, 'habituales', 'redeem', { ticket: 'ZC-8201' })).customer, 'habituales'), 0);
+});
+
+test('café (mismo día): Habituales con comprobantes apagados también exige uno para el café, y la serie si se usa', async () => {
+  await setSameDay(true);
+  const before = (await pool.query('select ticket_habituales, use_series from club.config')).rows[0];
+  try {
+    await pool.query("update club.config set ticket_habituales = 'off', use_series = false");
+    const code = await newCard();
+    for (let i = 0; i < 10; i++) await add(S1, code, 'habituales', 'purchase', { ticket: '' });
+    await rejects(add(S1, code, 'habituales', 'redeem', { ticket: '' }), 'TICKET_REQUIRED');
+    await pool.query('update club.config set use_series = true');
+    await rejects(add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-8300', series: '' }), 'SERIES_REQUIRED');
+    assert.equal(stampsOf((await add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-8300', series: 'caja1' })).customer, 'habituales'), 0);
+    assert.equal(await countRedeems(code), 1);
+  } finally { await pool.query('update club.config set ticket_habituales = $1, use_series = $2', [before.ticket_habituales, before.use_series]); }
+});
+
+test('café: si el administrador exige otro día, el mismo día sigue rechazado aunque el comprobante sea distinto', async () => {
+  await setSameDay(false);
+  try {
+    const code = await newCard();
+    for (let i = 1; i <= 10; i++) await add(S1, code, 'habituales', 'purchase', { ticket: `ZC-C${i}` });
+    await rejects(add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-9101' }), 'SAME_VISIT');
+    await backdate(code, 2);
+    assert.equal(stampsOf((await add(S1, code, 'habituales', 'redeem', { ticket: 'ZC-9101' })).customer, 'habituales'), 0);
+  } finally { await setSameDay(true); }
 });

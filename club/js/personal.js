@@ -309,12 +309,11 @@ const ticketLabel = (e) => (e.ticket ? ` · comprobante ${e.series ? `${e.series
 
 function ticketField(cfg) {
   const t = cfg.tickets;
-  if (t.habituales === 'off' && t.mecanicos === 'off') return '';
   const need = (m) => (m === 'required' ? 'obligatorio' : m === 'optional' ? 'opcional' : 'no se pide');
   return `<div class="field"><label for="f-ticket">Comprobante de la compra (ticket, factura o nota)</label>
       <div class="row">${t.series ? '<input id="f-series" class="mono" maxlength="12" placeholder="Serie o caja" autocomplete="off" autocapitalize="characters" aria-label="Serie o caja">' : ''}
       <input id="f-ticket" class="mono" maxlength="30" placeholder="Número" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}.</small></div>`;
+      <small>Mecánicos: ${need(t.mecanicos)} · Habituales: ${need(t.habituales)}; para entregar el café siempre es obligatorio y distinto a los anteriores.</small></div>`;
 }
 
 async function renderResult(root, box, code, onChange) {
@@ -343,7 +342,7 @@ async function renderResult(root, box, code, onChange) {
     ? (waits
       ? `<p class="pending" data-wait="1">Café desbloqueado. Se entrega desde la próxima visita con compra, no el mismo día del último sello.</p>
          <button type="button" class="btn gold block" data-act="redeem" disabled>Entregar el café (próxima visita)</button>`
-      : `<p class="pending">Esta visita con compra se usa para el café: no suma sello y la tarjeta vuelve a cero.</p>
+      : `<p class="pending">Esta compra se usa para el café: no suma sello y la tarjeta vuelve a cero. Pide un comprobante distinto al de los sellos.</p>
          <button type="button" class="btn gold block" data-act="redeem">Entregar el café</button>`)
     : '<button type="button" class="btn block" data-act="purchase">Sumar sello</button>');
 
@@ -427,7 +426,7 @@ async function renderResult(root, box, code, onChange) {
   const syncGates = () => {
     box.querySelectorAll('.prog [data-act=purchase], .prog [data-act=redeem]').forEach((b) => {
       const program = programOf(b);
-      const mode = cfg.tickets[program];
+      const mode = program === 'habituales' && b.dataset.act === 'redeem' ? 'required' : cfg.tickets[program]; // el café siempre pide comprobante
       const usesTicket = mode !== 'off';
       let ok = true;
       if (usesTicket && mode === 'required' && !ticketVal()) ok = false;
@@ -563,8 +562,8 @@ async function tabAjustes(root, body, errors = {}, draft = null) {
     <div class="field${bad('habituales.goal')}"><label for="f-hgoal">Sellos para el café gratis</label>
       <input id="f-hgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.habituales.goal)}">
       <small>Cada visita con compra suma un sello. Al llegar a la meta el café se desbloquea y se entrega en la próxima visita con compra.</small>${err('habituales.goal')}</div>
-    <div class="check-row"><input type="checkbox" id="f-sameday"${cfg.habituales.sameDayRedeem === true ? ' checked' : ''}> <label for="f-sameday">Permitir entregar el café el mismo día del último sello</label></div>
-    <small>Apagado (lo normal): el café se entrega desde otro día natural, hora de Caracas. Enciéndelo solo si Lusitana lo decide así o para hacer pruebas.</small>${err('habituales.sameDayRedeem')}
+    <div class="check-row"><input type="checkbox" id="f-sameday"${cfg.habituales.sameDayRedeem !== false ? ' checked' : ''}> <label for="f-sameday">Permitir entregar el café en la undécima compra aunque sea el mismo día del último sello</label></div>
+    <small>Encendido (lo acordado): basta un comprobante distinto y válido. Apagado: el café se entrega desde otro día natural, hora de Caracas.</small>${err('habituales.sameDayRedeem')}
     <h2>${esc(PROGRAMS.mecanicos.name)}</h2>
     <div class="field${bad('mecanicos.goal')}"><label for="f-mgoal">Sellos para el premio</label>
       <input id="f-mgoal" type="number" inputmode="numeric" min="${LIMITS.goalMin}" max="${LIMITS.goalMax}" step="1" value="${esc(cfg.mecanicos.goal)}">

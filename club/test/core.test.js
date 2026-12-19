@@ -6,6 +6,8 @@ import {
   applyEvent, summarize, historyOf, matchesQuery, normalizePhone, parseRefs, formatRefs, hasAccess, migrateDb, redeemWaits, visitDay,
 } from '../js/core.js';
 
+// Entregar el café siempre pide un comprobante: cada prueba usa uno nuevo salvo que indique otro.
+let tkN = 0; const tk = () => `CAFE-${++tkN}`;
 const cfg = {
   tickets: { habituales: 'off', mecanicos: 'off', series: false }, // los comprobantes se prueban aparte, más abajo
   // Casi todas las pruebas viven en un solo día simulado: aquí se permite canjear el mismo día.
@@ -122,7 +124,7 @@ test('habituales: con el café pendiente la tarjeta lo conserva y no suma más',
 
 test('habituales: confirmar la entrega devuelve la tarjeta a cero', () => {
   let c = habitual(fresh(), 10);
-  c = ev(c, { program: 'habituales', type: 'redeem' });
+  c = ev(c, { program: 'habituales', type: 'redeem', ticket: tk() });
   const s = S(c, 'habituales');
   assert.equal(s.filled, 0); assert.equal(s.ready, false); assert.equal(s.redemptions, 1);
   c = habitual(c, 1);
@@ -130,13 +132,13 @@ test('habituales: confirmar la entrega devuelve la tarjeta a cero', () => {
 });
 
 test('habituales: no se puede canjear antes de la meta', () => {
-  assert.throws(() => ev(habitual(fresh(), 9), { program: 'habituales', type: 'redeem' }), { code: 'NOT_READY' });
+  assert.throws(() => ev(habitual(fresh(), 9), { program: 'habituales', type: 'redeem', ticket: tk() }), { code: 'NOT_READY' });
 });
 
 test('habituales: la compra no necesita "repuestos válidos" y el canje se hace en una compra que se gasta en él', () => {
   let c = habitual(fresh(), 10);
   const before = S(c, 'habituales').totalPurchases;
-  c = ev(c, { program: 'habituales', type: 'redeem' });
+  c = ev(c, { program: 'habituales', type: 'redeem', ticket: tk() });
   const done = c.events.at(-1);
   assert.equal(done.consumedPurchase, true, 'la visita del canje se gastó en el café');
   assert.deepEqual([done.after.stamps, S(c, 'habituales').filled], [0, 0], 'no suma sello al ciclo siguiente');
@@ -147,9 +149,9 @@ test('habituales: la compra no necesita "repuestos válidos" y el canje se hace 
 
 const DAY = 24 * 3600 * 1000;
 const T0 = Date.UTC(2026, 11, 18, 15, 0); // 11:00 en Caracas
-const cfgNext = { ...cfg, habituales: { goal: 10 } }; // sin permiso para canjear el mismo día
+const cfgNext = { ...cfg, habituales: { goal: 10, sameDayRedeem: false } }; // el administrador exige otro día natural
 const stampsAt = (c, n, t) => { for (let i = 0; i < n; i++) c = applyEvent(c, cfgNext, { program: 'habituales', type: 'purchase', now: t + i * 1000 }); return c; };
-const at = (c, t, args = {}) => applyEvent(c, cfgNext, { program: 'habituales', type: 'redeem', now: t, ...args });
+const at = (c, t, args = {}) => applyEvent(c, cfgNext, { program: 'habituales', type: 'redeem', ticket: tk(), now: t, ...args });
 
 test('habituales: el décimo sello desbloquea el café pero no se entrega el mismo día', () => {
   const c = stampsAt(fresh(), 10, T0);
@@ -188,7 +190,7 @@ test('habituales: el día cuenta en hora de Caracas (cambia a las 00:00 allí, n
 test('habituales: con el permiso de Ajustes el café puede entregarse el mismo día', () => {
   const c = stampsAt(fresh(), 10, T0);
   const abierto = { ...cfgNext, habituales: { goal: 10, sameDayRedeem: true } };
-  assert.equal(applyEvent(c, abierto, { program: 'habituales', type: 'redeem', now: T0 + 1000 }).events.at(-1).type, 'redeem');
+  assert.equal(applyEvent(c, abierto, { program: 'habituales', type: 'redeem', ticket: tk(), now: T0 + 1000 }).events.at(-1).type, 'redeem');
 });
 
 test('habituales: anular el último sello y volver a sellar mueve el desbloqueo al momento real', () => {
@@ -318,7 +320,7 @@ test('los sellos de cada club no se mezclan', () => {
 test('canjear en un club no toca el otro', () => {
   let c = activate(fresh());
   c = habitual(c, 10); c = mec(c, 3);
-  c = ev(c, { program: 'habituales', type: 'redeem' });
+  c = ev(c, { program: 'habituales', type: 'redeem', ticket: tk() });
   assert.equal(S(c, 'habituales').filled, 0);
   assert.equal(S(c, 'mecanicos').filled, 3);
 });
@@ -336,16 +338,16 @@ test('mismo identificador = mismo movimiento: un reintento no duplica el sello',
 
 test('mismo identificador de canje: no se entrega dos veces', () => {
   let c = habitual(fresh(), 10);
-  const a = applyEvent(c, cfg, { program: 'habituales', type: 'redeem', id: 'op-r', now: 20000 });
-  const b = applyEvent(a, cfg, { program: 'habituales', type: 'redeem', id: 'op-r', now: 20100 });
+  const a = applyEvent(c, cfg, { program: 'habituales', type: 'redeem', ticket: tk(), id: 'op-r', now: 20000 });
+  const b = applyEvent(a, cfg, { program: 'habituales', type: 'redeem', ticket: tk(), id: 'op-r', now: 20100 });
   assert.equal(b, a);
   assert.equal(S(b, 'habituales').redemptions, 1);
 });
 
 test('un canje repetido con otro identificador falla (ya no hay premio)', () => {
   let c = habitual(fresh(), 10);
-  c = applyEvent(c, cfg, { program: 'habituales', type: 'redeem', id: 'a', now: 20000 });
-  assert.throws(() => applyEvent(c, cfg, { program: 'habituales', type: 'redeem', id: 'b', now: 20001 }), { code: 'NOT_READY' });
+  c = applyEvent(c, cfg, { program: 'habituales', type: 'redeem', ticket: tk(), id: 'a', now: 20000 });
+  assert.throws(() => applyEvent(c, cfg, { program: 'habituales', type: 'redeem', ticket: tk(), id: 'b', now: 20001 }), { code: 'NOT_READY' });
 });
 
 test('el mismo identificador en una anulación tampoco anula dos veces', () => {
@@ -366,7 +368,7 @@ test('anular quita el último movimiento del club y deja rastro', () => {
 
 test('anular un canje devuelve el premio disponible', () => {
   let c = habitual(fresh(), 10);
-  c = ev(c, { program: 'habituales', type: 'redeem' });
+  c = ev(c, { program: 'habituales', type: 'redeem', ticket: tk() });
   c = ev(c, { program: 'habituales', type: 'void' });
   const s = S(c, 'habituales');
   assert.equal(s.ready, true); assert.equal(s.filled, 10); assert.equal(s.redemptions, 0);
@@ -398,7 +400,7 @@ test('cambiar la meta no rompe tarjetas a medias ni canjes ya hechos', () => {
   const s = summarize(c, 'habituales', nueva);
   assert.equal(s.ready, true, 'con la meta nueva ya está completa');
   assert.equal(s.filled, 5);
-  const redeemed = applyEvent(c, nueva, { program: 'habituales', type: 'redeem', now: 50000 });
+  const redeemed = applyEvent(c, nueva, { program: 'habituales', type: 'redeem', ticket: tk(), now: 50000 });
   assert.equal(redeemed.events.at(-1).goal, 5);
   assert.equal(summarize(redeemed, 'habituales', nueva).filled, 0);
 });
@@ -642,4 +644,54 @@ test('comprobante: repetir en otra tarjeta el ticket de un canje no entrega prem
   // y en la tarjeta que canjeó, ese ticket no suma el sello 1 del ciclo siguiente
   assert.equal(codeOf(() => buy(a, config, 'mecanicos', 'R6')), 'DUPLICATE_TICKET');
   assert.equal(S(a, 'mecanicos').stamps, 0);
+});
+
+/* ---- café en la undécima compra, también el mismo día, siempre con un comprobante distinto y válido */
+
+test('café: la configuración por defecto lo permite el mismo día, y pide comprobante aunque Habituales no lo pida', () => {
+  assert.equal(DEFAULT_CONFIG.habituales.sameDayRedeem, true);
+  for (const modo of ['off', 'optional', 'required']) {
+    const config = { ...cfg, habituales: { goal: 10 }, tickets: { habituales: modo, mecanicos: 'required', series: false } };
+    let c = fresh();
+    for (let i = 1; i <= 10; i++) c = applyEvent(c, config, { program: 'habituales', type: 'purchase', ticket: modo === 'off' ? '' : `H${i}`, now: 100 + i });
+    assert.equal(summarize(c, 'habituales', config).ready, true, `${modo}: el décimo sello desbloquea el café`);
+    assert.equal(codeOf(() => applyEvent(c, config, { program: 'habituales', type: 'redeem', now: 200 })), 'TICKET_REQUIRED', `${modo}: sin comprobante no se entrega`);
+    assert.equal(codeOf(() => applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: '   ', now: 201 })), 'TICKET_REQUIRED');
+  }
+});
+
+test('café: undécima compra el mismo día con otro comprobante: se entrega, vuelve a cero y no suma sello', () => {
+  const config = { ...cfg, habituales: { goal: 10 }, tickets: { habituales: 'required', mecanicos: 'required', series: false } };
+  let c = fresh();
+  for (let i = 1; i <= 10; i++) c = applyEvent(c, config, { program: 'habituales', type: 'purchase', ticket: `H${i}`, now: 1000 + i });
+  // el mismo comprobante del décimo sello no sirve para el café
+  assert.equal(codeOf(() => applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: 'h10', now: 1500 })), 'DUPLICATE_TICKET');
+  assert.equal(summarize(c, 'habituales', config).ready, true, 'sigue el premio disponible');
+  // un comprobante que ya está en otra tarjeta tampoco
+  const other = (series, t) => (t === 'AJENO' ? { name: 'Otra', ts: 1, by: 'Caja' } : null);
+  assert.equal(codeOf(() => applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: 'ajeno', now: 1501, otherCard: other })), 'TICKET_OTHER_CARD');
+  // uno distinto y válido, minutos después y el mismo día: se entrega
+  const done = applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: 'H11', id: 'cafe-1', now: 1600 });
+  const last = done.events.at(-1);
+  assert.deepEqual([last.type, last.consumedPurchase, last.after.stamps, last.ticket], ['redeem', true, 0, 'H11']);
+  assert.equal(summarize(done, 'habituales', config).stamps, 0, 'la tarjeta vuelve a cero: la undécima compra no suma sello');
+  // repetir el comprobante del café: ni otro café ni sello en el ciclo nuevo
+  assert.equal(codeOf(() => applyEvent(done, config, { program: 'habituales', type: 'purchase', ticket: 'h11', now: 1700 })), 'DUPLICATE_TICKET');
+  assert.equal(codeOf(() => applyEvent(done, config, { program: 'habituales', type: 'redeem', ticket: 'H11', now: 1701 })), 'DUPLICATE_TICKET');
+  assert.equal(summarize(done, 'habituales', config).stamps, 0);
+  // reintento del mismo canje (mismo identificador): no se duplica
+  assert.equal(applyEvent(done, config, { program: 'habituales', type: 'redeem', ticket: 'H11', id: 'cafe-1', now: 1800 }), done);
+  // la compra siguiente, con otro comprobante, es el sello 1
+  const next = applyEvent(done, config, { program: 'habituales', type: 'purchase', ticket: 'H12', now: 1900 });
+  assert.equal(summarize(next, 'habituales', config).stamps, 1);
+});
+
+test('café: con serie o caja, la undécima compra también la pide', () => {
+  const config = { ...cfg, habituales: { goal: 10 }, tickets: { habituales: 'optional', mecanicos: 'required', series: true } };
+  let c = fresh();
+  for (let i = 1; i <= 10; i++) c = applyEvent(c, config, { program: 'habituales', type: 'purchase', ticket: `${i}`, series: 'A', now: 1000 + i });
+  assert.equal(codeOf(() => applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: '11', now: 2000 })), 'SERIES_REQUIRED');
+  assert.equal(codeOf(() => applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: '010', series: 'a', now: 2001 })), 'DUPLICATE_TICKET', 'el 10 de la caja A ya está usado');
+  assert.equal(applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: '11', series: 'A', now: 2002 }).events.at(-1).type, 'redeem');
+  assert.equal(applyEvent(c, config, { program: 'habituales', type: 'redeem', ticket: '10', series: 'B', now: 2003 }).events.at(-1).type, 'redeem', 'el mismo número en otra caja es otro comprobante');
 });

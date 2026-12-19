@@ -95,8 +95,8 @@ const ok = (dev, m) => console.log(`  ✓ [${dev}] ${m}`);
       for (let i = 1; i <= 3; i++) await press('habituales', 'purchase');
       await S.waitForSelector('.prog[data-program=habituales] [data-act=redeem]');
       assert.equal(await filled(S, 'habituales'), 3);
-      assert.equal(await S.locator('.prog[data-program=habituales] [data-act=redeem]').isDisabled(), true, 'el café no se entrega el mismo día del último sello');
-      assert.match(await S.textContent('.prog[data-program=habituales] [data-wait]'), /próxima visita con compra/);
+      assert.equal(await S.locator('.prog[data-program=habituales] [data-wait]').count(), 0, 'no se exige otro día natural');
+      assert.equal(await S.locator('.prog[data-program=habituales] [data-act=redeem]').isDisabled(), true, 'sin comprobante distinto no se entrega el café');
       for (let i = 1; i <= 2; i++) {
         await settle(); await S.check('#valid-mec'); await S.fill('#f-ticket', `V${n}${dev.length}${i}`); await press('mecanicos', 'purchase');
       }
@@ -167,10 +167,8 @@ const ok = (dev, m) => console.log(`  ✓ [${dev}] ${m}`);
       await S.fill('#f-ticket', `CANJE${n}${dev.length}`); await S.check('#valid-mec');
       await press('mecanicos', 'redeem'); await sleep(300);
       await S.waitForFunction(() => document.querySelectorAll('.prog[data-program=mecanicos] .slot.on').length === 0, null, { timeout: 6000 });
-      // La undécima visita es otro día: se atrasa lo registrado y se vuelve a abrir la ficha.
-      { const c = await stack.pool.connect(); try { await c.query('begin'); await c.query('set local session_replication_role = replica'); await c.query("update club.events set ts = ts - interval '1 day' where code = $1", [code]); await c.query('commit'); } finally { c.release(); } }
-      await S.reload(); await S.waitForSelector('#lookup'); await S.fill('#f-code', code); await S.click('#lookup button[type=submit]'); await S.waitForSelector('.client');
-      assert.equal(await S.locator('.prog[data-program=habituales] [data-wait]').count(), 0);
+      // La undécima compra entrega el café aunque sea el mismo día, con un comprobante distinto.
+      await S.fill('#f-ticket', `CAFE${n}${dev.length}`);
       await press('habituales', 'redeem'); await S.waitForFunction(() => document.querySelectorAll('.prog[data-program=habituales] .slot.on').length === 0, null, { timeout: 6000 });
       await C.goto(stack.origin + '/'); await C.waitForSelector('.tabs.two'); await C.click('.tabs [data-program=mecanicos]'); await C.waitForSelector('.placa.mec');
       assert.equal(await C.locator('.slot.on').count(), 0); assert.equal(await C.locator('.gift.ready').count(), 0);

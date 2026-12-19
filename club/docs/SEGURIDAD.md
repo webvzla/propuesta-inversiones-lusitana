@@ -99,3 +99,11 @@ Todo esto se hace en los paneles; yo no puedo hacerlo desde aquí ni contrato na
 - **Fuera de alcance.** `club_get_config` es público y lleva las metas y el regalo de ambos clubes (el registro los explica a cualquiera); no son datos de ningún cliente.
 - **Pruebas:** `test/db/db.test.mjs` (dos pruebas nuevas), `test/db/rollback.test.mjs` (reversión y reaplicación), `test/e2e-api.cjs` paso 6a.
 - **Reversión y copia:** `supabase/rollback/BACKUP-antes-de-hide-mechanic.md`. La web desplegada (Worker versión 8) funciona igual con o sin esta migración, así que no hay que redesplegar.
+
+## Café en la undécima compra, también el mismo día — migración 5 (`20261221000000_club_same_day_redeem.sql`)
+
+- **Regla.** El décimo sello desbloquea el café; la undécima compra lo entrega, aunque sea el mismo día, siempre que traiga un comprobante distinto y válido. Esa compra se gasta en el café: la tarjeta vuelve a cero y no suma sello al ciclo siguiente.
+- **Comprobante obligatorio para el café.** Aunque en las compras normales de Habituales el comprobante sea opcional (o esté apagado), el canje del café lo exige siempre (`TICKET_REQUIRED`), y la serie o caja si Lusitana la usa. Se valida y se reserva igual que los demás: si ya está en esta tarjeta, `DUPLICATE_TICKET`; si está en otra, `TICKET_OTHER_CARD`; reintentos con el mismo identificador de acción no duplican nada. Dos cajas a la vez: solo un café por tarjeta y un comprobante solo vale en una.
+- **Límite que conviene conocer.** El comprobante del décimo sello solo distingue esa compra de la undécima si el sello se registró con comprobante. Si Lusitana deja los comprobantes de Habituales como «opcionales» y no los escribe, el café exige uno, pero no puede comprobar que sea de otra compra distinta a la del sello. Por eso va en la hoja de preguntas pedirlos siempre.
+- **Interruptor.** `habituales_same_day_redeem` pasa a «verdadero» por defecto y en la fila actual; el administrador puede volver a exigir otro día natural en Ajustes (entonces vuelve `SAME_VISIT`).
+- **Reversión y copia:** `supabase/rollback/BACKUP-antes-de-same-day-redeem.md`. La web anterior (Worker versión 8) funciona con la base nueva: solo vería rechazos por comprobante si intenta entregar el café sin él.

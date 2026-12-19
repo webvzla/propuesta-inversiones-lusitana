@@ -47,7 +47,7 @@ Qué hay en el repositorio:
 
 Las reglas de `js/core.js` están repetidas en el servidor y una prueba compara 400 operaciones al azar en ambos
 (mismos errores, mismos sellos). Habituales: 10 sellos; el décimo **desbloquea** el café, que se entrega en una visita posterior
-(otro día natural en Caracas, error `SAME_VISIT` si es el mismo día; interruptor `habituales_same_day_redeem`),
+(en la undécima compra, aunque sea el mismo día, con un comprobante distinto y válido, siempre obligatorio para el café; si el administrador apaga `habituales_same_day_redeem` se exige otro día natural en Caracas y el servidor responde `SAME_VISIT`),
 sin más sellos hasta entregarlo. Mecánicos: acceso activado, compra con repuestos de café o rebanadoras, 5 sellos, y la **sexta
 compra válida es el canje** (referencia autorizada, no suma al ciclo siguiente).
 
