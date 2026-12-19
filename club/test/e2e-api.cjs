@@ -200,6 +200,51 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.equal(await cardStamps('mecanicos'), 1, 'la sexta compra no suma al ciclo nuevo');
     ok('la compra siguiente es el sello 1 (la sexta se usó en el canje)');
 
+    console.log('6a. Quitar y devolver el acceso de mecánico: la pestaña va y viene, el historial se queda');
+    // el teléfono del cliente está mirando Mecánicos con 1 sello cuando el personal retira el acceso
+    const mecEvents = async () => (await stack.pool.query("select count(*)::int n from club.events where code = $1 and program = 'mecanicos'", [code])).rows[0].n;
+    const mecBefore = await mecEvents();
+    const mecPurchasesBefore = (await stack.pool.query("select count(*)::int n from club.events where code = $1 and program = 'mecanicos' and type = 'purchase'", [code])).rows[0].n;
+    await S.click('[data-tab=clientes]'); await S.click('[data-tab=registrar]'); await S.waitForSelector('#lookup'); await openCustomer(code);
+    await press('mecanicos', 'deactivate');
+    await S.waitForSelector('.prog[data-program=mecanicos] [data-act=activate]');
+    assert.equal((await stack.pool.query('select mechanic_active from club.customers where code = $1', [code])).rows[0].mechanic_active, false);
+    await P.evaluate(() => dispatchEvent(new Event('focus')));         // sin recargar: la tarjeta se actualiza al volver a verse
+    await P.waitForFunction(() => !document.querySelector('.tabs') && !document.querySelector('.placa.mec'), null, { timeout: 6000 });
+    assert.equal(await P.locator('.tabs').count(), 0, 'sin acceso no hay pestañas');
+    assert.equal(await P.locator('.placa').count(), 1, 'queda solo la tarjeta de Habituales');
+    assert.match(await P.textContent('.placa'), /Habituales|Clientes/i);
+    await shot(P, '05-sin-acceso-mecanico');
+    ok('al retirar el acceso, el teléfono (sin recargar) deja solo la tarjeta de Habituales y sin pestañas');
+    await P.reload(); await P.waitForSelector('.placa');
+    assert.equal(await P.locator('.tabs').count(), 0, 'tras recargar tampoco aparece la pestaña');
+    assert.equal(await mecEvents(), mecBefore + 1, 'el historial de Mecánicos sigue completo; solo se añade el aviso de desactivación');
+    const purchases = async () => (await stack.pool.query("select count(*)::int n from club.events where code = $1 and program = 'mecanicos' and type = 'purchase'", [code])).rows[0].n;
+    assert.equal(await purchases(), mecPurchasesBefore, 'las compras de Mecánicos siguen en la base');
+    ok('el historial y los sellos de Mecánicos siguen guardados en el servidor');
+    // el servidor, no solo la pantalla: sin acceso no entra ninguna compra de Mecánicos, venga de quien venga
+    const tryCall = (page, role, body) => page.evaluate(async ({ role, body }) => {
+      const tok = JSON.parse(localStorage.getItem(`lusitana-club:auth:${role}`)).access_token;
+      const r = await fetch('/rest/v1/rpc/club_add_event', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: JSON.stringify(body) });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    }, { role, body });
+    const base = { p_code: code, p_program: 'mecanicos', p_type: 'purchase', p_valid: true };
+    const byStaff = await tryCall(S, 'personal', { ...base, p_op: 'opSINACCESO0001', p_ticket: 'SIN-ACCESO-1' });
+    assert.equal(byStaff.body?.message, 'NO_ACCESS', 'el personal tampoco puede sumar a quien no tiene acceso: ' + JSON.stringify(byStaff));
+    const byClient = await tryCall(P, 'cliente', { ...base, p_op: 'opSINACCESO0002', p_ticket: 'SIN-ACCESO-2' });
+    assert.equal(byClient.body?.message, 'NOT_STAFF', 'el propio cliente no puede registrarse compras: ' + JSON.stringify(byClient));
+    assert.equal(await mecEvents(), mecBefore + 1, 'ninguna compra nueva en Mecánicos');
+    ok('el servidor rechaza compras de Mecánicos sin acceso (NO_ACCESS) y las del propio cliente (NOT_STAFF)');
+    // el personal vuelve a activar: la pestaña regresa con los mismos sellos
+    await press('mecanicos', 'activate');
+    await S.waitForSelector('.prog[data-program=mecanicos] [data-act=purchase]');
+    await P.evaluate(() => dispatchEvent(new Event('focus')));
+    await P.waitForSelector('.tabs [data-program=mecanicos]', { timeout: 6000 });
+    assert.equal(await cardStamps('mecanicos'), 1, 'al volver el acceso reaparece el sello del ciclo');
+    ok('al devolver el acceso reaparecen las dos pestañas con el mismo progreso');
+    await P.click('.tabs [data-program=habituales]'); await P.waitForSelector('.placa:not(.mec)');
+    await S.click('[data-tab=clientes]'); await S.click('[data-tab=registrar]'); await S.waitForSelector('#lookup'); await openCustomer(code);
+
     console.log('6b. Dos cajas registran a la vez el MISMO comprobante en la misma tarjeta');
     const box2 = await newPhone('caja-2', 'Pixel 7'); const S2 = box2.page;
     await login(S2, ACCOUNTS.staff2); await S2.waitForSelector('#lookup');
