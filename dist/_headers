@@ -24,9 +24,7 @@
 /assets/vendor/*
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/piezas/*
-  Cache-Control: public, max-age=604800
-
+# Las fotos de piezas (assets/piezas/*.webp) ya casan con /assets/*.webp: una regla propia duplicaría la cabecera.
 /assets/*.jpg
   Cache-Control: public, max-age=604800
 

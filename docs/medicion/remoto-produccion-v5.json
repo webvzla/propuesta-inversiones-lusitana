@@ -1,0 +1,209 @@
+{
+ "sitio": "https://propuesta-inversiones-lusitana.franduartedesousa.workers.dev",
+ "fecha": "2026-12-25T19:29:00.076Z",
+ "paginas": {
+  "/": {
+   "status": 200,
+   "h": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "cf-cache-status": "HIT",
+    "cf-ray": "a6fa4089fb8905a6-IAD",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://asnzoseboxzazxsutrad.supabase.co; font-src 'self'; connect-src 'self' https://asnzoseboxzazxsutrad.supabase.co wss://asnzoseboxzazxsutrad.supabase.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "content-type": "text/html",
+    "cross-origin-opener-policy": "same-origin",
+    "date": "Fri, 25 Dec 2026 19:29:00 GMT",
+    "etag": "W/\"19f6aeb357f4bc33192b90d9a0ac8343\"",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=3k8iqW8wnGmdcOrr0IzL99dFhC45Qlc1WKHilZ8BMCp8DAEyKxZUsTrDMcMjaw9ToObAmwuFc%2B1BsPMhvOj6WHkkJZLoSeUAHBc6L7vCfcePe7JAwCWMGFjkPshDl4L0drVvUSbdDRPU6zLQo7XWApoMDerhC1iUgGFcFzLowYSvnqVHYwakWAkpJAq01Is%3D\"}]}",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=31536000",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "cache": "public, max-age=0, must-revalidate",
+   "etag": "W/\"19f6aeb357f4bc33192b90d9a0ac8343\""
+  },
+  "/molino": {
+   "status": 200,
+   "h": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "cf-cache-status": "HIT",
+    "cf-ray": "a6fa408a7c1705a6-IAD",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://asnzoseboxzazxsutrad.supabase.co; font-src 'self'; connect-src 'self' https://asnzoseboxzazxsutrad.supabase.co wss://asnzoseboxzazxsutrad.supabase.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "content-type": "text/html",
+    "cross-origin-opener-policy": "same-origin",
+    "date": "Fri, 25 Dec 2026 19:29:00 GMT",
+    "etag": "W/\"f13a61c231226cbfe2005022b65d8ea2\"",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=uaBKzD9Crc9GTQCmZftpzM70SQBrRTHqNQSU3oY2p%2FmpqOzlSUUtTXRYpnxFTErUOhgJfMzILfAnzAobaEuPRsst3Ye13d9YUagYad2Ksd7RxYTNBYtdLqv%2Bo79bfqKY%2FZGm1dWDIsApjRxY3WZDSThpuE2fSjBs%2BHJLI%2BgjaSqHAVHMwypQ4TP4mDDF%2FP8%3D\"}]}",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=31536000",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "cache": "public, max-age=0, must-revalidate",
+   "etag": "W/\"f13a61c231226cbfe2005022b65d8ea2\""
+  },
+  "/admin": {
+   "status": 200,
+   "h": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-store",
+    "cf-cache-status": "HIT",
+    "cf-ray": "a6fa408aec7105a6-IAD",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://asnzoseboxzazxsutrad.supabase.co; font-src 'self'; connect-src 'self' https://asnzoseboxzazxsutrad.supabase.co wss://asnzoseboxzazxsutrad.supabase.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "content-type": "text/html",
+    "cross-origin-opener-policy": "same-origin",
+    "date": "Fri, 25 Dec 2026 19:29:00 GMT",
+    "etag": "W/\"177cafd4e727f769dba9dc294b3045fa\"",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=jvu3GSoe8CFHUX1agjMzjKbaYynC7F%2F0WWlKAZnK2KhFtKNVlj%2BlwCbOHtSoGQprrIW%2BkQPARs5%2FnJaQQDnr70uGJoK1ySdYgcg8tfD%2Be4N2gsA%2FoKtBPDrAZVUZSW%2BOOyHyQLIm2c1fSPPv%2FdQyjbq3dlZmDbX0aHxen2b7HM54%2B1G9W94EiC1CeQ9yh08%3D\"}]}",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=31536000",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "x-robots-tag": "noindex, nofollow"
+   },
+   "cache": "no-store",
+   "etag": "W/\"177cafd4e727f769dba9dc294b3045fa\""
+  },
+  "/folleto": {
+   "status": 200,
+   "h": {
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "public, max-age=0, must-revalidate",
+    "cf-cache-status": "HIT",
+    "cf-ray": "a6fa408b7cdd05a6-IAD",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://asnzoseboxzazxsutrad.supabase.co; font-src 'self'; connect-src 'self' https://asnzoseboxzazxsutrad.supabase.co wss://asnzoseboxzazxsutrad.supabase.co; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "content-type": "text/html",
+    "cross-origin-opener-policy": "same-origin",
+    "date": "Fri, 25 Dec 2026 19:29:00 GMT",
+    "etag": "W/\"ae76fe1ae0db3390fe11cac478d8fb55\"",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=kx4i1dS11u0GWstzY8QEYiN2UFtlFqDmMLmYgRaJkr3avljwgcZt3J0BlIZAj3vqVpBeD01n6UUR7iStf20XXmi%2FhDWozdbUyLIIXwhox4inJzHF0yzTXj773v3qFEg%2FQqEp4qNLJ7Jzz7T%2BNEdiQR2aHqQad1wczX0NxWbIm50mDtjTUBPnGKGxamizU0M%3D\"}]}",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=31536000",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "cache": "public, max-age=0, must-revalidate",
+   "etag": "W/\"ae76fe1ae0db3390fe11cac478d8fb55\""
+  }
+ },
+ "activos": {
+  "/assets/apple-touch-icon.png": {
+   "status": 200,
+   "tipo": "image/png",
+   "cache": "public, max-age=604800",
+   "enc": null,
+   "bytes": 51574
+  },
+  "/assets/cafetera-poster.webp": {
+   "status": 200,
+   "tipo": "image/webp",
+   "cache": "public, max-age=604800",
+   "enc": null,
+   "bytes": 74174
+  },
+  "/assets/catalogo-respaldo.json": {
+   "status": 200,
+   "tipo": "application/json",
+   "cache": "public, max-age=0, must-revalidate",
+   "enc": "br",
+   "bytes": 15907
+  },
+  "/assets/favicon-192.png": {
+   "status": 200,
+   "tipo": "image/png",
+   "cache": "public, max-age=604800",
+   "enc": null,
+   "bytes": 69732
+  },
+  "/assets/favicon-32.png": {
+   "status": 200,
+   "tipo": "image/png",
+   "cache": "public, max-age=604800",
+   "enc": null,
+   "bytes": 3082
+  },
+  "/assets/fonts/bricolage-latin.woff2": {
+   "status": 200,
+   "tipo": "font/woff2",
+   "cache": "public, max-age=31536000, immutable",
+   "enc": null,
+   "bytes": 77836
+  },
+  "/assets/fonts/dmsans-latin.woff2": {
+   "status": 200,
+   "tipo": "font/woff2",
+   "cache": "public, max-age=31536000, immutable",
+   "enc": null,
+   "bytes": 62724
+  },
+  "/assets/logo.webp": {
+   "status": 200,
+   "tipo": "image/webp",
+   "cache": "public, max-age=604800",
+   "enc": null,
+   "bytes": 30846
+  },
+  "/assets/piezas/bomba-foto.webp": {
+   "status": 200,
+   "tipo": "image/webp",
+   "cache": "public, max-age=604800, public, max-age=604800",
+   "enc": null,
+   "bytes": 25604
+  }
+ },
+ "tiempos": {
+  "/": {
+   "ttfb": 54,
+   "total": 56,
+   "kb_descargados_descomprimidos": 67.7
+  },
+  "/molino": {
+   "ttfb": 46,
+   "total": 47,
+   "kb_descargados_descomprimidos": 21
+  },
+  "/assets/js/": {
+   "ttfb": 43,
+   "total": 43,
+   "kb_descargados_descomprimidos": 0
+  },
+  "/assets/piezas/bomba-foto.webp": {
+   "ttfb": 59,
+   "total": 75,
+   "kb_descargados_descomprimidos": 25
+  }
+ },
+ "fallos": [
+  "CSP sin 'unsafe-inline' en script-src — script-src permite unsafe-inline (¿versión antigua?)",
+  "CSP sin 'unsafe-inline' en script-src — script-src permite unsafe-inline (¿versión antigua?)",
+  "CSP sin 'unsafe-inline' en script-src — script-src permite unsafe-inline (¿versión antigua?)",
+  "CSP sin 'unsafe-inline' en script-src — script-src permite unsafe-inline (¿versión antigua?)",
+  "ETag presente y la petición condicional devuelve 304 — sin ETag"
+ ]
+}

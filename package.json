@@ -4,7 +4,9 @@
   "description": "Web de Inversiones Lusitana: portada con cafetera 3D, molino 3D, catálogo y panel de administración.",
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "build:pruebas": "node tools/build.mjs && node tools/pruebas.mjs",
+    "deploy:pruebas": "npm run build:pruebas && npx wrangler@4 deploy -c wrangler.pruebas.jsonc"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

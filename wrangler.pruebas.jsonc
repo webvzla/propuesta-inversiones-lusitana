@@ -1,0 +1,13 @@
+{
+  // Worker de PRUEBAS, independiente del de producción (propuesta-inversiones-lusitana).
+  // Solo archivos estáticos: sin código propio, sin enlaces (bindings) y sin coste adicional.
+  // Se despliega dist-pruebas/ (npm run build && npm run build:pruebas). Lleva noindex por cabecera.
+  // Usar SIEMPRE este archivo:  npx wrangler deploy -c wrangler.pruebas.jsonc
+  // (el wrangler.jsonc de la raíz es el de producción).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lusitana-web-pruebas",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./dist-pruebas" }
+}
