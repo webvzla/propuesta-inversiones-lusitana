@@ -1,0 +1,13 @@
+{
+  "name": "lusitana-web",
+  "private": true,
+  "description": "Web de Inversiones Lusitana: portada con cafetera 3D, molino 3D, catálogo y panel de administración.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.170.0"
+  }
+}

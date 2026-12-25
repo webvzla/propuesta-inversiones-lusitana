@@ -1,0 +1,589 @@
+{
+ "generado": "2026-12-16",
+ "categorias": [
+  {
+   "clave": "portafiltro",
+   "nombre": "Portafiltros",
+   "hash": "portafiltros",
+   "orden": 1
+  },
+  {
+   "clave": "junta",
+   "nombre": "Juntas de grupo",
+   "hash": "juntas",
+   "orden": 2
+  },
+  {
+   "clave": "ducha",
+   "nombre": "Duchas",
+   "hash": "duchas",
+   "orden": 3
+  },
+  {
+   "clave": "difusor",
+   "nombre": "Difusores",
+   "hash": "difusores",
+   "orden": 4
+  },
+  {
+   "clave": "caldera",
+   "nombre": "Calderas",
+   "hash": "calderas",
+   "orden": 5
+  },
+  {
+   "clave": "resistencia",
+   "nombre": "Resistencias",
+   "hash": "resistencias",
+   "orden": 6
+  },
+  {
+   "clave": "presostato",
+   "nombre": "Presostatos",
+   "hash": "presostatos",
+   "orden": 7
+  },
+  {
+   "clave": "interruptor",
+   "nombre": "Interruptores",
+   "hash": "interruptores",
+   "orden": 8
+  },
+  {
+   "clave": "bomba",
+   "nombre": "Bombas",
+   "hash": "bombas",
+   "orden": 9
+  },
+  {
+   "clave": "electrovalvula",
+   "nombre": "Electroválvulas",
+   "hash": "electrovalvulas",
+   "orden": 10
+  },
+  {
+   "clave": "manometro",
+   "nombre": "Manómetros",
+   "hash": "manometros",
+   "orden": 11
+  },
+  {
+   "clave": "vapor",
+   "nombre": "Vapor",
+   "hash": "vapor",
+   "orden": 12
+  },
+  {
+   "clave": "bandeja",
+   "nombre": "Bandejas",
+   "hash": "bandejas",
+   "orden": 13
+  },
+  {
+   "clave": "centralina",
+   "nombre": "Centralinas",
+   "hash": "centralinas",
+   "orden": 14
+  },
+  {
+   "clave": "manopla",
+   "nombre": "Manoplas",
+   "hash": "manoplas",
+   "orden": 15
+  },
+  {
+   "clave": "muela",
+   "nombre": "Muelas",
+   "hash": "muelas",
+   "orden": 16
+  },
+  {
+   "clave": "tamper",
+   "nombre": "Tampers",
+   "hash": "tampers",
+   "orden": 17
+  },
+  {
+   "clave": "motor",
+   "nombre": "Motores",
+   "hash": "motores",
+   "orden": 18
+  },
+  {
+   "clave": "valvula",
+   "nombre": "Válvulas",
+   "hash": "valvulas",
+   "orden": 19
+  }
+ ],
+ "productos": [
+  {
+   "id": "sn-pf",
+   "nombre": "Portafiltro Simonelli",
+   "descripcion": "Con mango negro y filtro. Consulta el modelo de tu máquina.",
+   "categoria": "portafiltro",
+   "marca": "Simonelli",
+   "compat": null,
+   "imagen": "assets/piezas/pf-simonelli-foto.webp",
+   "disponible": true,
+   "orden": 0,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "fa-pf",
+   "nombre": "Portafiltro Faema",
+   "descripcion": "Con mango negro y filtro, vista superior e inferior. Consulta el modelo de tu máquina.",
+   "categoria": "portafiltro",
+   "marca": "Faema",
+   "compat": null,
+   "imagen": "assets/piezas/pf-faema-foto.webp",
+   "disponible": true,
+   "orden": 1,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-rojo",
+   "nombre": "Interruptor basculante rojo 0/I",
+   "descripcion": "Marco negro. Consulta voltaje y medidas para tu máquina.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-rojo-foto.webp",
+   "disponible": true,
+   "orden": 2,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-verde",
+   "nombre": "Interruptor basculante verde 0/I",
+   "descripcion": "Marco negro. Consulta voltaje y medidas para tu máquina.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-verde-foto.webp",
+   "disponible": true,
+   "orden": 3,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-taza",
+   "nombre": "Interruptor rojo con símbolo de taza",
+   "descripcion": "Marco negro. Consulta voltaje y medidas para tu máquina.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-taza-foto.webp",
+   "disponible": true,
+   "orden": 4,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "bb-brida",
+   "nombre": "Bomba rotativa de paletas con brida de 3 tornillos",
+   "descripcion": "Cuerpo de latón con brida de fijación de 3 agujeros. Consulta caudal, presión y rosca para tu máquina.",
+   "categoria": "bomba",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/bomba-brida-foto.webp",
+   "disponible": true,
+   "orden": 5,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "bb-abraz",
+   "nombre": "Bomba rotativa de paletas con abrazadera",
+   "descripcion": "Cuerpo de latón sin brida de tornillos; se sujeta con abrazadera. Consulta caudal, presión y rosca para tu máquina.",
+   "categoria": "bomba",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/bomba-abrazadera-foto.webp",
+   "disponible": true,
+   "orden": 6,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "pm-mini",
+   "nombre": "Presostato miniatura",
+   "descripcion": "Cuerpo negro compacto con rosca de latón y dos terminales. Consulta presión de trabajo y rosca para tu máquina.",
+   "categoria": "presostato",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/presostato-mini-foto.webp",
+   "disponible": true,
+   "orden": 7,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "gm-cent",
+   "nombre": "Centralina de nivel con luz espía",
+   "descripcion": "Con luz espía de alarma. 230/240 Vac, 50/60 Hz; contactos K1-K2 de 8 A. Consulta que tu máquina use el mismo esquema de conexión.",
+   "categoria": "centralina",
+   "marca": "Giemme",
+   "compat": "Universal: para cualquier marca de máquina",
+   "imagen": "assets/piezas/centralina-giemme-foto.webp",
+   "disponible": true,
+   "orden": 8,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mn-negra",
+   "nombre": "Manopla negra",
+   "descripcion": "Plástico negro brillante con logotipo grabado. Consulta el diámetro del eje para tu máquina.",
+   "categoria": "manopla",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/manopla-foto.webp",
+   "disponible": true,
+   "orden": 9,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "rn-tubo",
+   "nombre": "Tubo de vapor Rancilio",
+   "descripcion": "Acero inoxidable cromado con tuerca de fijación y bola. Consulta el modelo de tu máquina.",
+   "categoria": "vapor",
+   "marca": "Rancilio",
+   "compat": null,
+   "imagen": "assets/piezas/tubo-vapor-rancilio-foto.webp",
+   "disponible": true,
+   "orden": 10,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mu-plana",
+   "nombre": "Juego de muelas planas para molino",
+   "descripcion": "Consulta el diámetro y el modelo de tu molino. Dientado fino y 3 agujeros de fijación.",
+   "categoria": "muela",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/muelas-planas-foto.webp",
+   "disponible": true,
+   "orden": 11,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mu-conica",
+   "nombre": "Juego de muelas cónicas (cono y anillos)",
+   "descripcion": "Consulta el modelo de tu molino. Incluye cono giratorio y dos anillos fijos.",
+   "categoria": "muela",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/muelas-conicas-foto.webp",
+   "disponible": true,
+   "orden": 12,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "tm-alu",
+   "nombre": "Tamper de aluminio",
+   "descripcion": "Consulta el diámetro de tu portafiltro. Base plana y mango ergonómico.",
+   "categoria": "tamper",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/tamper-foto.webp",
+   "disponible": true,
+   "orden": 13,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "tm-sop",
+   "nombre": "Soporte para tamper de acero inoxidable",
+   "descripcion": "Base de acero inoxidable cepillado; la foto muestra el tamper apoyado en el soporte.",
+   "categoria": "tamper",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/soporte-tamper-foto.webp",
+   "disponible": true,
+   "orden": 14,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mt-bomba",
+   "nombre": "Motor para bomba rotativa con soporte",
+   "descripcion": "Consulta voltaje y potencia. Con condensador, cable, soporte y abrazadera de acople.",
+   "categoria": "motor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/motor-bomba-foto.webp",
+   "disponible": true,
+   "orden": 15,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "vl-laton",
+   "nombre": "Válvula de latón con tuerca cromada",
+   "descripcion": "Consulta la función y las roscas para tu máquina. Cuerpo de latón con salida lateral.",
+   "categoria": "valvula",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/valvula-laton-foto.webp",
+   "disponible": true,
+   "orden": 16,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "vp-lanza",
+   "nombre": "Lanza de vapor cromada con boquilla",
+   "descripcion": "Consulta el modelo de tu máquina. Con bola de sujeción y boquilla de salida.",
+   "categoria": "vapor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/lanza-vapor-foto.webp",
+   "disponible": true,
+   "orden": 17,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-crema-onoff",
+   "nombre": "Interruptor basculante crema ON/OFF",
+   "descripcion": "Marco cromado. Consulta voltaje y medidas para tu máquina.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-crema-onoff-foto.webp",
+   "disponible": true,
+   "orden": 18,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-crema-liso",
+   "nombre": "Interruptor basculante crema con marco cromado",
+   "descripcion": "Tecla acanalada. Consulta voltaje y medidas para tu máquina.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-crema-liso-foto.webp",
+   "disponible": true,
+   "orden": 19,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-doble",
+   "nombre": "Pulsador doble verde I / rojo STOP",
+   "descripcion": "Marcha con testigo y paro. Consulta voltaje y medidas para tu máquina.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-doble-foto.webp",
+   "disponible": true,
+   "orden": 20,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-redondo",
+   "nombre": "Interruptor redondo negro con punto indicador",
+   "descripcion": "Consulta voltaje y diámetro de montaje.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-redondo-foto.webp",
+   "disponible": true,
+   "orden": 21,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "sw-pulsador-rojo",
+   "nombre": "Pulsador redondo rojo luminoso",
+   "descripcion": "Consulta voltaje y diámetro de montaje.",
+   "categoria": "interruptor",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/sw-pulsador-rojo-foto.webp",
+   "disponible": true,
+   "orden": 22,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mn-orman-blanco",
+   "nombre": "Manómetro doble Orman con bisel blanco",
+   "descripcion": "Presión de bomba y de caldera. Mod. A, clase 1.6. Consulta el diámetro de montaje.",
+   "categoria": "manometro",
+   "marca": "Orman",
+   "compat": null,
+   "imagen": "assets/piezas/man-orman-blanco-foto.webp",
+   "disponible": true,
+   "orden": 23,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mn-rect",
+   "nombre": "Manómetro rectangular cromado de 0 a 3 kg/cm²",
+   "descripcion": "Consulta las medidas de montaje y la rosca.",
+   "categoria": "manometro",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/man-rect-foto.webp",
+   "disponible": true,
+   "orden": 24,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "mn-orman-cromo",
+   "nombre": "Manómetro doble con bisel cromado (bomba y caldera)",
+   "descripcion": "Escalas de 0 a 16 bar (bomba) y de 0 a 2,5 bar (caldera). Mod. A, clase 1.6.",
+   "categoria": "manometro",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/man-orman-cromo-foto.webp",
+   "disponible": true,
+   "orden": 25,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "ev-rosca",
+   "nombre": "Electroválvula con bobina y conexión roscada",
+   "descripcion": "Consulta la tensión de la bobina y la rosca.",
+   "categoria": "electrovalvula",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/ev-rosca-foto.webp",
+   "disponible": true,
+   "orden": 26,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "ev-3vias",
+   "nombre": "Electroválvulas de 3 vías con cuerpo niquelado",
+   "descripcion": "Consulta la tensión de la bobina y las conexiones.",
+   "categoria": "electrovalvula",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/ev-3vias-foto.webp",
+   "disponible": true,
+   "orden": 27,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "ev-laton",
+   "nombre": "Electroválvulas con cuerpo de latón",
+   "descripcion": "Consulta la tensión de la bobina y las roscas.",
+   "categoria": "electrovalvula",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/ev-laton-foto.webp",
+   "disponible": true,
+   "orden": 28,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "rs-oval",
+   "nombre": "Resistencia de caldera con brida ovalada y 4 terminales",
+   "descripcion": "Consulta potencia y voltaje para tu máquina.",
+   "categoria": "resistencia",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/rs-oval-foto.webp",
+   "disponible": true,
+   "orden": 29,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "rs-redonda",
+   "nombre": "Resistencia de caldera con brida redonda y terminales de pala",
+   "descripcion": "Consulta potencia y voltaje para tu máquina.",
+   "categoria": "resistencia",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/rs-redonda-foto.webp",
+   "disponible": true,
+   "orden": 30,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "rs-cuadrada",
+   "nombre": "Resistencia de caldera con brida y junta, 2 terminales",
+   "descripcion": "Consulta potencia y voltaje para tu máquina.",
+   "categoria": "resistencia",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/rs-cuadrada-foto.webp",
+   "disponible": true,
+   "orden": 31,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "rs-6t",
+   "nombre": "Resistencia de caldera con brida de 6 tornillos y 3 terminales",
+   "descripcion": "Consulta potencia y voltaje para tu máquina.",
+   "categoria": "resistencia",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/rs-6t-foto.webp",
+   "disponible": true,
+   "orden": 32,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "rs-helicoidal",
+   "nombre": "Resistencia helicoidal de acero inoxidable",
+   "descripcion": "Consulta potencia, voltaje y rosca.",
+   "categoria": "resistencia",
+   "marca": null,
+   "compat": null,
+   "imagen": "assets/piezas/rs-helicoidal-foto.webp",
+   "disponible": true,
+   "orden": 33,
+   "ficha_url": null,
+   "ficha_nombre": null
+  },
+  {
+   "id": "as-pres",
+   "nombre": "Presostato Sirai P302",
+   "descripcion": "30 A. Regula la resistencia según la presión de la caldera.",
+   "categoria": "presostato",
+   "marca": "Astoria",
+   "compat": "Astoria CMA; también Faema (2231116597) y otras marcas",
+   "imagen": "assets/piezas/presostato-foto.webp",
+   "disponible": true,
+   "orden": 34,
+   "ficha_url": "https://www.1st-line.com/buy/sirai-pressure-switch/",
+   "ficha_nombre": "1st-line Equipment"
+  },
+  {
+   "id": "rn-bomba",
+   "nombre": "Cabezal de bomba rotativa",
+   "descripcion": "Incluye abrazadera, racores de 3/8\" y toma para manómetro.",
+   "categoria": "bomba",
+   "marca": "Rancilio",
+   "compat": "Rancilio con motor de bomba estándar (montaje con abrazadera)",
+   "imagen": "assets/piezas/bomba-foto.webp",
+   "disponible": true,
+   "orden": 35,
+   "ficha_url": "https://www.espressoparts.com/products/rancilio-nsf-rotary-pump-head",
+   "ficha_nombre": "Espresso Parts (EE. UU.)"
+  }
+ ]
+}
