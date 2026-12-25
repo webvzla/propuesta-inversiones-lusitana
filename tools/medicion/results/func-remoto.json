@@ -37,7 +37,7 @@
  {
   "n": "el catálogo viene de Supabase (GET 200 a catalogo_productos)",
   "ok": true,
-  "d": "[{\"m\":\"GET\",\"u\":\"https://asnzoseboxzazxsutrad.supabase.co/rest/v1/catalogo_categorias?select=clave,nombre,hash,orden&activa=eq.true&order=orden.asc\",\"st\":200},{\"m\":\"GET\",\"u\":\"https://asnzoseboxzazxsutrad.supabase.co/rest/v1/catalogo_productos?select=id,nombre,descripcion,categoria,marca,compat,imagen,disponible,orden,ficha_url,ficha_nombre&publicado=eq.true&order=orden.asc,creado.asc\",\"st\":200}]"
+  "d": "[{\"m\":\"GET\",\"u\":\"https://asnzoseboxzazxsutrad.supabase.co/rest/v1/catalogo_productos?select=id,nombre,descripcion,categoria,marca,compat,imagen,disponible,orden,ficha_url,ficha_nombre&publicado=eq.true&order=orden.asc,creado.asc\",\"st\":200},{\"m\":\"GET\",\"u\":\"https://asnzoseboxzazxsutrad.supabase.co/rest/v1/catalogo_categorias?select=clave,nombre,hash,orden&activa=eq.true&order=orden.asc\",\"st\":200}]"
  },
  {
   "n": "catálogo real cargado (36 productos; el respaldo tiene 36)",
@@ -93,6 +93,16 @@
   "n": "sin desbordamiento horizontal",
   "ok": true,
   "d": "390"
+ },
+ {
+  "n": "el logo grande NO se descarga al abrir la portada",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "el logo grande se carga al llegar a contacto",
+  "ok": true,
+  "d": ""
  },
  {
   "n": "catálogo en móvil muestra todos",

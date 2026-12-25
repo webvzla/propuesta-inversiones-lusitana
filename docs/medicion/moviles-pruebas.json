@@ -1,0 +1,329 @@
+{
+ "sitio": "https://lusitana-web-pruebas.franduartedesousa.workers.dev",
+ "filas": [
+  {
+   "vista": "iPhone SE 1.ª gen 320×568",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 16,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE 1.ª gen 320×568",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE 1.ª gen 320×568",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE 1.ª gen 320×568",
+   "pagina": "folleto",
+   "desborda": true,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Android pequeño 360×640",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 16,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Android pequeño 360×640",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Android pequeño 360×640",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Android pequeño 360×640",
+   "pagina": "folleto",
+   "desborda": true,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE / 8 375×667",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 16,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE / 8 375×667",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE / 8 375×667",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone SE / 8 375×667",
+   "pagina": "folleto",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 14/15 390×844",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 16,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 14/15 390×844",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 14/15 390×844",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 14/15 390×844",
+   "pagina": "folleto",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 15 Pro Max 430×932",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 16,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 15 Pro Max 430×932",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 15 Pro Max 430×932",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone 15 Pro Max 430×932",
+   "pagina": "folleto",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Pixel 7 412×915",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 16,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Pixel 7 412×915",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Pixel 7 412×915",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "Pixel 7 412×915",
+   "pagina": "folleto",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone horizontal 844×390",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 31,
+   "solapes": 0,
+   "fueraDePantalla": 2
+  },
+  {
+   "vista": "iPhone horizontal 844×390",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone horizontal 844×390",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPhone horizontal 844×390",
+   "pagina": "folleto",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad vertical 768×1024",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 30,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad vertical 768×1024",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad vertical 768×1024",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad vertical 768×1024",
+   "pagina": "folleto",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad horizontal 1024×768",
+   "pagina": "inicio",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 30,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad horizontal 1024×768",
+   "pagina": "molino",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad horizontal 1024×768",
+   "pagina": "admin",
+   "desborda": false,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  },
+  {
+   "vista": "iPad horizontal 1024×768",
+   "pagina": "folleto",
+   "desborda": true,
+   "errores": 0,
+   "zonasPequenas": 0,
+   "solapes": 0,
+   "fueraDePantalla": 0
+  }
+ ]
+}
