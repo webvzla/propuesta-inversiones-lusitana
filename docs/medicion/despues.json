@@ -1,0 +1,275 @@
+{
+ "iphone/inicio": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 1588,
+   "listoMs": 6831,
+   "fcp": 512,
+   "lcp": 512,
+   "cls": 0.0003,
+   "tbt": 4817,
+   "peticiones": 7,
+   "kb": 305
+  },
+  "porTipoKB": {
+   "html": 12,
+   "font": 140,
+   "js": 142,
+   "img": 12
+  },
+  "externas": [
+   "asnzoseboxzazxsutrad.supabase.co"
+  ],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/js/c-FWMG7KKR.js 131KB",
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/ 12KB",
+   "/assets/logo-sello.webp 12KB",
+   "/assets/js/catalogo-a6bb9c02.js 6KB"
+  ]
+ },
+ "iphone/molino": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 1552,
+   "listoMs": 4934,
+   "fcp": 404,
+   "lcp": 404,
+   "cls": 0.0009,
+   "tbt": 2971,
+   "peticiones": 6,
+   "kb": 292
+  },
+  "porTipoKB": {
+   "html": 5,
+   "font": 140,
+   "img": 12,
+   "js": 135
+  },
+  "externas": [],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/js/c-FWMG7KKR.js 131KB",
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/assets/logo-sello.webp 12KB",
+   "/molino 5KB",
+   "/assets/js/molino-HP4C4QA4.js 4KB"
+  ]
+ },
+ "iphone/admin": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 1541,
+   "listoMs": 1615,
+   "fcp": 336,
+   "lcp": 1440,
+   "cls": 0,
+   "tbt": 0,
+   "peticiones": 5,
+   "kb": 236
+  },
+  "porTipoKB": {
+   "html": 11,
+   "font": 140,
+   "img": 31,
+   "js": 54
+  },
+  "externas": [],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/assets/vendor/supabase.js 54KB",
+   "/assets/logo.webp 31KB",
+   "/admin 11KB"
+  ]
+ },
+ "pixel/inicio": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 1602,
+   "listoMs": 7000,
+   "fcp": 532,
+   "lcp": 532,
+   "cls": 0.0002,
+   "tbt": 4962,
+   "peticiones": 7,
+   "kb": 305
+  },
+  "porTipoKB": {
+   "html": 12,
+   "font": 140,
+   "img": 12,
+   "js": 142
+  },
+  "externas": [
+   "asnzoseboxzazxsutrad.supabase.co"
+  ],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/js/c-FWMG7KKR.js 131KB",
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/ 12KB",
+   "/assets/logo-sello.webp 12KB",
+   "/assets/js/catalogo-a6bb9c02.js 6KB"
+  ]
+ },
+ "pixel/molino": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 1559,
+   "listoMs": 5012,
+   "fcp": 408,
+   "lcp": 408,
+   "cls": 0,
+   "tbt": 3056,
+   "peticiones": 6,
+   "kb": 292
+  },
+  "porTipoKB": {
+   "html": 5,
+   "font": 140,
+   "img": 12,
+   "js": 135
+  },
+  "externas": [],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/js/c-FWMG7KKR.js 131KB",
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/assets/logo-sello.webp 12KB",
+   "/molino 5KB",
+   "/assets/js/molino-HP4C4QA4.js 4KB"
+  ]
+ },
+ "pixel/admin": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 1544,
+   "listoMs": 1624,
+   "fcp": 340,
+   "lcp": 1456,
+   "cls": 0,
+   "tbt": 0,
+   "peticiones": 5,
+   "kb": 236
+  },
+  "porTipoKB": {
+   "html": 11,
+   "font": 140,
+   "img": 31,
+   "js": 54
+  },
+  "externas": [],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/assets/vendor/supabase.js 54KB",
+   "/assets/logo.webp 31KB",
+   "/admin 11KB"
+  ]
+ },
+ "escritorio/inicio": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 102,
+   "listoMs": 4405,
+   "fcp": 124,
+   "lcp": 124,
+   "cls": 0,
+   "tbt": 4141,
+   "peticiones": 7,
+   "kb": 305
+  },
+  "porTipoKB": {
+   "html": 12,
+   "font": 140,
+   "img": 12,
+   "js": 142
+  },
+  "externas": [
+   "asnzoseboxzazxsutrad.supabase.co"
+  ],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/js/c-FWMG7KKR.js 131KB",
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/ 12KB",
+   "/assets/logo-sello.webp 12KB",
+   "/assets/js/catalogo-a6bb9c02.js 6KB"
+  ]
+ },
+ "escritorio/molino": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 55,
+   "listoMs": 2276,
+   "fcp": 80,
+   "lcp": 80,
+   "cls": 0,
+   "tbt": 2056,
+   "peticiones": 6,
+   "kb": 292
+  },
+  "porTipoKB": {
+   "html": 5,
+   "font": 140,
+   "img": 12,
+   "js": 135
+  },
+  "externas": [],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/js/c-FWMG7KKR.js 131KB",
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/assets/logo-sello.webp 12KB",
+   "/molino 5KB",
+   "/assets/js/molino-HP4C4QA4.js 4KB"
+  ]
+ },
+ "escritorio/admin": {
+  "n": 5,
+  "mediana": {
+   "cargaMs": 75,
+   "listoMs": 97,
+   "fcp": 64,
+   "lcp": 92,
+   "cls": 0,
+   "tbt": 0,
+   "peticiones": 5,
+   "kb": 236
+  },
+  "porTipoKB": {
+   "html": 11,
+   "font": 140,
+   "img": 31,
+   "js": 54
+  },
+  "externas": [],
+  "errores": [],
+  "fallos404": [],
+  "top": [
+   "/assets/fonts/bricolage-latin.woff2 77KB",
+   "/assets/fonts/dmsans-latin.woff2 62KB",
+   "/assets/vendor/supabase.js 54KB",
+   "/assets/logo.webp 31KB",
+   "/admin 11KB"
+  ]
+ }
+}

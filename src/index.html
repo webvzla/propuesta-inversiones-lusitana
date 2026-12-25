@@ -157,7 +157,7 @@ section{padding:6.5rem 0}
 .empty{grid-column:1/-1;padding:2.5rem;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
 
 /* CONTACTO */
-#contacto{padding:4.5rem 0 5rem}
+#contacto{padding:4.5rem 0 5rem;overflow-x:clip} /* el aro giratorio del sello sobresale unos px: se recorta aquí para que Safari del iPhone no deje desplazar de lado */
 .help{display:grid;grid-template-columns:1.4fr 1fr;gap:2rem;align-items:center;padding:2.2rem;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .help h2{font-size:clamp(1.55rem,2.8vw,2.1rem);font-weight:700;letter-spacing:-.01em}
 .help-lead{font-size:1.05rem;color:var(--ink2);margin-top:.7rem;max-width:520px}

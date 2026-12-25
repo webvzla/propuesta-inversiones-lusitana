@@ -1,0 +1,144 @@
+{
+ "movil/inicio": {
+  "puntuacion": {
+   "performance": 67,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 69
+  },
+  "fcp": 1183,
+  "lcp": 1183,
+  "tbt": 8050,
+  "cls": 0,
+  "si": 4432,
+  "tti": 9822,
+  "kb": 369,
+  "fallos": [
+   "speed-index (0.73)",
+   "total-blocking-time (0)",
+   "max-potential-fid (0)",
+   "errors-in-console (0)",
+   "interactive (0.28)",
+   "mainthread-work-breakdown (0)",
+   "bootup-time (0)",
+   "valid-source-maps (0)",
+   "unminified-javascript (0.5)",
+   "unused-javascript (0.5)",
+   "is-crawlable (0)",
+   "cache-insight (0.5)",
+   "image-delivery-insight (0.5)",
+   "network-dependency-tree-insight (0)"
+  ]
+ },
+ "movil/molino": {
+  "puntuacion": {
+   "performance": 68,
+   "accessibility": 100,
+   "best-practices": 100,
+   "seo": 69
+  },
+  "fcp": 663,
+  "lcp": 663,
+  "tbt": 6465,
+  "cls": 0,
+  "si": 3762,
+  "tti": 7527,
+  "kb": 352,
+  "fallos": [
+   "speed-index (0.84)",
+   "total-blocking-time (0)",
+   "max-potential-fid (0)",
+   "interactive (0.47)",
+   "mainthread-work-breakdown (0)",
+   "bootup-time (0)",
+   "valid-source-maps (0)",
+   "unminified-javascript (0.5)",
+   "unused-javascript (0.5)",
+   "is-crawlable (0)",
+   "cache-insight (0.5)",
+   "image-delivery-insight (0.5)",
+   "network-dependency-tree-insight (0)"
+  ]
+ },
+ "movil/admin": {
+  "puntuacion": {
+   "performance": 99,
+   "accessibility": 93,
+   "best-practices": 100,
+   "seo": 58
+  },
+  "fcp": 628,
+  "lcp": 2103,
+  "tbt": 4,
+  "cls": 0,
+  "si": 628,
+  "tti": 2103,
+  "kb": 238,
+  "fallos": [
+   "color-contrast (0)",
+   "unused-javascript (0)",
+   "meta-description (0)",
+   "is-crawlable (0)",
+   "cache-insight (0.5)",
+   "image-delivery-insight (0)",
+   "network-dependency-tree-insight (0)"
+  ]
+ },
+ "escritorio/inicio": {
+  "puntuacion": {
+   "performance": 67,
+   "accessibility": 100,
+   "best-practices": 96,
+   "seo": 69
+  },
+  "fcp": 236,
+  "lcp": 236,
+  "tbt": 1924,
+  "cls": 0,
+  "si": 1725,
+  "tti": 2321,
+  "kb": 369,
+  "fallos": [
+   "speed-index (0.74)",
+   "total-blocking-time (0)",
+   "max-potential-fid (0)",
+   "errors-in-console (0)",
+   "mainthread-work-breakdown (0)",
+   "bootup-time (0)",
+   "valid-source-maps (0)",
+   "unminified-javascript (0.5)",
+   "unused-javascript (0.5)",
+   "is-crawlable (0)",
+   "cache-insight (0.5)",
+   "image-delivery-insight (0.5)",
+   "network-dependency-tree-insight (0)"
+  ]
+ },
+ "escritorio/molino": {
+  "puntuacion": {
+   "performance": 70,
+   "accessibility": 100,
+   "best-practices": 100,
+   "seo": 69
+  },
+  "fcp": 178,
+  "lcp": 178,
+  "tbt": 1471,
+  "cls": 0,
+  "si": 1113,
+  "tti": 1829,
+  "kb": 352,
+  "fallos": [
+   "total-blocking-time (0.01)",
+   "max-potential-fid (0)",
+   "mainthread-work-breakdown (0)",
+   "valid-source-maps (0)",
+   "unminified-javascript (0.5)",
+   "unused-javascript (0.5)",
+   "is-crawlable (0)",
+   "cache-insight (0.5)",
+   "image-delivery-insight (0.5)",
+   "network-dependency-tree-insight (0)"
+  ]
+ }
+}

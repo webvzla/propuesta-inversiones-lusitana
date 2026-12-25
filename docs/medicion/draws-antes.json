@@ -1,0 +1,82 @@
+{
+ "iphone/inicio": {
+  "cores": 4,
+  "mem": 16,
+  "t0": {
+   "llamadas": 640,
+   "triangulos": 146722
+  },
+  "t0.3": {
+   "llamadas": 639,
+   "triangulos": 146134
+  },
+  "t0.6": {
+   "llamadas": 635,
+   "triangulos": 144810
+  },
+  "t1": {
+   "llamadas": 480,
+   "triangulos": 115852
+  }
+ },
+ "iphone/molino": {
+  "cores": 4,
+  "mem": 16,
+  "t0": {
+   "llamadas": 129,
+   "triangulos": 34746
+  },
+  "t0.3": {
+   "llamadas": 258,
+   "triangulos": 69492
+  },
+  "t0.6": {
+   "llamadas": 258,
+   "triangulos": 69492
+  },
+  "t1": {
+   "llamadas": 258,
+   "triangulos": 69492
+  }
+ },
+ "escritorio/inicio": {
+  "cores": 4,
+  "mem": 16,
+  "t0": {
+   "llamadas": 640,
+   "triangulos": 146722
+  },
+  "t0.3": {
+   "llamadas": 639,
+   "triangulos": 146134
+  },
+  "t0.6": {
+   "llamadas": 640,
+   "triangulos": 146722
+  },
+  "t1": {
+   "llamadas": 635,
+   "triangulos": 146610
+  }
+ },
+ "escritorio/molino": {
+  "cores": 4,
+  "mem": 16,
+  "t0": {
+   "llamadas": 129,
+   "triangulos": 34746
+  },
+  "t0.3": {
+   "llamadas": 258,
+   "triangulos": 69492
+  },
+  "t0.6": {
+   "llamadas": 258,
+   "triangulos": 69492
+  },
+  "t1": {
+   "llamadas": 258,
+   "triangulos": 69492
+  }
+ }
+}
