@@ -1,0 +1,9 @@
+{
+  // Reconstruido a partir de la configuración del Worker desplegado (versión 5, 2026-12-19).
+  // Es un Worker solo de archivos estáticos: sin código propio y sin enlaces (bindings).
+  // No se ha desplegado desde este archivo. Ver DESPLIEGUE.md antes de usarlo.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "propuesta-inversiones-lusitana",
+  "compatibility_date": "2026-12-16",
+  "assets": { "directory": "./" }
+}

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel del catálogo · Inversiones Lusitana</title>
+<link rel="icon" type="image/png" href="assets/favicon-32.png">
+<link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/dmsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-display:swap;src:url(assets/fonts/bricolage-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(assets/fonts/dmsans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url(assets/fonts/dmsans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+</style>
+<style>
+:root{--bg:#17181a;--surface:#1f2123;--field:#1b1d1f;--line:rgba(255,255,255,.10);--line2:rgba(255,255,255,.22);--ink:#f1f1ef;--ink2:#c9cbcd;--muted:#979a9e;--accent:#f2b51d;--ok:#4cc38a;--bad:#ff7a6b;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#fff;--surface:#f4f5f6;--field:#fff;--line:rgba(20,22,24,.12);--line2:rgba(20,22,24,.28);--ink:#17191b;--ink2:#3c4045;--muted:#5d6268;--accent:#c98f00;--ok:#13804f;--bad:#c4301f;color-scheme:light}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100vh}
+h1,h2{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+.wrap{width:min(900px,100% - 28px);margin:auto}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:.8rem;height:64px}
+header.top img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+header.top b{font-family:'Bricolage Grotesque';font-size:1.05rem;display:block;line-height:1.1}
+header.top small{color:var(--muted);font-size:.78rem}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;padding:.6rem 1.1rem;border-radius:10px;font-weight:600;border:1px solid var(--line2);background:transparent}
+.btn:hover{background:var(--surface)}
+a.btn{text-decoration:none;color:inherit}
+a.btn.main{color:#17120a}
+@media(max-width:520px){header.top small{display:none}header.top b{white-space:nowrap}header.top .wrap{gap:.5rem}}
+.btn.main{background:var(--accent);color:#17120a;border-color:transparent}
+.btn.main:hover{filter:brightness(1.08)}
+.btn.bad{color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:38px;padding:.35rem .8rem;font-size:.9rem}
+.btn:disabled{opacity:.55;cursor:default}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* login */
+#login{padding:2.5rem 0}
+#login .card{padding:1.5rem;max-width:420px;margin:auto}
+#login h1{font-size:1.6rem;margin-bottom:.4rem}
+#login p.s{color:var(--muted);margin-bottom:1.1rem}
+label.f{display:block;margin-bottom:.9rem;font-weight:600;font-size:.92rem}
+label.f span.o{font-weight:400;color:var(--muted)}
+input[type=text],input[type=email],input[type=password],input[type=search],select,textarea{width:100%;margin-top:.35rem;min-height:48px;padding:.65rem .8rem;border-radius:10px;border:1px solid var(--line2);background:var(--field);font-size:16px}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,.chk:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.links{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1rem;font-size:.92rem}
+.links button{color:var(--accent);text-decoration:underline;min-height:36px}
+.msg{margin:.8rem 0;padding:.7rem .9rem;border-radius:10px;font-size:.93rem;border:1px solid var(--line2)}
+.msg.err{color:var(--bad);border-color:var(--bad)}.msg.ok{color:var(--ok);border-color:var(--ok)}
+/* lista */
+#app{padding:1rem 0 6rem}
+.bar{display:grid;gap:.6rem;margin-bottom:1rem}
+@media(min-width:640px){.bar{grid-template-columns:1fr 220px}}
+.bar input,.bar select{margin-top:0}
+.count{color:var(--muted);font-size:.9rem;margin:.2rem 0 .8rem}
+.list{display:grid;gap:.7rem}
+.it{display:grid;grid-template-columns:84px 1fr;gap:.8rem;padding:.7rem}
+.it img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--line)}
+.it h3{font-size:1rem;font-family:'DM Sans';font-weight:600;line-height:1.25}
+.it .m{color:var(--muted);font-size:.84rem;margin:.1rem 0 .4rem}
+.tags{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem}
+.tag{font-size:.75rem;font-weight:600;padding:.15rem .5rem;border-radius:99px;border:1px solid var(--line2);color:var(--ink2)}
+.tag.off{color:var(--bad);border-color:var(--bad)}.tag.on{color:var(--ok);border-color:var(--ok)}
+.acts{display:flex;gap:.5rem;flex-wrap:wrap}
+.fab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:15;box-shadow:0 10px 26px -8px rgba(0,0,0,.55);min-height:54px;padding:.6rem 1.3rem;font-size:1.02rem}
+/* formulario */
+#editor{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+#editor .wrap{max-width:600px;padding:1rem 0 7rem}
+#editor h2{font-size:1.4rem;margin:.4rem 0 1rem}
+.foto{display:grid;grid-template-columns:130px 1fr;gap:.9rem;align-items:center;margin-bottom:1rem}
+.foto .pv{width:130px;height:130px;border-radius:12px;border:1px dashed var(--line2);background:#fff;display:grid;place-items:center;overflow:hidden;color:#777;font-size:.8rem;text-align:center}
+.foto .pv img{width:100%;height:100%;object-fit:contain}
+.chk{display:flex;align-items:center;gap:.8rem;padding:.8rem .9rem;border:1px solid var(--line2);border-radius:10px;margin-bottom:.7rem;min-height:56px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.chk small{display:block;color:var(--muted);font-weight:400}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:.7rem 0 max(.7rem,env(safe-area-inset-bottom))}
+.foot .wrap{max-width:600px;display:flex;gap:.6rem;padding:0}
+.foot .btn{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--bg);padding:.7rem 1.1rem;border-radius:10px;font-weight:600;z-index:60;max-width:90vw}
+.tabs{display:flex;gap:.4rem;overflow-x:auto;margin-bottom:1rem;border-bottom:1px solid var(--line)}
+.tab{padding:.7rem 1rem;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;min-height:46px}
+.tab.on{color:var(--ink);border-color:var(--accent)}
+.inl{display:flex;gap:.6rem;margin-bottom:1rem}.inl input{margin-top:0;flex:1}
+.row{display:flex;align-items:center;gap:.7rem;padding:.7rem .9rem;flex-wrap:wrap}.row b{flex:1;min-width:140px}.row small{color:var(--muted)}
+details.int{border:1px solid var(--line2);border-radius:10px;padding:.2rem .9rem .5rem;margin-bottom:.9rem}details.int summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.empty{text-align:center;color:var(--muted);padding:2.5rem 1rem}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="assets/logo.webp" alt=""><div><b>Panel del catálogo</b><small>Inversiones Lusitana</small></div>
+  <span class="sp"></span>
+  <a class="btn sm" href="index.html#catalogo" target="_blank" rel="noopener">Ver página</a>
+  <button class="btn sm" id="salir" hidden>Salir</button>
+</div></header>
+
+<!-- Entrar -->
+<main id="login" class="wrap" hidden>
+  <div class="card">
+    <h1 id="lTitulo">Entrar</h1>
+    <p class="s" id="lSub">Solo para el dueño y las personas autorizadas. Si es tu primera vez, usa “Olvidé mi contraseña / primera vez” con el correo que te invitaron.</p>
+    <form id="lForm" novalidate>
+      <label class="f">Correo<input id="lEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <label class="f" id="lPassWrap">Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="btn main" id="lBtn" type="submit" style="width:100%">Entrar</button>
+    </form>
+    <div id="lMsg"></div>
+    <div class="links"><button type="button" id="lOlvide">Olvidé mi contraseña / primera vez</button></div>
+  </div>
+</main>
+
+<!-- Nueva contraseña (al volver del correo) -->
+<main id="nueva" class="wrap" hidden>
+  <div class="card" style="padding:1.5rem;max-width:420px;margin:2.5rem auto">
+    <h1 style="font-size:1.5rem;margin-bottom:1rem">Elige tu contraseña</h1>
+    <form id="nForm"><label class="f">Nueva contraseña (mínimo 8)<input id="nPass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="btn main" style="width:100%" type="submit">Guardar</button></form><div id="nMsg"></div>
+  </div>
+</main>
+
+<!-- Sin permiso -->
+<main id="sinPermiso" class="wrap" hidden>
+  <div class="card" style="padding:1.5rem;max-width:480px;margin:2.5rem auto">
+    <h1 style="font-size:1.4rem;margin-bottom:.6rem">Tu cuenta no tiene permiso</h1>
+    <p style="color:var(--muted)" id="spTxt">Tu correo todavía no está autorizado para editar el catálogo. Pídele a quien administra la página que lo agregue y vuelve a entrar.</p>
+  </div>
+</main>
+
+<!-- Lista -->
+<main id="app" class="wrap" hidden>
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button class="tab on" role="tab" data-t="prod">Productos</button><button class="tab" role="tab" data-t="cat">Categorías</button><button class="tab" role="tab" data-t="mar">Marcas</button><button class="tab" role="tab" data-t="resp">Respaldo</button>
+  </nav>
+  <section id="tProd">
+  <div class="bar">
+    <input id="q" type="search" placeholder="Buscar producto…" aria-label="Buscar">
+    <select id="fc" aria-label="Categoría"></select>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="list" id="list"></div>
+  <button class="btn main fab" id="nuevo">＋ Agregar producto</button>
+  </section>
+  <section id="tCat" hidden>
+    <p class="count">Las categorías son los filtros de la página. Si ocultas una, sus productos dejan de verse en la web (no se borran).</p>
+    <form id="cForm" class="inl"><input id="cNombre" type="text" maxlength="40" placeholder="Nueva categoría (ej.: Filtros de agua)" aria-label="Nueva categoría" required><button class="btn main" type="submit">Agregar</button></form>
+    <div class="list" id="cList"></div>
+  </section>
+  <section id="tMar" hidden>
+    <p class="count">Marcas disponibles para elegir al cargar un producto.</p>
+    <form id="mForm" class="inl"><input id="mNombre" type="text" maxlength="40" placeholder="Nueva marca (ej.: La Marzocco)" aria-label="Nueva marca" required><button class="btn main" type="submit">Agregar</button></form>
+    <div class="list" id="mList"></div>
+  </section>
+  <section id="tResp" hidden>
+    <div class="card" style="padding:1.1rem;margin-bottom:.8rem"><h3 style="font-family:'Bricolage Grotesque';margin-bottom:.3rem">Copia de seguridad completa</h3><p style="color:var(--muted);margin-bottom:.8rem">Descarga todo el catálogo (productos, categorías, marcas y datos internos como códigos) en un archivo. Guárdalo en un lugar seguro.</p><button class="btn main" id="exTodo">Descargar copia completa</button></div>
+    <div class="card" style="padding:1.1rem"><h3 style="font-family:'Bricolage Grotesque';margin-bottom:.3rem">Respaldo para la página web</h3><p style="color:var(--muted);margin-bottom:.8rem">Solo lo publicado, sin códigos internos. La página lo usa si el servidor no responde. Sube este archivo como <b>assets/catalogo-respaldo.json</b>.</p><button class="btn" id="exWeb">Descargar respaldo web</button></div>
+    <div id="rMsg"></div>
+  </section>
+</main>
+
+<!-- Editor -->
+<section id="editor" hidden aria-label="Producto">
+  <div class="wrap">
+    <h2 id="eTitulo">Nuevo producto</h2>
+    <form id="eForm" novalidate>
+      <div class="foto">
+        <div class="pv" id="pv">Sin foto</div>
+        <div>
+          <label class="btn" style="width:100%"><input id="file" type="file" accept="image/*" hidden><span id="fileTxt">📷 Tomar o elegir foto</span></label>
+          <p style="color:var(--muted);font-size:.82rem;margin-top:.4rem">Mejor con fondo claro y la pieza centrada.</p>
+        </div>
+      </div>
+      <label class="f">Nombre del producto<input id="fNombre" type="text" maxlength="120" required placeholder="Ej.: Resistencia de caldera 3000 W"></label>
+      <label class="f">Descripción <span class="o">(medidas, voltaje, para qué máquina…)</span><textarea id="fDesc" maxlength="600"></textarea></label>
+      <label class="f">Categoría<select id="fCat" required></select></label>
+      <label class="f">Marca <span class="o">(opcional)</span><input id="fMarca" type="text" maxlength="40" list="marcas" placeholder="Elige o escribe una marca nueva"><datalist id="marcas"></datalist></label>
+      <label class="f">Compatible con <span class="o">(opcional)</span><input id="fCompat" type="text" maxlength="160"></label>
+      <label class="f">Enlace de ficha técnica <span class="o">(opcional)</span><input id="fFicha" type="text" inputmode="url" maxlength="300" placeholder="https://…"></label>
+      <label class="f">Nombre de la fuente de la ficha <span class="o">(opcional)</span><input id="fFichaN" type="text" maxlength="80"></label>
+      <details class="int"><summary>Datos internos (no se muestran al público)</summary>
+        <label class="f">Código<input id="fCodigo" type="text" maxlength="60"></label>
+        <label class="f">Nota del código <span class="o">(ej.: ref. Rancilio)</span><input id="fCodigoN" type="text" maxlength="120"></label>
+        <label class="f">Estado <span class="o">(ej.: descontinuado)</span><input id="fEstado" type="text" maxlength="60"></label>
+        <label class="f">Código de reemplazo<input id="fReempl" type="text" maxlength="60"></label>
+        <label class="f">Nota del estado<input id="fEstadoN" type="text" maxlength="160"></label>
+      </details>
+      <label class="chk"><input id="fDisp" type="checkbox" checked><span>Disponible<small>Si lo apagas, la página muestra “Agotado por ahora”.</small></span></label>
+      <label class="chk"><input id="fPub" type="checkbox" checked><span>Publicado en la página<small>Si lo apagas, el producto se oculta de la web pero no se borra.</small></span></label>
+      <div id="eMsg"></div>
+      <button class="btn bad sm" type="button" id="borrar" hidden style="margin-top:.5rem">Borrar producto</button>
+    </form>
+  </div>
+  <div class="foot"><div class="wrap"><button class="btn" id="cancelar" type="button">Cancelar</button><button class="btn main" id="guardar" type="button">Guardar</button></div></div>
+</section>
+
+<script src="assets/vendor/supabase.js"></script>
+<script>
+let CATS = {}, CATROWS = [], MARCAS = [], INTERNOS = {};
+const sb = supabase.createClient('https://asnzoseboxzazxsutrad.supabase.co', 'sb_publishable_J96QntYWDtPooEI6hdkDcg_VKTGwx74', { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items = [], editing = null, newFile = null, modo = 'entrar';
+
+function vista(v){ for (const id of ['login','nueva','sinPermiso','app']) $('#'+id).hidden = id !== v; $('#salir').hidden = !['app','sinPermiso'].includes(v); }
+function aviso(el, t, tipo){ el.innerHTML = t ? `<div class="msg ${tipo||''}" role="${tipo==='err'?'alert':'status'}">${esc(t)}</div>` : ''; }
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function trad(e){ const m = (e && e.message || '').toLowerCase();
+  if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('email not confirmed')) return 'Falta confirmar tu correo: abre el mensaje que te enviamos.';
+    if (m.includes('rate limit')) return 'Demasiados intentos. Espera unos minutos.';
+  if (m.includes('row-level security')) return 'Tu cuenta no tiene permiso para esta acción.';
+  return 'No se pudo completar: ' + (e && e.message || 'error desconocido'); }
+
+/* ---------- sesión ---------- */
+async function arrancar(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return vista('login') || ponerModo('entrar');
+  const { data: ok, error } = await sb.rpc('catalogo_es_admin');
+  if (error || !ok) { $('#spTxt').textContent = `Tu correo (${session.user.email}) todavía no está autorizado para editar el catálogo. Pídele a quien administra la página que lo agregue y vuelve a entrar.`; return vista('sinPermiso'); }
+  vista('app'); await cargar();
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') vista('nueva'); });
+function ponerModo(m){ modo = m;
+  $('#lTitulo').textContent = m === 'olvide' ? 'Elegir contraseña' : 'Entrar';
+  $('#lPassWrap').hidden = m === 'olvide';
+  $('#lBtn').textContent = m === 'olvide' ? 'Enviarme el enlace' : 'Entrar';
+  aviso($('#lMsg'), ''); }
+$('#lOlvide').onclick = () => ponerModo(modo === 'olvide' ? 'entrar' : 'olvide');
+$('#lForm').onsubmit = async e => { e.preventDefault();
+  const email = $('#lEmail').value.trim(), pass = $('#lPass').value, b = $('#lBtn'); if (!email) return aviso($('#lMsg'), 'Escribe tu correo.', 'err');
+  const url = location.origin + location.pathname; b.disabled = true; aviso($('#lMsg'), '');
+  try {
+    if (modo === 'olvide') { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: url }); if (error) throw error; aviso($('#lMsg'), 'Listo. Si tu correo está autorizado, te llegó un enlace para elegir contraseña.', 'ok'); }
+    else { const { error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error; arrancar(); }
+  } catch (err) { aviso($('#lMsg'), err.message && !err.status && !err.name ? err.message : trad(err), 'err'); }
+  b.disabled = false; };
+$('#nForm').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('#nPass').value }); if (error) return aviso($('#nMsg'), trad(error), 'err'); history.replaceState(null, '', location.pathname); arrancar(); };
+$('#salir').onclick = async () => { await sb.auth.signOut(); items = []; vista('login'); ponerModo('entrar'); };
+
+/* ---------- lista ---------- */
+async function cargar(){
+  const [pr, ca, ma, it] = await Promise.all([
+    sb.from('catalogo_productos').select('*').order('orden').order('creado'),
+    sb.from('catalogo_categorias').select('*').order('orden').order('nombre'),
+    sb.from('catalogo_marcas').select('*').order('nombre'),
+    sb.from('catalogo_internos').select('*')]);
+  const error = pr.error || ca.error || ma.error || it.error;
+  if (error) { $('#list').innerHTML = `<div class="msg err">${esc(trad(error))}</div>`; return; }
+  items = pr.data; CATROWS = ca.data; MARCAS = ma.data.map(m => m.nombre); INTERNOS = Object.fromEntries(it.data.map(r => [r.producto_id, r]));
+  CATS = Object.fromEntries(CATROWS.map(c => [c.clave, c.nombre]));
+  pintarFiltro(); pintar(); pintarCats(); pintarMarcas();
+  $('#marcas').innerHTML = MARCAS.map(m => `<option value="${esc(m)}">`).join('');
+}
+function pintarFiltro(){ const v = $('#fc').value; $('#fc').innerHTML = '<option value="">Todas las categorías</option>' + Object.entries(CATS).map(([k,l]) => `<option value="${k}">${esc(l)}</option>`).join(''); $('#fc').value = v; }
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function pintar(){
+  const q = norm($('#q').value), c = $('#fc').value;
+  const l = items.filter(p => (!c || p.categoria === c) && (!q || norm([p.nombre,p.descripcion,p.marca,CATS[p.categoria]].join(' ')).includes(q)));
+  $('#count').textContent = `${l.length} de ${items.length} productos · ${items.filter(p=>p.publicado).length} publicados`;
+  $('#list').innerHTML = l.length ? l.map(p => `<article class="card it">
+    <img src="${esc(p.imagen||'assets/logo.webp')}" alt="" loading="lazy">
+    <div><h3>${esc(p.nombre)}</h3><p class="m">${esc(CATS[p.categoria]||p.categoria)}${p.marca ? ' · '+esc(p.marca) : ''}</p>
+    <div class="tags"><span class="tag ${p.publicado?'on':'off'}">${p.publicado?'Publicado':'Oculto'}</span><span class="tag ${p.disponible?'':'off'}">${p.disponible?'Disponible':'Agotado'}</span></div>
+    <div class="acts"><button class="btn sm" data-a="edit" data-id="${esc(p.id)}">Editar</button><button class="btn sm" data-a="pub" data-id="${esc(p.id)}">${p.publicado?'Ocultar':'Publicar'}</button><button class="btn sm" data-a="disp" data-id="${esc(p.id)}">${p.disponible?'Marcar agotado':'Marcar disponible'}</button></div></div></article>`).join('')
+    : '<div class="empty">No hay productos con esos filtros.</div>';
+}
+$('#q').oninput = pintar; $('#fc').onchange = pintar;
+$('#list').onclick = async e => { const b = e.target.closest('button[data-a]'); if (!b) return; const p = items.find(x => x.id === b.dataset.id); if (!p) return;
+  if (b.dataset.a === 'edit') return abrir(p);
+  b.disabled = true; const campo = b.dataset.a === 'pub' ? 'publicado' : 'disponible';
+  const { error } = await sb.from('catalogo_productos').update({ [campo]: !p[campo] }).eq('id', p.id);
+  if (error) { toast(trad(error)); b.disabled = false; return; } p[campo] = !p[campo]; pintar(); toast(campo === 'publicado' ? (p.publicado ? 'Publicado en la página' : 'Oculto de la página') : (p.disponible ? 'Marcado disponible' : 'Marcado agotado')); };
+
+/* ---------- editor ---------- */
+function pv(src){ $('#pv').innerHTML = src ? `<img src="${esc(src)}" alt="">` : 'Sin foto'; }
+function abrir(p){
+  editing = p || null; newFile = null; $('#file').value = '';
+  $('#fCat').innerHTML = '<option value="">Elige una categoría…</option>' + CATROWS.filter(c => c.activa || c.clave === p?.categoria).map(c => `<option value="${c.clave}">${esc(c.nombre)}${c.activa ? '' : ' (oculta)'}</option>`).join('');
+  $('#eTitulo').textContent = p ? 'Editar producto' : 'Nuevo producto';
+  $('#fNombre').value = p?.nombre || ''; $('#fDesc').value = p?.descripcion || ''; $('#fCat').value = p?.categoria || ''; $('#fMarca').value = p?.marca || ''; $('#fCompat').value = p?.compat || '';
+  const ii = (p && INTERNOS[p.id]) || {}; $('#fFicha').value = p?.ficha_url || ''; $('#fFichaN').value = p?.ficha_nombre || ''; $('#fCodigo').value = ii.codigo || ''; $('#fCodigoN').value = ii.codigo_nota || ''; $('#fEstado').value = ii.estado || ''; $('#fReempl').value = ii.reemplazo || ''; $('#fEstadoN').value = ii.estado_nota || '';
+  $('#fDisp').checked = p ? p.disponible : true; $('#fPub').checked = p ? p.publicado : true;
+  $('#borrar').hidden = !p; pv(p?.imagen); $('#fileTxt').textContent = p?.imagen ? '📷 Cambiar foto' : '📷 Tomar o elegir foto'; aviso($('#eMsg'), '');
+  $('#editor').hidden = false; document.body.style.overflow = 'hidden'; $('#editor').scrollTop = 0; $('#fNombre').focus({ preventScroll: true });
+}
+function cerrar(){ $('#editor').hidden = true; document.body.style.overflow = ''; }
+$('#nuevo').onclick = () => abrir(null); $('#cancelar').onclick = cerrar;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#editor').hidden) cerrar(); });
+
+// Reduce y convierte la foto a WebP (máx. 900 px) para que cargue rápido en el celular
+function reducir(file){ return new Promise((ok, mal) => { const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    c.toBlob(b => b ? ok(b) : mal(new Error('No se pudo procesar la foto')), 'image/webp', .85); };
+  im.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se pudo leer la foto')); }; im.src = url; }); }
+$('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { newFile = await reducir(f); pv(URL.createObjectURL(newFile)); $('#fileTxt').textContent = '📷 Cambiar foto'; aviso($('#eMsg'), ''); } catch (err) { newFile = null; aviso($('#eMsg'), err.message, 'err'); } };
+
+$('#guardar').onclick = async () => {
+  const nombre = $('#fNombre').value.trim(), cat = $('#fCat').value;
+  if (!nombre) return aviso($('#eMsg'), 'Escribe el nombre del producto.', 'err');
+  if (!cat) return aviso($('#eMsg'), 'Elige una categoría.', 'err');
+  if (!newFile && !editing?.imagen && !confirm('Este producto no tiene foto. ¿Guardarlo así?')) return;
+  const b = $('#guardar'); b.disabled = true; b.textContent = 'Guardando…'; aviso($('#eMsg'), '');
+  try {
+    let imagen = editing?.imagen || null;
+    if (newFile) { const ruta = `productos/${Date.now()}-${Math.random().toString(36).slice(2,8)}.webp`;
+      const { error: eu } = await sb.storage.from('catalogo').upload(ruta, newFile, { contentType: 'image/webp', cacheControl: '31536000' }); if (eu) throw eu;
+      imagen = sb.storage.from('catalogo').getPublicUrl(ruta).data.publicUrl; }
+    const ficha = $('#fFicha').value.trim(); if (ficha && !/^https?:\/\//i.test(ficha)) throw { message: 'El enlace de la ficha debe empezar por http:// o https://' };
+    const marca = $('#fMarca').value.trim() || null;
+    const fila = { ficha_url: ficha || null, ficha_nombre: $('#fFichaN').value.trim() || null, nombre, descripcion: $('#fDesc').value.trim() || null, categoria: cat, marca, compat: $('#fCompat').value.trim() || null, imagen, disponible: $('#fDisp').checked, publicado: $('#fPub').checked };
+    if (marca && !MARCAS.some(m => m.toLowerCase() === marca.toLowerCase())) { const { error } = await sb.from('catalogo_marcas').insert({ nombre: marca }); if (error) throw error; }
+    let id = editing?.id;
+    if (editing) { const { error } = await sb.from('catalogo_productos').update(fila).eq('id', id); if (error) throw error; }
+    else { fila.orden = Math.min(0, ...items.map(p => p.orden)) - 1; const { data, error } = await sb.from('catalogo_productos').insert(fila).select('id').single(); if (error) throw error; id = data.id; }
+    const interno = { producto_id: id, codigo: $('#fCodigo').value.trim() || null, codigo_nota: $('#fCodigoN').value.trim() || null, estado: $('#fEstado').value.trim() || null, reemplazo: $('#fReempl').value.trim() || null, estado_nota: $('#fEstadoN').value.trim() || null };
+    if (Object.entries(interno).some(([k, v]) => k !== 'producto_id' && v)) { const { error } = await sb.from('catalogo_internos').upsert(interno); if (error) throw error; }
+    else if (INTERNOS[id]) { const { error } = await sb.from('catalogo_internos').delete().eq('producto_id', id); if (error) throw error; }
+    cerrar(); await cargar(); toast(fila.publicado ? 'Guardado y publicado' : 'Guardado (oculto en la página)');
+  } catch (err) { aviso($('#eMsg'), trad(err), 'err'); }
+  b.disabled = false; b.textContent = 'Guardar'; };
+$('#borrar').onclick = async () => { if (!editing || !confirm('¿Borrar este producto para siempre? Si solo quieres quitarlo de la página, mejor desmarca “Publicado”.')) return;
+  const { error } = await sb.from('catalogo_productos').delete().eq('id', editing.id); if (error) return aviso($('#eMsg'), trad(error), 'err'); cerrar(); await cargar(); toast('Producto borrado'); };
+
+
+/* ---------- pestañas ---------- */
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === b));
+  for (const [k, id] of [['prod','tProd'],['cat','tCat'],['mar','tMar'],['resp','tResp']]) $('#'+id).hidden = b.dataset.t !== k; };
+
+/* ---------- categorías ---------- */
+const slug = t => norm(t).replace(/[^a-z0-9]+/g, '').slice(0, 30);
+function pintarCats(){ $('#cList').innerHTML = CATROWS.map(c => { const n = items.filter(p => p.categoria === c.clave).length;
+  return `<div class="card row"><b>${esc(c.nombre)} <small>· ${n} producto${n === 1 ? '' : 's'}</small></b><span class="tag ${c.activa ? 'on' : 'off'}">${c.activa ? 'Visible' : 'Oculta'}</span>
+  <button class="btn sm" data-c="ren" data-k="${c.clave}">Renombrar</button><button class="btn sm" data-c="vis" data-k="${c.clave}">${c.activa ? 'Ocultar' : 'Mostrar'}</button>${n ? '' : `<button class="btn sm bad" data-c="del" data-k="${c.clave}">Borrar</button>`}</div>`; }).join(''); }
+$('#cForm').onsubmit = async e => { e.preventDefault(); const nombre = $('#cNombre').value.trim(), clave = slug(nombre);
+  if (!clave) return toast('Escribe un nombre válido.'); if (CATS[clave] || CATROWS.some(c => c.hash === clave)) return toast('Ya existe una categoría parecida.');
+  const { error } = await sb.from('catalogo_categorias').insert({ clave, nombre, hash: clave, orden: Math.max(0, ...CATROWS.map(c => c.orden)) + 1 });
+  if (error) return toast(trad(error)); $('#cNombre').value = ''; await cargar(); toast('Categoría agregada'); };
+$('#cList').onclick = async e => { const b = e.target.closest('button[data-c]'); if (!b) return; const c = CATROWS.find(x => x.clave === b.dataset.k); let r;
+  if (b.dataset.c === 'ren') { const n = (prompt('Nuevo nombre de la categoría:', c.nombre) || '').trim(); if (!n) return; r = await sb.from('catalogo_categorias').update({ nombre: n }).eq('clave', c.clave); }
+  else if (b.dataset.c === 'vis') r = await sb.from('catalogo_categorias').update({ activa: !c.activa }).eq('clave', c.clave);
+  else { if (!confirm('¿Borrar la categoría “' + c.nombre + '”?')) return; r = await sb.from('catalogo_categorias').delete().eq('clave', c.clave); }
+  if (r.error) return toast(trad(r.error)); await cargar(); toast('Listo'); };
+
+/* ---------- marcas ---------- */
+function pintarMarcas(){ $('#mList').innerHTML = MARCAS.length ? MARCAS.map(m => { const n = items.filter(p => p.marca === m).length;
+  return `<div class="card row"><b>${esc(m)} <small>· ${n} producto${n === 1 ? '' : 's'}</small></b><button class="btn sm" data-m="ren" data-n="${esc(m)}">Renombrar</button><button class="btn sm bad" data-m="del" data-n="${esc(m)}">Quitar</button></div>`; }).join('') : '<div class="empty">Todavía no hay marcas.</div>'; }
+$('#mForm').onsubmit = async e => { e.preventDefault(); const n = $('#mNombre').value.trim(); if (!n) return;
+  if (MARCAS.some(m => m.toLowerCase() === n.toLowerCase())) return toast('Esa marca ya existe.');
+  const { error } = await sb.from('catalogo_marcas').insert({ nombre: n }); if (error) return toast(trad(error)); $('#mNombre').value = ''; await cargar(); toast('Marca agregada'); };
+$('#mList').onclick = async e => { const b = e.target.closest('button[data-m]'); if (!b) return; const n = b.dataset.n;
+  if (b.dataset.m === 'ren') { const v = (prompt('Nuevo nombre de la marca:', n) || '').trim(); if (!v || v === n) return;
+    let r = await sb.from('catalogo_marcas').insert({ nombre: v }); if (r.error) return toast(trad(r.error));
+    r = await sb.from('catalogo_productos').update({ marca: v }).eq('marca', n); if (r.error) return toast(trad(r.error));
+    r = await sb.from('catalogo_marcas').delete().eq('nombre', n); if (r.error) return toast(trad(r.error)); }
+  else { if (!confirm('¿Quitar la marca “' + n + '” de la lista? Los productos que la tengan la conservan.')) return; const r = await sb.from('catalogo_marcas').delete().eq('nombre', n); if (r.error) return toast(trad(r.error)); }
+  await cargar(); toast('Listo'); };
+
+/* ---------- respaldo ---------- */
+function bajar(nombre, obj){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const hoy = () => new Date().toISOString().slice(0, 10);
+$('#exTodo').onclick = async () => { await cargar(); bajar(`catalogo-lusitana-copia-${hoy()}.json`, { generado: new Date().toISOString(), categorias: CATROWS, marcas: MARCAS, productos: items, internos: Object.values(INTERNOS) }); aviso($('#rMsg'), 'Copia completa descargada.', 'ok'); };
+$('#exWeb').onclick = async () => { await cargar(); const pub = items.filter(p => p.publicado && CATROWS.some(c => c.clave === p.categoria && c.activa));
+  bajar('catalogo-respaldo.json', { generado: new Date().toISOString(), categorias: CATROWS.filter(c => c.activa).map(c => ({ clave: c.clave, nombre: c.nombre, hash: c.hash, orden: c.orden })),
+    productos: pub.map(({ id, nombre, descripcion, categoria, marca, compat, imagen, disponible, orden, ficha_url, ficha_nombre }) => ({ id, nombre, descripcion, categoria, marca, compat, imagen, disponible, orden, ficha_url, ficha_nombre })) });
+  aviso($('#rMsg'), `Respaldo web descargado (${pub.length} productos publicados).`, 'ok'); };
+
+arrancar();
+</script>
+</body>
+</html>

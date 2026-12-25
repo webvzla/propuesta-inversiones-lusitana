@@ -1,0 +1,8 @@
+wrangler.jsonc
+DESPLIEGUE.md
+.assetsignore
+.gitignore
+.gitattributes
+package.json
+package-lock.json
+node_modules
