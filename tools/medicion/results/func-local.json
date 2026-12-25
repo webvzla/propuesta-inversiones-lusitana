@@ -1,0 +1,197 @@
+[
+ {
+  "n": "la escena 3D arranca",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin errores de consola",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin recursos locales rotos (404)",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "solo se pide a Supabase fuera de la web",
+  "ok": true,
+  "d": "asnzoseboxzazxsutrad.supabase.co"
+ },
+ {
+  "n": "hay etiquetas de piezas visibles con la máquina abierta",
+  "ok": true,
+  "d": "13"
+ },
+ {
+  "n": "hay etiquetas con el grupo despiezado",
+  "ok": true,
+  "d": "3"
+ },
+ {
+  "n": "catálogo muestra los 36 productos",
+  "ok": true,
+  "d": "36"
+ },
+ {
+  "n": "el contador coincide",
+  "ok": true,
+  "d": "36 de 36"
+ },
+ {
+  "n": "cada producto tiene su foto",
+  "ok": true,
+  "d": "36"
+ },
+ {
+  "n": "la búsqueda filtra",
+  "ok": true,
+  "d": "1"
+ },
+ {
+  "n": "búsqueda sin resultados muestra aviso",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "filtro por marca",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "botones de WhatsApp con enlace o cotización",
+  "ok": true,
+  "d": "36"
+ },
+ {
+  "n": "cambia entre modo claro y oscuro",
+  "ok": true,
+  "d": "claro→oscuro"
+ },
+ {
+  "n": "sin errores de consola",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin desbordamiento horizontal",
+  "ok": true,
+  "d": "390"
+ },
+ {
+  "n": "el logo grande NO se descarga al abrir la portada",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "el logo grande se carga al llegar a contacto",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "catálogo en móvil muestra todos",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin desbordamiento horizontal en el catálogo",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "el desplegable de piezas filtra",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "la escena arranca",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin errores de consola",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin recursos rotos",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "etiquetas visibles al abrir el molino",
+  "ok": true,
+  "d": "4"
+ },
+ {
+  "n": "enlaces de vuelta al catálogo",
+  "ok": true,
+  "d": "6"
+ },
+ {
+  "n": "molino móvil sin errores ni desbordamiento",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "aparece la pantalla de entrada",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin errores de consola (CSP incluida)",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin recursos rotos",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "formulario con correo y contraseña",
+  "ok": true,
+  "d": "email,password"
+ },
+ {
+  "n": "el enlace «Olvidé mi contraseña» cambia el modo",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "el panel envía noindex",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "la web activa el modo sin 3D",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "el catálogo funciona igual",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin errores de JavaScript",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "el molino también cae a modo sin 3D",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "se muestra el catálogo de respaldo",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "sin errores de JavaScript",
+  "ok": true,
+  "d": ""
+ }
+]

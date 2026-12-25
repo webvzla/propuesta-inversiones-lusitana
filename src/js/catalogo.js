@@ -190,6 +190,15 @@ $('#modal').addEventListener('click', e => {
   }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeQuote(); });
+// El logo grande del bloque de contacto se descarga solo al acercarse a él (el atributo loading="lazy" no es fiable con transformaciones 3D)
+{
+  const cargar = img => { img.src = img.dataset.src; img.removeAttribute('data-src'); };
+  const lazies = document.querySelectorAll('img[data-src]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { cargar(e.target); io.unobserve(e.target); } }), { rootMargin: '600px 0px' });
+    lazies.forEach(i => io.observe(i));
+  } else lazies.forEach(cargar);
+}
 // Las monedas giratorias del logo solo se animan mientras se ven (ahorra batería y trabajo de la tarjeta gráfica)
 if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('pausa', !e.isIntersecting)), { rootMargin: '80px' });

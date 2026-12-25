@@ -324,9 +324,9 @@ body.en-catalogo #catalogo{border-top:0;padding-top:1.4rem;min-height:70vh}
 .burger[aria-expanded="true"] i:nth-child(2){opacity:0}
 .burger[aria-expanded="true"] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .mwrap{position:relative;flex:none}
-.stage .hs{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-color:var(--line2);color:var(--ink);box-shadow:none}
+.stage .hs{background:var(--bg);background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-color:var(--line2);color:var(--ink);box-shadow:none}
 .stage .hs b{color:var(--ink)}
-.stage .hs:hover,.stage .hs:focus-visible{background:color-mix(in srgb,var(--bg) 85%,transparent);border-color:var(--accent)}
+.stage .hs:hover,.stage .hs:focus-visible{background:var(--bg);background:color-mix(in srgb,var(--bg) 85%,transparent);border-color:var(--accent)}
 .menu{position:absolute;left:0;top:calc(100% + 12px);min-width:230px;padding:.5rem;border-radius:12px;background:var(--bg);border:1px solid var(--line2);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);display:none;flex-direction:column;z-index:60}
 .menu.abierto{display:flex}
 .menu a{padding:.8rem .9rem;border-radius:8px;font-weight:600;font-size:1rem;color:var(--ink)}
@@ -422,7 +422,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList
       <div>
         <div class="insignia">
           <svg class="aro" viewBox="0 0 400 400" aria-hidden="true"><defs><path id="aroc" d="M200,200 m-178,0 a178,178 0 1,1 356,0 a178,178 0 1,1 -356,0"/></defs><text><textPath href="#aroc" textLength="1110">TE LO TENGO ✦ REPUESTOS ✦ SERVICIO TÉCNICO ✦ CAFÉ ✦ REBANADORAS ✦</textPath></text></svg>
-          <span class="moneda3d disco"><span class="giro"><i></i><i></i><i></i><i></i><i></i><i></i><img src="assets/logo.webp" width="400" height="407" loading="lazy" decoding="async" alt="Inversiones Lusitana Te Lo Tengo, C.A."></span></span>
+          <span class="moneda3d disco"><span class="giro"><i></i><i></i><i></i><i></i><i></i><i></i><img data-src="assets/logo.webp" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="400" height="407" decoding="async" alt="Inversiones Lusitana Te Lo Tengo, C.A."></span></span>
           <span class="pegatina">¡Te lo tengo!</span>
           <span class="pegatina verde">Servicio técnico</span>
         </div>
