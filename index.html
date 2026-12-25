@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inversiones Lusitana · Repuestos para máquinas de espresso · Caracas</title>
 <meta name="description" content="Inversiones Lusitana: repuestos para máquinas de espresso profesionales en Caracas. Portafiltros, juntas de grupo, duchas y más para Faema, Simonelli, Astoria y Rancilio.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:'Bricolage Grotesque';src:url(assets/fonts/bricolage-grotesque.woff2) format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Sans';src:url(assets/fonts/dm-sans.woff2) format('woff2');font-weight:100 1000;font-style:normal;font-display:swap}
 :root{
   --graphite:#121316; --graphite2:#191b1f; --panel:#1f2226; --line:rgba(225,230,236,.09);
   --steel:#d5dade; --steel2:#9aa1a9; --muted:#9097a0; --ink:#eef0f2;
@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pill-ghost:hover{background:rgba(225,230,236,.07)}
 .pill svg{width:20px;height:20px}
 .tag::before{content:"";display:inline-block;width:26px;height:1.5px;background:var(--copper);vertical-align:middle;margin-right:.7rem}
-.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:500}
 
 /* NAV */
 nav{position:sticky;top:0;z-index:50;background:rgba(18,19,22,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -52,6 +52,9 @@ nav .pill{padding:.65rem 1.15rem;font-size:.92rem}
 #scene.ready{opacity:1}
 .poster{object-fit:contain;object-position:70% 62%;display:none}
 .nogl .poster{display:block}
+/* Mientras se prepara el 3D se ve la silueta de la máquina, difuminada, en lugar de un hueco vacío */
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:70% 62%;filter:blur(18px) saturate(.9);opacity:.5;transform:scale(1.04);pointer-events:none;transition:opacity .9s}
+#scene.ready + .ph,.nogl .ph{opacity:0}
 .copy{position:absolute;z-index:3;left:max(4vw,calc((100vw - 1200px)/2));top:calc(72px + 12vh);width:min(520px,42vw);pointer-events:none}
 .copy > *{pointer-events:auto}
 .copy.off,.copy.off > *{pointer-events:none;visibility:hidden}
@@ -195,7 +198,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   .hint{left:20px;bottom:30px;transform:none;flex-direction:row;font-size:.8rem;gap:.5rem;white-space:nowrap;padding:.5rem .85rem;border-radius:999px;background:rgba(18,19,22,.75);border:1px solid var(--line)}
   .hint i{width:14px;height:22px;border-radius:8px}
   .hint i::after{top:4px;height:5px;width:2px}
-  .tap-hint{bottom:100px;font-size:.8rem}
+  .tap-hint{bottom:auto;top:calc(72px + 14px);font-size:.8rem}
+  .tap-hint.low{top:auto;bottom:28px}
 }
 @media (max-width:480px){
   nav .pill{padding:.6rem .95rem;font-size:.85rem}
@@ -205,6 +209,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   .ctas .pill{flex:1;padding:.8rem 1rem;font-size:.95rem}
   .hs{padding:.45rem .7rem .45rem .5rem;gap:.5rem}
   .hs b{font-size:.9rem}
+  .hs-m{padding:.3rem .55rem}
+  .hs-m b{font-size:.8rem}
   .hs .n{width:22px;height:22px;font-size:.72rem}
   .fields{grid-template-columns:1fr 90px}
 }
@@ -220,7 +226,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 
 <nav>
   <div class="wrap">
-    <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A.</small></div></a>
+    <a href="#" class="brand"><img class="seal" src="assets/sello.webp" width="46" height="46" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A.</small></div></a>
     <div class="links"><a href="#catalogo">Catálogo</a><a href="#contacto">Contacto</a></div>
     <a class="pill pill-copper" href="#catalogo" data-catalog>Ver catálogo</a>
   </div>
@@ -230,6 +236,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   <div class="stage" id="stage">
     <img class="poster" id="poster" src="assets/cafetera-poster.webp" loading="lazy" alt="Cafetera industrial de dos grupos en acero inoxidable" decoding="async">
     <canvas id="scene" aria-label="Cafetera profesional en 3D. Al desplazarte, el grupo de extracción se despieza."></canvas>
+    <img class="ph" alt="" aria-hidden="true" width="40" height="28" src="data:image/webp;base64,UklGRtoCAABXRUJQVlA4WAoAAAAQAAAAJwAAGwAAQUxQSDsBAAABkHNru2k737fWtSvbtm0b1b2xbTtVSqfUDzAq27bd2Vz44rVygzoiJgD+rxERAPBXLSF8j9AHXf1i0mtT0lKTE+NjIkODfD3cHW0g7xnb01gzsrQgMzUpMSEhKSmzeWoVMDOA7oZhK449f3zv8rGdG9YsXTx91ogBuRYQfLbc+kyGz56tBm7EIJKIlNJaKaWkVEoR0TYLCL6vlSbDz3otOBhxWEyCTAWtNEN0uP5WWVhiAYJP7SBpNsdG+JGDNibY8L1wgZSBFjTEhsu9l5oMpVBdNpxukzQhScXATThkEZEWQulfELTBiaEJQsD60y/oey2FVJpI0MlgFwSrvqUT159+Rj+Un+h6VpAnWEQHBABgQSUjV+59pIhuJ7i4gmXkDhx+6JbQsTAGGPxORMY5g+8Z9EFk3IHB3x0AVlA4IHgBAACwCACdASooABwAPrVQo0ynJKMiJWsw4BaJZQDGiBMcAA/gDHBMH/HL9M+ivvoH7ALdlklm1gItrRu5bJx2cyugunUMYh/50CalxUttQQAA/q2KJJbN/R/1KXXJyGvjuyXBXRmfP8SnI8xC2/QpUhPO4jK76kSDoIDeh3JpZoO4yb4r/feJPH//VytmZyM+SWoxO3clO0im0mD5WhMZKtrA0zqrPaOReVdVLiAB/zhip04GOwmcxpIAco1uDTxv0uX6lkrXqzR0kbzfABcs9AGMhmIAANIQcPMJqLeIdtXOzJWXq6FYpwq1etHWE0sHtT1a4ooQtchJ64tMf93N9p8Q5znUqot5/agvenluCSjbvHn5d9h/AnMAXuKp8r++V8+ZaRaAAfbYXQJxyEa3yw+ssECpd643AKUKd89QLQrg+7Q+c5Cw7xVY8IVedU4g+/lfNo3sOdxoNHn222qmGuoksQJFyaMoxyDfpIv//vImnTvZHPrgwSgA">
     <svg class="lines" id="lines" aria-hidden="true"></svg>
     <a class="hs hs-m" data-part="presostato" href="#presostatos"><b>Presostato</b></a>
     <a class="hs hs-m" data-part="caldera" href="#calderas"><b>Caldera</b></a>
@@ -245,10 +252,10 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <a class="hs" data-part="portafiltro" href="#portafiltros"><span class="n">3</span><span><b>Portafiltro</b><small>Ver portafiltros →</small></span></a>
     <div class="copy" id="copy">
       <h1>¿Tu máquina de café se paró? <em>Te lo tengo.</em></h1>
-      <p class="lead">Repuestos para máquinas de espresso profesionales <b>Faema, Simonelli, Astoria y Rancilio</b>: portafiltros, juntas de grupo, duchas y más. Desliza y mira dónde va cada pieza.</p>
+      <p class="lead">Repuestos para tu <b>Faema, Simonelli, Astoria o Rancilio</b>. Cuéntanos qué le pasa a tu máquina y te ayudamos a encontrar la pieza. Desliza y mira dónde va cada una.</p>
       <div class="ctas">
         <a class="pill pill-copper" href="#catalogo" data-catalog>Ver catálogo</a>
-        <button class="pill pill-ghost" type="button" data-quote=""><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
+        <button class="pill pill-ghost" type="button" data-quote=""><svg><use href="#wa"/></svg>Escríbenos por WhatsApp</button>
       </div>
     </div>
     <div class="hint" id="hint"><i></i>Desliza para abrir la máquina</div>
@@ -263,7 +270,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
       <h2>Repuestos para espresso</h2>
       <div class="toolbar">
         <label class="search"><svg><use href="#srch"/></svg><input id="q" type="search" placeholder="Buscar por nombre, modelo o código" autocomplete="off" aria-label="Buscar por nombre, modelo o código"></label>
-        <div class="cat-meta"><span>Catálogo de muestra. Consulta precio y disponibilidad.</span><span id="count"></span></div>
+        <div class="cat-meta"><span>Piezas de muestra. Escríbenos y te confirmamos precio y disponibilidad.</span><span id="count"></span></div>
       </div>
     </div>
     <div class="filters">
@@ -279,11 +286,11 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     <div class="help">
       <div>
         <h2>¿No sabes qué repuesto necesitas?</h2>
-        <p class="help-lead">Envíanos el modelo de tu cafetera y una foto de la pieza o de la placa de la máquina.</p>
+        <p class="help-lead">Mándanos el modelo de tu cafetera y una foto de la pieza o de la placa de la máquina. Te respondemos por WhatsApp.</p>
         <p class="help-sub">También atendemos rebanadoras, sierras y servicio técnico.</p>
       </div>
       <div class="help-act">
-        <button class="pill pill-wa" type="button" data-quote="help"><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>
+        <button class="pill pill-wa" type="button" data-quote="help"><svg><use href="#wa"/></svg>Escríbenos por WhatsApp</button>
         <ul class="cdata">
           <li><span>WhatsApp</span><a href="https://wa.me/584242891338" target="_blank" rel="noopener">0424-289-13-38</a></li>
           <li><span>Tienda</span><a href="https://www.google.com/maps/search/?api=1&amp;query=C.C.+Multiplaza+El+Paraiso+Caracas" target="_blank" rel="noopener">C.C. Multiplaza El Paraíso, Nivel Caracas, local C-28. Av. José Antonio Páez, Caracas</a></li>
@@ -296,7 +303,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 </section>
 
 <footer><div class="wrap">
-  <a href="#" class="brand"><img class="seal" src="logo.jpg" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
+  <a href="#" class="brand"><img class="seal" src="assets/sello.webp" width="46" height="46" alt="Logo Inversiones Lusitana"><div>Inversiones Lusitana<small>Te lo tengo, C.A. · El Paraíso, Caracas</small></div></a>
   <p class="foot-note">Catálogo de muestra con fotos del inventario. Faema, Simonelli, Astoria y Rancilio son marcas de sus respectivos fabricantes.</p>
 </div></footer>
 
@@ -385,8 +392,8 @@ function render(){
         ${p.compat ? `<p class="compat"><b>Compatible:</b> ${esc(p.compat)}</p>` : ''}
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
         <div class="pfoot">
-          ${waNum ? `<a class="pill pill-wa" href="${waLink(p)}" target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Consultar por WhatsApp</a>`
-                  : `<button class="pill pill-wa" type="button" data-quote="${p.id}"><svg><use href="#wa"/></svg>Consultar por WhatsApp</button>`}
+          ${waNum ? `<a class="pill pill-wa" href="${waLink(p)}" target="_blank" rel="noopener"><svg><use href="#wa"/></svg>Preguntar por esta pieza</a>`
+                  : `<button class="pill pill-wa" type="button" data-quote="${p.id}"><svg><use href="#wa"/></svg>Preguntar por esta pieza</button>`}
           ${p.src ? `<a class="src" href="${p.src}" target="_blank" rel="noopener" title="${esc(p.srcName)}">Ficha técnica ↗</a>` : ''}
         </div>
       </div>
@@ -469,206 +476,6 @@ $('#modal').addEventListener('click', e => {
 addEventListener('keydown', e => { if (e.key === 'Escape') closeQuote(); });
 </script>
 
-<script type="module">
-import * as THREE from 'three';
-import { makeMaterials, studioEnvironment, buildMachine, applyExplode, applyMachine, shadowTex, GROUP_X, GROUP_Y, GROUP_Z, EXPLODE } from './assets/cafetera.js';
-
-const stage = document.getElementById('stage'), canvas = document.getElementById('scene'), hero = document.getElementById('inicio');
-const copy = document.getElementById('copy'), hint = document.getElementById('hint'), tapHint = document.getElementById('taphint');
-const lines = document.getElementById('lines'), labels = [...document.querySelectorAll('.hs')];
-
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
-catch (e) { console.warn('WebGL no disponible; se muestra la imagen fija.', e); stage.classList.add('nogl'); labels.forEach(l => l.remove()); }
-
-if (renderer) {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  const scene = new THREE.Scene();
-  scene.environment = studioEnvironment(renderer);
-  const mat = makeMaterials();
-  const variant = new URLSearchParams(location.search).get('maquina') === 'actual' ? 'actual' : 'foto';
-  const { root, parts, mparts } = buildMachine(mat, variant);
-  scene.add(root);
-
-  const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-4, 10, 8); key.target.position.set(0, 3, 0);
-  key.castShadow = true; key.shadow.mapSize.set(innerWidth < 700 ? 1536 : 2048, innerWidth < 700 ? 1536 : 2048);
-  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
-  key.shadow.bias = -.0004; key.shadow.normalBias = .03; key.shadow.radius = 3;
-  scene.add(key, key.target);
-  root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-  mparts.front.traverse(o => { if (o.isMesh) o.castShadow = false; });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShadowMaterial({ opacity: .38 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = .004; ground.receiveShadow = true; scene.add(ground);
-  // Sombras de contacto
-  const sh = shadowTex();
-  const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(11, 7.5), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false, opacity: .9 }));
-  floorShadow.rotation.x = -Math.PI / 2; floorShadow.position.set(0, .005, .2); scene.add(floorShadow);
-  // Sombra bajo las piezas desmontadas (sobre la rejilla)
-  const partShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false, opacity: 0 }));
-  partShadow.rotation.x = -Math.PI / 2; partShadow.position.set(GROUP_X, .99, GROUP_Z); scene.add(partShadow);
-
-  const camera = new THREE.PerspectiveCamera(28, 1, .1, 200);
-
-  // Encuadres: A = máquina montada, M = máquina abierta, B = grupo despiezado
-  const tmp = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  function frames(w, h) {
-    const portrait = w / h < .8;
-    if (portrait) return {
-      A: { target: V(.05, 2.6, .6), dir: V(.5, .28, 1), dist: 49, shiftX: 0, shiftY: .2 },
-      M: { target: V(-.45, 5.2, .3), dir: V(.42, .22, 1), dist: 57, shiftX: 0, shiftY: .06 },
-      B: { target: V(GROUP_X + .45, 2.1, GROUP_Z), dir: V(.42, .2, 1), dist: 11.6, shiftX: 0, shiftY: .03 },
-    };
-    return {
-      A: { target: V(.1, 2.8, .6), dir: V(.5, .26, 1), dist: 25, shiftX: .2, shiftY: .03 },
-      M: { target: V(-.3, 5.5, .4), dir: V(.45, .22, 1), dist: 36, shiftX: 0, shiftY: .02 },
-      B: { target: V(GROUP_X + .1, 2.15, GROUP_Z), dir: V(.4, .2, 1), dist: 9.6, shiftX: .14, shiftY: 0 },
-    };
-  }
-  let W = 1, H = 1, F, portrait = false;
-  function resize() {
-    W = stage.clientWidth; H = stage.clientHeight; portrait = W / H < .8;
-    renderer.setSize(W, H, false); camera.aspect = W / H; F = frames(W, H); dirty = true;
-  }
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const mix = (a, b, k) => ({ target: a.target.clone().lerp(b.target, k), dir: a.dir.clone().normalize().lerp(b.dir.clone().normalize(), k), dist: lerp(a.dist, b.dist, k), shiftX: lerp(a.shiftX, b.shiftX, k), shiftY: lerp(a.shiftY, b.shiftY, k) });
-  function placeCamera(km, kb) {
-    const f = mix(mix(F.A, F.M, km), F.B, kb);
-    camera.position.copy(f.target).addScaledVector(f.dir.normalize(), f.dist);
-    camera.lookAt(f.target);
-    camera.setViewOffset(W, H, -f.shiftX * W, -f.shiftY * H, W, H);
-    camera.updateProjectionMatrix();
-  }
-
-  // Progreso de scroll → t
-  const clamp = v => Math.min(1, Math.max(0, v));
-  const ss = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
-  let target = 0, t = 0, dirty = true;
-  function readScroll() {
-    const r = hero.getBoundingClientRect();
-    const range = hero.offsetHeight - stage.offsetHeight;
-    const p = clamp(-r.top / Math.max(1, range));
-    target = clamp((p - .06) / .8);   // tramo corto fijo al inicio y al final
-  }
-  addEventListener('scroll', () => { readScroll(); kick(); }, { passive: true });
-  addEventListener('resize', () => { resize(); readScroll(); kick(); });
-
-  // Anclas de las etiquetas (en coordenadas locales de cada pieza)
-  const anchors = {
-    junta: [parts.junta, V(.37, .04, 0)], ducha: [parts.ducha, V(.29, .02, 0)], portafiltro: [parts.portafiltro, V(.44, -.05, 0)],
-    presostato: [mparts.pstat, V(.31, .4, 0), 1], caldera: [mparts.boiler, V(1.5, .55, .6), 1], electrovalvula: [mparts.valves.children[1], V(.17, .3, 0), 1], vapor: [mparts.wands[1], V(.18, -1.3, .74), 1],
-    ...(mparts.switches ? { interruptor: [mparts.switches.children[1], V(.2, .22, .1), 1] } : {}),
-    manometro: [mparts.gauges.children[0], V(-.3, 0, 0), -1], resistencia: [mparts.element, V(0, .38, 0), -1], bomba: [mparts.pump, V(-.6, .3, .2), -1], bandeja: [mparts.drip, V(-3.0, .2, .6), -1],
-  };
-  const GROUP = ['junta', 'ducha', 'portafiltro'], MACHINE = Object.keys(anchors).filter(k => !GROUP.includes(k));
-  const NS = 'http://www.w3.org/2000/svg';
-  const svgEls = {};
-  for (const k of Object.keys(anchors)) {
-    const l = document.createElementNS(NS, 'line'), c = document.createElementNS(NS, 'circle');
-    c.setAttribute('r', 4); lines.append(l, c); svgEls[k] = { l, c };
-  }
-  const labelOf = Object.fromEntries(labels.map(el => [el.dataset.part, el]));
-  function place(k, o, lx, ly, ax, ay, lw, lh, side) {
-    const el = labelOf[k];
-    el.style.transform = `translate3d(${lx}px,${ly}px,0)`;
-    el.style.opacity = o; el.classList.toggle('on', o > .5); el.tabIndex = o > .5 ? 0 : -1;
-    const { l, c } = svgEls[k];
-    l.setAttribute('x1', ax); l.setAttribute('y1', ay); l.setAttribute('x2', side < 0 ? lx + lw : lx); l.setAttribute('y2', ly + lh / 2);
-    c.setAttribute('cx', ax); c.setAttribute('cy', ay);
-    l.style.opacity = c.style.opacity = o;
-  }
-  const project = k => { const [obj, v] = anchors[k]; tmp.copy(v); obj.localToWorld(tmp); tmp.project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; };
-  function layoutLabels(gprog, mprog, mshow) {
-    let placed = [];
-    for (const k of GROUP) {
-      const el = labelOf[k], o = clamp((gprog[k] - .7) / .3);
-      const [ax, ay] = project(k), lw = el.offsetWidth, lh = el.offsetHeight;
-      const lx = portrait ? Math.min(W - lw - 12, ax + 34) : ax + Math.min(110, W * .07);
-      let ly = ay - lh / 2;
-      for (const p of placed) if (ly < p + 8) ly = p + 8;
-      placed.push(ly + lh);
-      place(k, o, lx, ly, ax, ay, lw, lh, 1);
-    }
-    for (const side of [-1, 1]) {
-      const ks = MACHINE.filter(k => anchors[k][2] === side).map(k => [k, ...project(k)]).sort((a, b) => a[2] - b[2]);
-      let last = -1e9;
-      for (const [k, ax, ay] of ks) {
-        const el = labelOf[k], lw = el.offsetWidth, lh = el.offsetHeight, gap = portrait ? 18 : (k === 'manometro' || k === 'interruptor' ? 130 : 40);
-        const o = clamp((mprog[k] - .75) / .25) * mshow;
-        const lx = side < 0 ? Math.max(8, ax - lw - gap) : Math.min(W - lw - 8, ax + gap);
-        let ly = Math.max(ay - lh / 2, last + 6); last = ly + lh;
-        place(k, o, lx, ly, ax, ay, lw, lh, side);
-      }
-    }
-  }
-
-  // Línea de tiempo del scroll: abrir la máquina → acercarse al grupo → despiezar el grupo
-  const timeline = t => {
-    // La máquina se abre, se vuelve a cerrar y la cámara entra al grupo
-    const mprog = applyMachine(mparts, clamp((t - .03) / .3) * (1 - clamp((t - .44) / .14)));
-    const gprog = applyExplode(parts, clamp((t - .6) / .38));
-    return { mprog, gprog, all: { ...mprog, ...gprog } };
-  };
-
-  let raf = 0, first = true;
-  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
-  function frame() {
-    raf = 0;
-    const d = target - t;
-    t = Math.abs(d) < .0005 ? target : t + d * .2;
-    const { mprog, gprog } = timeline(t);
-    placeCamera(ss(.02, .3, t), ss(.5, .72, t));
-    partShadow.material.opacity = gprog.portafiltro * .7;
-    renderer.render(scene, camera);
-    const fade = portrait ? 1 - ss(.01, .09, t) : 1 - ss(.03, .16, t);
-    copy.style.opacity = fade; copy.style.transform = `translateY(${(1 - fade) * -24}px)`;
-    copy.classList.toggle('off', fade < .3);
-    hint.style.opacity = 1 - ss(0, .05, t);
-    const mshow = ss(.27, .33, t) * (1 - ss(.43, .47, t));
-    tapHint.style.opacity = Math.max(mshow, ss(.9, 1, t));
-    layoutLabels(gprog, mprog, mshow);
-    if (first) { first = false; canvas.classList.add('ready'); }
-    if (t !== target) kick();
-  }
-
-  // Tocar una pieza abre el catálogo filtrado
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  const pick = e => {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const { all } = timeline(t);
-    for (const hit of ray.intersectObject(root, true)) {
-      let o = hit.object; while (o && !o.userData.cat) o = o.parent;
-      const cat = o && o.userData.cat;
-      if (cat && CATS[cat] && all[cat] > .7) return cat;
-      if (cat === 'frente' && all.bandeja < .5) return null;
-      if (!o) return null;
-    }
-    return null;
-  };
-  let down = null;
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, time: performance.now() }; });
-  canvas.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || performance.now() - down.time > 600) return;
-    const cat = pick(e); if (cat) openCatalog({ cat, flash: true });
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    canvas.style.cursor = pick(e) ? 'pointer' : '';
-  });
-  labels.forEach(el => el.addEventListener('click', e => { e.preventDefault(); openCatalog({ cat: el.dataset.part, flash: true }); }));
-
-  // Exponer para pruebas
-  window.__cafetera = { setT: v => { target = t = v; kick(); }, snap: () => { readScroll(); t = target; kick(); }, get t() { return t; }, pickAt: (x, y) => pick({ clientX: x, clientY: y }), hitsAt: (x, y) => { const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObject(root, true).slice(0, 6).map(h => { let o = h.object; while (o && !o.userData.cat) o = o.parent; return o ? o.userData.cat : '-'; }); } };
-
-  resize(); readScroll(); t = target; kick();
-}
-</script>
+<script type="module" src="assets/hero3d.min.js"></script>
 </body>
 </html>

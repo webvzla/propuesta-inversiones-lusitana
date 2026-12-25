@@ -1,0 +1,12 @@
+{
+  "name": "lusitana-web",
+  "private": true,
+  "description": "Web de Inversiones Lusitana: portada 3D y catálogo. La página es estática; solo la portada 3D se empaqueta.",
+  "scripts": {
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.170.0"
+  }
+}
